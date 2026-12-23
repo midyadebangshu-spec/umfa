@@ -32,3 +32,8 @@ Premium, ready-to-use Linux desktop for everyday people.
 ## Status
 
 Scaffold only. Nothing here has been run against a real ISO yet. Items marked `VERIFY` need checking against the actual base image.
+
+## Building the ISO on GitHub Actions
+Actions tab → **Build ISO** → **Run workflow** (or `gh workflow run build-iso.yml`). The result is a **draft release** with the ISO split into parts; its notes say how to join them.
+
+Not yet handled by this build: installer Btrfs settings (`overlay/etc/calamares`), Thunderbird, the Umfa theme, and codecs/Microsoft fonts (`kubuntu-restricted-extras`, skipped for licence reasons). **The build has not been run yet.**

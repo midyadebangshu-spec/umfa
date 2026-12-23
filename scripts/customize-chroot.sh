@@ -21,7 +21,13 @@ rm -rf /var/cache/snapd
 echo "==> Packages"
 apt-get update
 list packages/remove.list | xargs -r apt-get purge -y
-list packages/add.list | xargs -r apt-get install -y
+# CI sets SKIP_RESTRICTED=1: codecs and Microsoft fonts have licence terms that a
+# downloadable ISO should not accept or redistribute on the user's behalf.
+if [[ "${SKIP_RESTRICTED:-0}" == 1 ]]; then
+  list packages/add.list | grep -vx 'kubuntu-restricted-extras' | xargs -r apt-get install -y
+else
+  list packages/add.list | xargs -r apt-get install -y
+fi
 apt-get -y autoremove --purge
 
 echo "==> Firefox (Mozilla's official apt repository, not Ubuntu's snap shim)"

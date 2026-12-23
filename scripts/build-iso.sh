@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Remaster the Kubuntu ISO into an Umfa ISO. Needs root. Written for CI (Ubuntu runner).
+# Usage: sudo WORK=/path/with/30G ./scripts/build-iso.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+REPO="$PWD"
+source config.sh
+
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+WORK="${WORK:-$REPO/build}"
+OUT="${OUT:-$REPO/build/out}"
+ROOTFS="$WORK/rootfs"
+ISO="$REPO/cache/$(basename "$BASE_ISO_URL")"
+NEW_ISO="$OUT/${DISTRO_ID}-${DISTRO_VERSION}-amd64.iso"
+mkdir -p "$WORK" "$OUT"
+
+step() { echo; echo "==> $*"; df -h "$WORK" | tail -1; }
+
+cleanup() {
+  for m in dev/pts dev proc sys run; do
+    mountpoint -q "$ROOTFS/$m" && umount -lR "$ROOTFS/$m" || true
+  done
+}
+trap cleanup EXIT
+
+step "Fetch and verify the base ISO"
+./scripts/fetch-base.sh
+
+step "Extract the root filesystem"
+xorriso -osirrox on -indev "$ISO" \
+  -extract /casper/filesystem.squashfs "$WORK/base.squashfs" \
+  -extract /md5sum.txt "$WORK/md5sum.txt"
+chmod u+w "$WORK/md5sum.txt"
+unsquashfs -d "$ROOTFS" "$WORK/base.squashfs"
+rm "$WORK/base.squashfs"
+
+step "Prepare the chroot"
+mount -t proc proc "$ROOTFS/proc"
+mount -t sysfs sys "$ROOTFS/sys"
+mount --bind /dev "$ROOTFS/dev"
+mount --make-private "$ROOTFS/dev"
+mount --bind /dev/pts "$ROOTFS/dev/pts"
+mount --make-private "$ROOTFS/dev/pts"
+mount -t tmpfs tmpfs "$ROOTFS/run"
+# DNS inside the chroot; the original (usually a symlink) is restored afterwards
+mv "$ROOTFS/etc/resolv.conf" "$WORK/resolv.conf.orig"
+cp -L /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
+# Do not start services while installing packages
+printf '#!/bin/sh\nexit 101\n' > "$ROOTFS/usr/sbin/policy-rc.d"
+chmod +x "$ROOTFS/usr/sbin/policy-rc.d"
+mkdir -p "$ROOTFS/root/umfa"
+cp -a config.sh branding overlay packages scripts "$ROOTFS/root/umfa/"
+
+step "Customize"
+chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  SKIP_RESTRICTED="${SKIP_RESTRICTED:-1}" /bin/bash /root/umfa/scripts/customize-chroot.sh
+
+step "Check the result"
+installed() { chroot "$ROOTFS" dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
+for p in plasma-desktop calamares firefox flatpak; do
+  installed "$p" || { echo "Missing package: $p" >&2; exit 1; }
+done
+! installed snapd || { echo "snapd is still installed" >&2; exit 1; }
+chroot "$ROOTFS" dpkg-query -W > "$OUT/packages.manifest"
+
+step "Clean up the chroot"
+chroot "$ROOTFS" apt-get clean
+rm -rf "$ROOTFS/root/umfa" "$ROOTFS/usr/sbin/policy-rc.d" "$ROOTFS/var/lib/snapd" "$ROOTFS"/var/lib/apt/lists/*
+rm -f "$ROOTFS/etc/resolv.conf"
+mv "$WORK/resolv.conf.orig" "$ROOTFS/etc/resolv.conf"
+truncate -s 0 "$ROOTFS/etc/machine-id"
+cleanup
+# Never pack (or delete) host filesystems that are still mounted
+! grep -q " $ROOTFS/" /proc/mounts || { echo "Something is still mounted under $ROOTFS" >&2; exit 1; }
+
+step "Compress"
+mksquashfs "$ROOTFS" "$WORK/filesystem.squashfs" -comp zstd -b 1M -noappend -no-progress
+rm -rf --one-file-system "$ROOTFS"
+
+step "Write the ISO"
+sum="$(md5sum "$WORK/filesystem.squashfs" | cut -d' ' -f1)"
+sed -i "s#^[0-9a-f]\{32\}\(  \./casper/filesystem\.squashfs\)\$#${sum}\1#" "$WORK/md5sum.txt"
+rm -f "$NEW_ISO"
+xorriso -indev "$ISO" -outdev "$NEW_ISO" \
+  -map "$WORK/filesystem.squashfs" /casper/filesystem.squashfs \
+  -map "$WORK/md5sum.txt" /md5sum.txt \
+  -boot_image any replay
+rm "$WORK/filesystem.squashfs"
+(cd "$OUT" && sha256sum "$(basename "$NEW_ISO")" > SHA256SUMS)
+
+step "Done: $NEW_ISO"
+ls -lh "$OUT"
