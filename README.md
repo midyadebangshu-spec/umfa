@@ -1,0 +1,34 @@
+# Umfa — an Ubuntu-based remix
+
+Premium, ready-to-use Linux desktop for everyday people.
+
+- **Base:** latest Ubuntu LTS, starting from the Kubuntu package set
+- **Desktop:** KDE Plasma
+- **Apps:** Flatpak + Flathub, browsed through KDE Discover. No snap.
+- **Filesystem:** Btrfs with automatic snapshots (Snapper)
+- **Later:** Umfa Store (custom storefront), Umfa Phone app (device ecosystem)
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `config.sh` | Base ISO URL/checksum, distro name, version |
+| `packages/add.list` | Packages to install on top of Kubuntu |
+| `packages/remove.list` | Packages to purge (snap, Firefox shim, etc.) |
+| `overlay/` | Files copied verbatim into the image root (`/`) |
+| `branding/` | `os-release` template, logo, icons, screen exports and wallpapers |
+| `metapackage/umfa-desktop/` | Debian source package that pulls everything in; this is how you ship updates after release |
+| `scripts/fetch-base.sh` | Download and verify the base Kubuntu ISO |
+| `scripts/customize-chroot.sh` | Run inside the image chroot to apply everything above |
+
+## Prototype workflow (Cubic)
+
+1. `./scripts/fetch-base.sh` (after filling in the URL and checksum in `config.sh`).
+2. Install Cubic (`sudo apt-add-repository ppa:cubic-wizard/release`, then `sudo apt install cubic`), and open the downloaded ISO in it.
+3. Copy this project into Cubic's chroot terminal (drag in, or copy to `/root/umfa`).
+4. In the chroot terminal: `cd /root/umfa && ./scripts/customize-chroot.sh`
+5. Finish the Cubic wizard to produce the ISO. Boot it in a VM (UEFI) and test a full Btrfs install.
+
+## Status
+
+Scaffold only. Nothing here has been run against a real ISO yet. Items marked `VERIFY` need checking against the actual base image.

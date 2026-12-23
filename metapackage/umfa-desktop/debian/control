@@ -1,0 +1,23 @@
+Source: umfa-desktop
+Section: metapackages
+Priority: optional
+Maintainer: Umfa Maintainers <maintainers@example.invalid>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+
+Package: umfa-desktop
+Architecture: all
+Depends: ${misc:Depends},
+ kubuntu-desktop,
+ flatpak,
+ plasma-discover-backend-flatpak,
+ snapper,
+ btrfs-progs,
+ kubuntu-restricted-extras,
+ ufw,
+ unattended-upgrades,
+ kdeconnect
+Description: Umfa desktop metapackage
+ Installs the Umfa default desktop: KDE Plasma, Flatpak app delivery,
+ Btrfs snapshots and the Umfa defaults.

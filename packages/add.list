@@ -1,0 +1,50 @@
+# One package per line. Installed on top of the Kubuntu base.
+# Names verified against Ubuntu 26.04 (resolute, amd64) on 2026-12-21.
+
+# App delivery
+flatpak
+plasma-discover-backend-flatpak
+xdg-desktop-portal-kde
+
+# Btrfs + snapshots
+btrfs-progs
+snapper
+# grub-btrfs: NOT in the 26.04 archive (verified). Need a snapshot-boot alternative: package it ourselves or skip for v1.0.
+btrfs-assistant
+
+# Codecs, fonts, firmware
+kubuntu-restricted-extras
+fonts-noto
+fonts-noto-color-emoji
+fonts-liberation
+linux-firmware
+
+# Security
+ufw
+unattended-upgrades
+
+# Phone integration (base for the later Umfa Phone app)
+kdeconnect
+
+# Windows-app help
+wine
+winetricks
+
+# Selected apps (see packages/apps.md)
+haruna
+gwenview
+okular
+dolphin
+kcalc
+kclock
+plasma-systemmonitor
+kate
+konsole
+kde-spectacle
+ark
+keepassxc
+plasma-firewall
+partitionmanager
+print-manager
+libreoffice
+libkf6config-bin

@@ -1,0 +1,9 @@
+PRETTY_NAME="Umfa @VERSION@"
+NAME="Umfa"
+VERSION_ID="@VERSION@"
+VERSION="@VERSION@"
+VERSION_CODENAME=@CODENAME@
+ID=umfa
+ID_LIKE="ubuntu debian"
+UBUNTU_CODENAME=@CODENAME@
+HOME_URL="https://example.invalid/umfa"

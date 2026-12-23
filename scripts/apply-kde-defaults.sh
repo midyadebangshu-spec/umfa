@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Writes Umfa's system-wide KDE and Dolphin defaults into /etc/xdg using kwriteconfig6.
+# kwriteconfig6 merges into existing files, so Kubuntu's own defaults are kept.
+# Users can still override everything in their own ~/.config.
+#
+# Set ROOT=/some/dir to write under that prefix (used for testing).
+set -euo pipefail
+
+ROOT="${ROOT:-}"
+KW="${KWRITECONFIG:-kwriteconfig6}"
+command -v "$KW" >/dev/null || { echo "$KW not found (package libkf6config-bin)" >&2; exit 1; }
+
+XDG="$ROOT/etc/xdg"
+mkdir -p "$XDG"
+
+# set <file> <group> <key> <type> <value>
+set_() { "$KW" --file "$XDG/$1" --group "$2" --key "$3" --type "$4" "$5"; }
+
+# ---- Global KDE behaviour: familiar to Windows users -----------------------
+# Double-click to open (Plasma's default is single-click).
+set_ kdeglobals KDE SingleClick bool false
+
+# ---- Dolphin (file manager) -------------------------------------------------
+# Key names below are from Dolphin's settings; VERIFY each on the real image
+# (open Dolphin, change the option, and diff ~/.config/dolphinrc).
+set_ dolphinrc General ShowFullPath bool true            # full path in the title bar
+set_ dolphinrc General BrowseThroughArchives bool true   # open zip/tar like folders
+set_ dolphinrc General RememberOpenedTabs bool false     # always start clean
+set_ dolphinrc General ShowSpaceInfo bool true           # free space in the status bar
+set_ dolphinrc General ShowZoomSlider bool true          # easy icon-size control
+set_ dolphinrc General ShowToolTips bool true            # file info on hover
+set_ dolphinrc General GlobalViewProps bool true         # one view style everywhere
+
+echo "KDE/Dolphin defaults written under $XDG"
