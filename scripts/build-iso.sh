@@ -80,8 +80,17 @@ installed() { chroot "$ROOTFS" dpkg-query -W -f='${db:Status-Status}' "$1" 2>/de
 for p in plasma-desktop calamares firefox flatpak; do
   installed "$p" || { echo "Missing package: $p" >&2; exit 1; }
 done
+chroot "$ROOTFS" flatpak info --system org.onlyoffice.desktopeditors >/dev/null ||
+  { echo "ONLYOFFICE is not installed" >&2; exit 1; }
+! installed libreoffice-core || { echo "LibreOffice is still installed" >&2; exit 1; }
 ! installed snapd || { echo "snapd is still installed" >&2; exit 1; }
 chroot "$ROOTFS" dpkg-query -W > "$OUT/packages.manifest"
+
+# Everything the overlay touches must belong to root
+(cd overlay && find . -print) | while read -r p; do
+  [[ -e "$ROOTFS/$p" ]] || continue
+  [[ "$(stat -c %u "$ROOTFS/$p")" == 0 ]] || { echo "Not owned by root: /${p#./}" >&2; exit 1; }
+done
 
 step "Clean up the chroot"
 cp -a "$WORK/apt-orig/." "$ROOTFS/etc/apt/"

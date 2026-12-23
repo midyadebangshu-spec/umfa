@@ -11,3 +11,6 @@ whoopsie
 popularity-contest
 ubuntu-report
 thunderbird
+
+# ONLYOFFICE is the office suite (installed from Flathub by customize-chroot.sh)
+libreoffice*

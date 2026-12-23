@@ -12,7 +12,8 @@ codename="$(. /usr/lib/os-release && echo "${VERSION_CODENAME}")"
 
 echo "==> Applying overlay"
 # Calamares snippets are reference files, not installed as-is
-rsync -a --exclude='*.snippet' --exclude='etc/calamares/modules/mount.conf' overlay/ /
+# No -a: it would copy the builder's user as owner onto /, /etc and other system folders
+rsync -rlt --exclude='*.snippet' --exclude='etc/calamares/modules/mount.conf' overlay/ /
 
 echo "==> Removing snap"
 apt-get purge -y snapd || true
@@ -57,6 +58,9 @@ echo "==> KDE and Dolphin defaults"
 
 echo "==> Flathub"
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+echo "==> ONLYOFFICE (Flatpak, so it updates through the Software Store)"
+flatpak install --system --noninteractive -y flathub org.onlyoffice.desktopeditors
 
 echo "==> Firewall"
 ufw --force enable || echo "ufw enable deferred to first boot"
