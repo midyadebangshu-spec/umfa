@@ -14,6 +14,15 @@ ISO="$REPO/cache/$(basename "$BASE_ISO_URL")"
 NEW_ISO="$OUT/${DISTRO_ID}-${DISTRO_VERSION}-amd64.iso"
 mkdir -p "$WORK" "$OUT"
 
+# Remove CD sources from one apt file (.sources files hold blank-line separated blocks)
+drop_cdrom_source() {
+  if [[ "$1" == *.sources ]]; then
+    awk 'BEGIN { RS = ""; ORS = "\n\n" } !/URIs:[^\n]*cdrom/' "$1" > "$1.tmp"
+  else
+    sed -E '/^[[:space:]]*deb(-src)?[[:space:]].*(file:\/*cdrom|cdrom:)/d' "$1" > "$1.tmp"
+  fi
+  cat "$1.tmp" > "$1" && rm "$1.tmp"
+}
 step() { echo; echo "==> $*"; df -h "$WORK" | tail -1; }
 
 cleanup() {
@@ -51,6 +60,17 @@ chmod +x "$ROOTFS/usr/sbin/policy-rc.d"
 mkdir -p "$ROOTFS/root/umfa"
 cp -a config.sh branding overlay packages scripts "$ROOTFS/root/umfa/"
 
+# The live image lists its own CD (file:/cdrom) as a package source. That path does not
+# exist here, so take it out for the build and put the original files back afterwards.
+mkdir -p "$WORK/apt-orig"
+for f in "$ROOTFS"/etc/apt/sources.list "$ROOTFS"/etc/apt/sources.list.d/*; do
+  [[ -f "$f" ]] && grep -q cdrom "$f" || continue
+  rel="${f#"$ROOTFS"/etc/apt/}"
+  mkdir -p "$WORK/apt-orig/$(dirname "$rel")"
+  cp -a "$f" "$WORK/apt-orig/$rel"
+  drop_cdrom_source "$f"
+done
+
 step "Customize"
 chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
   SKIP_RESTRICTED="${SKIP_RESTRICTED:-1}" /bin/bash /root/umfa/scripts/customize-chroot.sh
@@ -64,6 +84,7 @@ done
 chroot "$ROOTFS" dpkg-query -W > "$OUT/packages.manifest"
 
 step "Clean up the chroot"
+cp -a "$WORK/apt-orig/." "$ROOTFS/etc/apt/"
 chroot "$ROOTFS" apt-get clean
 rm -rf "$ROOTFS/root/umfa" "$ROOTFS/usr/sbin/policy-rc.d" "$ROOTFS/var/lib/snapd" "$ROOTFS"/var/lib/apt/lists/*
 rm -f "$ROOTFS/etc/resolv.conf"
