@@ -27,13 +27,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xorriso squashfs-tools
 
       # Compiled inside the same Ubuntu release as the image, so the Qt libraries match
-      - name: Build the welcome screen
+      - name: Build the welcome screens
         run: |
-          docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/apps/umfa-welcome:/src" -w /src ubuntu:26.04 bash -ec '
+          docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/apps:/src" -w /src ubuntu:26.04 bash -ec '
             apt-get update -qq
             apt-get install -y -qq cargo rustc g++ qt6-base-dev qt6-declarative-dev >/dev/null
-            cargo test --release --locked -p umfa-welcome-core
-            cargo build --release --locked -p umfa-welcome'
+            for app in umfa-welcome umfa-first-run; do
+              (cd $app && cargo test --release --locked -p $app-core && cargo build --release --locked -p $app)
+            done'
 
       - name: Build
         run: |

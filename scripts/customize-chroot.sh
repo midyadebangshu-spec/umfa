@@ -62,6 +62,9 @@ flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/
 echo "==> ONLYOFFICE (Flatpak, so it updates through the Software Store)"
 flatpak install --system --noninteractive -y flathub org.onlyoffice.desktopeditors
 
+echo "==> Thunderbird (Flatpak: Ubuntu's package is a snap shim)"
+flatpak install --system --noninteractive -y flathub org.mozilla.thunderbird
+
 echo "==> Replace Kubuntu branding"
 ./scripts/rebrand.sh
 

@@ -40,6 +40,8 @@ for XDG in "$ROOT/etc/xdg" "$ROOT"/usr/share/kubuntu-default-settings/*-settings
   set_ kdeglobals General ColorScheme string UmfaDark
   set_ kdeglobals General font string "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   set_ kdeglobals Icons Theme string Umfa
+  set_ ksplashrc KSplash Theme string org.umfa.dark
+  set_ ksplashrc KSplash Engine string KSplashQML
   "$KW" --file "$XDG/kscreenlockerrc" --group Greeter --group Wallpaper --group org.kde.image \
     --group General --key Image "file:///usr/share/wallpapers/Umfa/"
 done

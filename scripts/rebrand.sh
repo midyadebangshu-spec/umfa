@@ -47,6 +47,24 @@ if [[ -x bin/umfa-welcome ]]; then
   sed -i 's#--no-lockscreen kubuntu-installer-prompt#--no-lockscreen /usr/libexec/umfa-welcome-session#' \
     "$ROOT/usr/libexec/start-kubuntu-live-env"
 fi
+# Our first-login screens in place of KDE's Welcome Center
+if [[ -x bin/umfa-first-run ]]; then
+  install -D -m 0755 bin/umfa-first-run "$ROOT/usr/bin/umfa-first-run"
+  install -D -m 0644 -t "$ROOT/usr/share/umfa/first-run" first-run-assets/*.svg
+  mkdir -p "$ROOT/etc/xdg/autostart" "$ROOT/usr/libexec"
+  printf '[Desktop Entry]\nType=Application\nName=Welcome to Umfa\nExec=/usr/bin/umfa-first-run\nOnlyShowIn=KDE;\n' \
+    > "$ROOT/etc/xdg/autostart/org.umfa.firstrun.desktop"
+  # The one thing the screens do as administrator
+  cat > "$ROOT/usr/libexec/umfa-auto-updates" <<'HELPER'
+#!/bin/sh
+case "$1" in on) v=1 ;; off) v=0 ;; *) exit 2 ;; esac
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "%s";\n' "$v" > /etc/apt/apt.conf.d/20auto-upgrades
+HELPER
+  chmod 0755 "$ROOT/usr/libexec/umfa-auto-updates"
+  # KDE's welcome window: treated as already seen (the live system sets its own flag)
+  printf '[General]\nLastSeenVersion=99.0.0\nShowUpdatePage=false\n' > "$ROOT/etc/xdg/plasma-welcomerc"
+fi
+
 # Choosing a language must not bring LibreOffice back
 if [[ -f "$ROOT/usr/libexec/change-system-language" ]]; then
   sed -i -E 's/apt-get -y install "libreoffice-l10n-.*$/true/' "$ROOT/usr/libexec/change-system-language"

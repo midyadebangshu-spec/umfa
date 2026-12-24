@@ -88,11 +88,12 @@ Window {
             verticalAlignment: Text.AlignVCenter
         }
         background: Surface {
+            radius: height / 2
             color: action.primary ? (action.hovered ? "#FFD633" : window.accent)
                                   : (action.hovered ? window.raised : window.surface)
             border.color: action.primary ? window.accent : window.edge
             opacity: !action.enabled ? 0.5 : action.down ? 0.8 : 1
-            FocusRing { visible: action.visualFocus }
+            FocusRing { visible: action.visualFocus; radius: height / 2 }
         }
     }
 

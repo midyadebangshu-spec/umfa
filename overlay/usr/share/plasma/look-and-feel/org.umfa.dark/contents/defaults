@@ -12,3 +12,6 @@ name=default
 
 [Wallpaper]
 Image=Umfa
+
+[ksplashrc][KSplash]
+Theme=org.umfa.dark

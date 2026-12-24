@@ -1,8 +1,24 @@
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
-logo = Sprite(Image("logo.png"));
-logo.SetX(Window.GetWidth() / 2 - logo.GetImage().GetWidth() / 2);
-logo.SetY(Window.GetHeight() / 2 - logo.GetImage().GetHeight() / 2);
+# The logo draws itself in: 25 frames (scripts/build-splash.py), then it holds
+for (i = 0; i < 25; i++) {
+    if (i < 10) name = "frame-0" + i + ".png";
+    else name = "frame-" + i + ".png";
+    frames[i] = Image(name);
+}
+logo = Sprite(frames[0]);
+logo.SetX(Window.GetWidth() / 2 - frames[0].GetWidth() / 2);
+logo.SetY(Window.GetHeight() / 2 - frames[0].GetHeight() / 2);
+
+tick = 0;
+# Called about 50 times a second, so each frame stays for two calls
+fun refresh_callback() {
+    if (tick < 48) {
+        tick++;
+        logo.SetImage(frames[Math.Int(tick / 2)]);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
 
 # Disk-encryption password prompt: show the question and one star per character
 fun password_callback(prompt, bullets) {

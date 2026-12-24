@@ -62,6 +62,10 @@ cp -a config.sh branding overlay packages scripts "$ROOTFS/root/umfa/"
 WELCOME="$REPO/apps/umfa-welcome/target/release/umfa-welcome"
 [[ -x "$WELCOME" ]] || { echo "Build apps/umfa-welcome first: $WELCOME is missing" >&2; exit 1; }
 install -D -m 0755 "$WELCOME" "$ROOTFS/root/umfa/bin/umfa-welcome"
+FIRSTRUN="$REPO/apps/umfa-first-run/target/release/umfa-first-run"
+[[ -x "$FIRSTRUN" ]] || { echo "Build apps/umfa-first-run first: $FIRSTRUN is missing" >&2; exit 1; }
+install -D -m 0755 "$FIRSTRUN" "$ROOTFS/root/umfa/bin/umfa-first-run"
+cp -a apps/umfa-first-run/assets "$ROOTFS/root/umfa/first-run-assets"
 
 # The live image lists its own CD (file:/cdrom) as a package source. That path does not
 # exist here, so take it out for the build and put the original files back afterwards.
@@ -85,10 +89,13 @@ for p in plasma-desktop calamares firefox flatpak; do
 done
 chroot "$ROOTFS" flatpak info --system org.onlyoffice.desktopeditors >/dev/null ||
   { echo "ONLYOFFICE is not installed" >&2; exit 1; }
+chroot "$ROOTFS" flatpak info --system org.mozilla.thunderbird >/dev/null ||
+  { echo "Thunderbird is not installed" >&2; exit 1; }
 ! installed libreoffice-core || { echo "LibreOffice is still installed" >&2; exit 1; }
 grep -q umfa-welcome-session "$ROOTFS/usr/libexec/start-kubuntu-live-env" ||
   { echo "The live session does not start the Umfa welcome screen" >&2; exit 1; }
 chroot "$ROOTFS" ldd /usr/bin/umfa-welcome | grep 'not found' && { echo "umfa-welcome is missing libraries" >&2; exit 1; }
+chroot "$ROOTFS" ldd /usr/bin/umfa-first-run | grep 'not found' && { echo "umfa-first-run is missing libraries" >&2; exit 1; }
 ! installed snapd || { echo "snapd is still installed" >&2; exit 1; }
 chroot "$ROOTFS" dpkg-query -W > "$OUT/packages.manifest"
 

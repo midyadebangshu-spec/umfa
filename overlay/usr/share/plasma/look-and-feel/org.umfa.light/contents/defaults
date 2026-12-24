@@ -1,0 +1,17 @@
+[kdeglobals][General]
+ColorScheme=UmfaLight
+
+[kdeglobals][Icons]
+Theme=Umfa
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[plasmarc][Theme]
+name=default
+
+[Wallpaper]
+Image=Umfa
+
+[ksplashrc][KSplash]
+Theme=org.umfa.dark
