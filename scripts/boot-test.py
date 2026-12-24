@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Boot an ISO in QEMU (UEFI, no disk) and save a screenshot every minute.
+After minute 3 it clicks "Try" on the welcome screen to reach the live desktop, and at the
+end it opens the app menu.
 Usage: boot-test.py ISO OUTDIR [MINUTES]"""
 import json, os, shutil, socket, subprocess, sys, time
 
 iso, out = sys.argv[1], os.path.abspath(sys.argv[2])
 minutes = int(sys.argv[3]) if len(sys.argv) > 3 else 10
+TRY_AFTER = 3
+# Centre of the "Try" button on the 1280x800 welcome screen
+TRY_BUTTON = (350, 640)
 os.makedirs(out, exist_ok=True)
 kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
 print("hardware acceleration:", "yes" if kvm else "NO (expect a very slow boot)", flush=True)
@@ -16,6 +21,7 @@ vm = subprocess.Popen([
     "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
     "-drive", "if=pflash,format=raw,file=/tmp/vars.fd",
     "-cdrom", iso, "-vga", "virtio", "-display", "none",
+    "-device", "qemu-xhci", "-device", "usb-tablet",  # absolute pointer for clicking
     "-qmp", f"unix:{sock},server=on,wait=off",
 ])
 for _ in range(60):
@@ -36,11 +42,29 @@ def qmp(command, **arguments):
             return reply
 
 qmp("qmp_capabilities")
+
+def click(x, y):
+    axes = [{"type": "abs", "data": {"axis": a, "value": int(v * 32767 / size)}}
+            for a, v, size in (("x", x, 1280), ("y", y, 800))]
+    print("move", qmp("input-send-event", events=axes), flush=True)
+    time.sleep(1)
+    for down in (True, False):
+        qmp("input-send-event", events=[{"type": "btn", "data": {"button": "left", "down": down}}])
+        time.sleep(0.2)
+
+def shot(name):
+    print(name, qmp("screendump", filename=f"{out}/{name}.png", format="png"), flush=True)
+
 try:
     for minute in range(1, minutes + 1):
         time.sleep(60)
         if vm.poll() is not None:
             sys.exit(f"QEMU exited early with code {vm.returncode}")
-        print(minute, qmp("screendump", filename=f"{out}/minute-{minute:02d}.png", format="png"), flush=True)
+        shot(f"minute-{minute:02d}")
+        if minute == TRY_AFTER:
+            click(*TRY_BUTTON)
+    qmp("send-key", keys=[{"type": "qcode", "data": "meta_l"}])
+    time.sleep(20)
+    shot("app-menu")
 finally:
     vm.kill()
