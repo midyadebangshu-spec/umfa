@@ -1,0 +1,18 @@
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+logo = Sprite(Image("logo.png"));
+logo.SetX(Window.GetWidth() / 2 - logo.GetImage().GetWidth() / 2);
+logo.SetY(Window.GetHeight() / 2 - logo.GetImage().GetHeight() / 2);
+
+# Disk-encryption password prompt: show the question and one star per character
+fun password_callback(prompt, bullets) {
+    stars = "";
+    for (i = 0; i < bullets; i++) stars += "*";
+    question.image = Image.Text(prompt + " " + stars, 1, 1, 1);
+    question.sprite = Sprite(question.image);
+    question.sprite.SetX(Window.GetWidth() / 2 - question.image.GetWidth() / 2);
+    question.sprite.SetY(logo.GetY() + logo.GetImage().GetHeight() + 40);
+}
+Plymouth.SetDisplayPasswordFunction(password_callback);
+fun normal_callback() { question.sprite = NULL; }
+Plymouth.SetDisplayNormalFunction(normal_callback);

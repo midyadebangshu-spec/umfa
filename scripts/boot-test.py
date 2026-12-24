@@ -57,7 +57,12 @@ def shot(name):
 
 try:
     for minute in range(1, minutes + 1):
-        time.sleep(60)
+        if minute == 1:  # catch the boot menu and splash, which last only seconds
+            for second in range(4, 61, 4):
+                time.sleep(4)
+                shot(f"early-{second:02d}s")
+        else:
+            time.sleep(60)
         if vm.poll() is not None:
             sys.exit(f"QEMU exited early with code {vm.returncode}")
         shot(f"minute-{minute:02d}")

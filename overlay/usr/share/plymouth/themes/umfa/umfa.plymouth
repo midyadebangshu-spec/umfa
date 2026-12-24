@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Umfa
+Description=Umfa logo on black
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/umfa
+ScriptFile=/usr/share/plymouth/themes/umfa/umfa.script

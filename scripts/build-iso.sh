@@ -92,6 +92,15 @@ chroot "$ROOTFS" dpkg-query -W > "$OUT/packages.manifest"
   [[ "$(stat -c %u "$ROOTFS/$p")" == 0 ]] || { echo "Not owned by root: /${p#./}" >&2; exit 1; }
 done
 
+# The live system boots from the ISO's own initrd, so the splash has to be added there too.
+# The kernel accepts an extra cpio archive appended to it, whose files win.
+step "Add the boot splash to the live initrd"
+xorriso -osirrox on -indev "$ISO" \
+  -extract /casper/initrd "$WORK/initrd" -extract /boot/grub/grub.cfg "$WORK/grub.cfg"
+chmod u+w "$WORK/initrd" "$WORK/grub.cfg"
+./scripts/initrd-splash.sh "$WORK/initrd" "$ROOTFS/usr/share/plymouth/themes/umfa"
+sed -i 's/Kubuntu/Umfa/g' "$WORK/grub.cfg"
+
 step "Clean up the chroot"
 cp -a "$WORK/apt-orig/." "$ROOTFS/etc/apt/"
 chroot "$ROOTFS" apt-get clean
@@ -108,12 +117,17 @@ mksquashfs "$ROOTFS" "$WORK/filesystem.squashfs" -comp zstd -b 1M -noappend -no-
 rm -rf --one-file-system "$ROOTFS"
 
 step "Write the ISO"
-sum="$(md5sum "$WORK/filesystem.squashfs" | cut -d' ' -f1)"
-sed -i "s#^[0-9a-f]\{32\}\(  \./casper/filesystem\.squashfs\)\$#${sum}\1#" "$WORK/md5sum.txt"
+for pair in "filesystem.squashfs casper/filesystem.squashfs" "initrd casper/initrd" "grub.cfg boot/grub/grub.cfg"; do
+  read -r file path <<< "$pair"
+  sum="$(md5sum "$WORK/$file" | cut -d' ' -f1)"
+  sed -i "s#^[0-9a-f]\{32\}\(  \./${path}\)\$#${sum}\1#" "$WORK/md5sum.txt"
+done
 rm -f "$NEW_ISO"
 xorriso -indev "$ISO" -outdev "$NEW_ISO" \
   -map "$WORK/filesystem.squashfs" /casper/filesystem.squashfs \
   -map "$WORK/md5sum.txt" /md5sum.txt \
+  -map "$WORK/initrd" /casper/initrd \
+  -map "$WORK/grub.cfg" /boot/grub/grub.cfg \
   -boot_image any replay
 rm "$WORK/filesystem.squashfs"
 (cd "$OUT" && sha256sum "$(basename "$NEW_ISO")" > SHA256SUMS)
