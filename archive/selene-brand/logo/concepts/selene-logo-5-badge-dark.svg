@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400"><circle cx="100" cy="100" r="96" fill="#F29AC9"/>
-<circle cx="100" cy="100" r="87" fill="none" stroke="#000000" stroke-width="1.6" opacity=".7"/>
-<clipPath id="clip5"><circle cx="100" cy="100" r="86"/></clipPath>
-<g clip-path="url(#clip5)"><g transform="translate(34 24) scale(.78)"><path d="M 120 20 C 108 30 100 45 100 60 C 99 66 97 70 97 74 C 100 80 112 88 116 94 C 116 97 108 98 100 99 C 103 102 105 103 104 106 C 102 108 100 109 100 110 C 103 112 104 114 103 116 C 102 124 100 128 96 130 C 90 133 86 138 84 146 C 86 160 100 172 120 180 A 80 80 0 0 1 120 20 Z" fill="#000000"/></g><circle cx="146" cy="66" r="3.4" fill="#7A2D5A"/><circle cx="158" cy="84" r="2.2" fill="#7A2D5A"/></g></svg>
