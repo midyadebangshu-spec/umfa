@@ -17,6 +17,11 @@ kubuntu-restricted-extras
 fonts-noto
 fonts-noto-color-emoji
 fonts-liberation
+# Same letter widths as Calibri and Cambria, so Word documents keep their layout
+fonts-crosextra-carlito
+fonts-crosextra-caladea
+# Tells the user when an update needs a restart (lost when kubuntu-desktop is removed)
+kubuntu-notification-helper
 linux-firmware
 
 # Security
