@@ -9,7 +9,7 @@ iso, out = sys.argv[1], os.path.abspath(sys.argv[2])
 minutes = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 TRY_AFTER = 3
 # Centre of the "Try" button on the 1280x800 welcome screen
-TRY_BUTTON = (350, 640)
+TRY_BUTTON = (546, 555)
 os.makedirs(out, exist_ok=True)
 kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
 print("hardware acceleration:", "yes" if kvm else "NO (expect a very slow boot)", flush=True)
