@@ -45,7 +45,8 @@ use core::pin::Pin;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QString, QStringList};
 use std::process::Child;
-use umfa_welcome_core::{self as core, Network, LANGUAGES};
+// Not aliased as `core`: that would hide Rust's own core crate from the bridge code
+use umfa_welcome_core::{self as system, Network, LANGUAGES};
 
 #[derive(Default)]
 pub struct BackendRust {
@@ -80,7 +81,7 @@ impl qobject::Backend {
     }
 
     fn refresh(mut self: Pin<&mut Self>) {
-        let found = core::networks();
+        let found = system::networks();
         let labels: Vec<String> = found.iter().map(Network::label).collect();
         let current = found.iter().position(Network::connected).map_or(-1, |i| i as i32);
         self.as_mut().rust_mut().found = found;
@@ -109,7 +110,7 @@ impl qobject::Backend {
 
     pub fn choose_network(self: Pin<&mut Self>, index: i32, password: &QString) {
         if let Some(Network::Wifi { ssid, connected: false, .. }) = self.found_at(index) {
-            let child = core::connect_wifi(&ssid, &password.to_string());
+            let child = system::connect_wifi(&ssid, &password.to_string());
             self.run(Task::Wifi, child, "Connecting…");
         }
     }
@@ -117,18 +118,18 @@ impl qobject::Backend {
     pub fn choose_language(self: Pin<&mut Self>, index: i32) {
         let online = self.rust().found.iter().any(Network::connected);
         if let Ok(index) = usize::try_from(index) {
-            let child = core::set_language(index, online);
+            let child = system::set_language(index, online);
             self.run(Task::Language, child, "Setting the language…");
         }
     }
 
     pub fn install(self: Pin<&mut Self>) {
-        let child = core::start_installer();
+        let child = system::start_installer();
         self.run(Task::Installer, child, "Starting the installer…");
     }
 
     pub fn try_live(self: Pin<&mut Self>) {
-        if let Err(error) = core::start_desktop() {
+        if let Err(error) = system::start_desktop() {
             self.set_message(QString::from(&format!("Could not open the desktop: {error}")));
         }
     }
