@@ -17,6 +17,8 @@ kubuntu-restricted-extras
 fonts-noto
 fonts-noto-color-emoji
 fonts-liberation
+fonts-inter
+sddm-theme-breeze
 # Same letter widths as Calibri and Cambria, so Word documents keep their layout
 fonts-crosextra-carlito
 fonts-crosextra-caladea

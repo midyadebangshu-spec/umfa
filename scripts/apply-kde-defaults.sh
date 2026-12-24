@@ -31,4 +31,18 @@ set_ dolphinrc General ShowZoomSlider bool true          # easy icon-size contro
 set_ dolphinrc General ShowToolTips bool true            # file info on hover
 set_ dolphinrc General GlobalViewProps bool true         # one view style everywhere
 
+# ---- Umfa look (dark on first boot) ----------------------------------------
+# Kubuntu ships its own settings directory that can take priority over /etc/xdg,
+# so the look is written to both.
+for XDG in "$ROOT/etc/xdg" "$ROOT"/usr/share/kubuntu-default-settings/*-settings; do
+  [[ -d "$XDG" ]] || continue
+  set_ kdeglobals KDE LookAndFeelPackage string org.umfa.dark
+  set_ kdeglobals General ColorScheme string UmfaDark
+  set_ kdeglobals General font string "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  set_ kdeglobals Icons Theme string Umfa
+  "$KW" --file "$XDG/kscreenlockerrc" --group Greeter --group Wallpaper --group org.kde.image \
+    --group General --key Image "file:///usr/share/wallpapers/Umfa/"
+done
+XDG="$ROOT/etc/xdg"
+
 echo "KDE/Dolphin defaults written under $XDG"

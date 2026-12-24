@@ -1,0 +1,10 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.umfa.dark",
+    "Name": "Umfa Dark",
+    "Description": "The default Umfa look",
+    "Version": "0.1"
+  },
+  "X-Plasma-APIVersion": "2"
+}
