@@ -1,0 +1,51 @@
+name: Boot test
+
+# Boots a built ISO in a virtual machine and saves screenshots. Started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Draft release to test, e.g. build-4"
+        required: true
+      minutes:
+        description: "How long to watch"
+        default: "10"
+
+permissions:
+  contents: write # draft releases are only visible with write access
+
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf
+          # Allow this user to use hardware acceleration, if the runner has it
+          [ -e /dev/kvm ] && sudo chmod 666 /dev/kvm || echo "no /dev/kvm"
+
+      - name: Fetch and verify the ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release }}
+        run: |
+          mkdir iso && cd iso
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.part*' -p SHA256SUMS
+          name=$(awk '{print $2}' SHA256SUMS)
+          for p in "$name".part*; do cat "$p" >> "$name" && rm "$p"; done
+          sha256sum -c SHA256SUMS
+
+      - name: Boot and take screenshots
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: ./scripts/boot-test.py iso/*.iso shots "$MINUTES"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+          retention-days: 14
