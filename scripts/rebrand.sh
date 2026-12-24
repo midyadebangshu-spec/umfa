@@ -38,7 +38,24 @@ if [[ -d "$C" ]]; then
   for f in "$C"/welcome*.png "$C"/0*.png; do [[ -f "$f" ]] && cp $PNG/slide.png "$f"; done
 fi
 
+# Our "Try or Install" screen in place of Kubuntu's, which stays as a fallback
+if [[ -x bin/umfa-welcome ]]; then
+  install -D -m 0755 bin/umfa-welcome "$ROOT/usr/bin/umfa-welcome"
+  mkdir -p "$ROOT/usr/libexec"
+  printf '#!/bin/sh\n/usr/bin/umfa-welcome || exec kubuntu-installer-prompt\n' > "$ROOT/usr/libexec/umfa-welcome-session"
+  chmod 0755 "$ROOT/usr/libexec/umfa-welcome-session"
+  sed -i 's#--no-lockscreen kubuntu-installer-prompt#--no-lockscreen /usr/libexec/umfa-welcome-session#' \
+    "$ROOT/usr/libexec/start-kubuntu-live-env"
+fi
+# Choosing a language must not bring LibreOffice back
+if [[ -f "$ROOT/usr/libexec/change-system-language" ]]; then
+  sed -i -E 's/apt-get -y install "libreoffice-l10n-.*$/true/' "$ROOT/usr/libexec/change-system-language"
+fi
+
 # Boot splash
+for f in "$ROOT"/usr/share/plymouth/themes/{spinner,kubuntu-logo}/watermark.png; do
+  if [[ -f "$f" ]]; then cp $PNG/splash-logo.png "$f"; fi
+done
 if [[ -z "$ROOT" ]]; then
   T=/usr/share/plymouth/themes
   update-alternatives --install $T/default.plymouth default.plymouth $T/umfa/umfa.plymouth 200

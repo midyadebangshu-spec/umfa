@@ -59,6 +59,9 @@ printf '#!/bin/sh\nexit 101\n' > "$ROOTFS/usr/sbin/policy-rc.d"
 chmod +x "$ROOTFS/usr/sbin/policy-rc.d"
 mkdir -p "$ROOTFS/root/umfa"
 cp -a config.sh branding overlay packages scripts "$ROOTFS/root/umfa/"
+WELCOME="$REPO/apps/umfa-welcome/target/release/umfa-welcome"
+[[ -x "$WELCOME" ]] || { echo "Build apps/umfa-welcome first: $WELCOME is missing" >&2; exit 1; }
+install -D -m 0755 "$WELCOME" "$ROOTFS/root/umfa/bin/umfa-welcome"
 
 # The live image lists its own CD (file:/cdrom) as a package source. That path does not
 # exist here, so take it out for the build and put the original files back afterwards.
@@ -83,6 +86,9 @@ done
 chroot "$ROOTFS" flatpak info --system org.onlyoffice.desktopeditors >/dev/null ||
   { echo "ONLYOFFICE is not installed" >&2; exit 1; }
 ! installed libreoffice-core || { echo "LibreOffice is still installed" >&2; exit 1; }
+grep -q umfa-welcome-session "$ROOTFS/usr/libexec/start-kubuntu-live-env" ||
+  { echo "The live session does not start the Umfa welcome screen" >&2; exit 1; }
+chroot "$ROOTFS" ldd /usr/bin/umfa-welcome | grep 'not found' && { echo "umfa-welcome is missing libraries" >&2; exit 1; }
 ! installed snapd || { echo "snapd is still installed" >&2; exit 1; }
 chroot "$ROOTFS" dpkg-query -W > "$OUT/packages.manifest"
 
@@ -98,7 +104,7 @@ step "Add the boot splash to the live initrd"
 xorriso -osirrox on -indev "$ISO" \
   -extract /casper/initrd "$WORK/initrd" -extract /boot/grub/grub.cfg "$WORK/grub.cfg"
 chmod u+w "$WORK/initrd" "$WORK/grub.cfg"
-./scripts/initrd-splash.sh "$WORK/initrd" "$ROOTFS/usr/share/plymouth/themes/umfa"
+./scripts/initrd-splash.sh "$WORK/initrd" "$ROOTFS"
 sed -i 's/Kubuntu/Umfa/g' "$WORK/grub.cfg"
 
 step "Clean up the chroot"

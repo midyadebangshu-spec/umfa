@@ -1,13 +1,25 @@
 #!/usr/bin/env bash
-# Append the Umfa boot splash to an initrd. Usage: initrd-splash.sh INITRD THEME_DIR
+# Append the Umfa boot splash to an initrd. Usage: initrd-splash.sh INITRD ROOTFS
 set -euo pipefail
 initrd="$(realpath "$1")"
-theme="$(realpath "$2")"
+rootfs="$(realpath "$2")"
 extra="$(mktemp -d)"
 trap 'rm -rf "$extra"' EXIT
-mkdir -p "$extra/usr/share/plymouth/themes/umfa" "$extra/etc/plymouth"
-cp "$theme"/* "$extra/usr/share/plymouth/themes/umfa/"
+
+add() { mkdir -p "$extra/$(dirname "$1")"; cp -L "$rootfs/$1" "$extra/$1"; }
+
+for f in "$rootfs"/usr/share/plymouth/themes/umfa/*; do add "${f#"$rootfs"/}"; done
+# The theme is a script theme, and the stock initrd may not carry that plugin
+plugin="$(cd "$rootfs" && find usr/lib -path '*/plymouth/script.so' -print -quit)"
+[[ -n "$plugin" ]] || { echo "Plymouth script plugin not found in $rootfs" >&2; exit 1; }
+add "$plugin"
+# Fallback: if the theme cannot load, the stock themes show their watermark
+for f in "$rootfs"/usr/share/plymouth/themes/*/watermark.png; do
+  [[ -f "$f" ]] && add "${f#"$rootfs"/}"
+done
+mkdir -p "$extra/etc/plymouth"
 printf '[Daemon]\nTheme=umfa\n' > "$extra/etc/plymouth/plymouthd.conf"
+
 # The kernel needs the next archive to start on a 4-byte boundary
 truncate -s "%4" "$initrd"
 (cd "$extra" && find . -mindepth 1 | sort | cpio -o -H newc -R 0:0 --quiet) >> "$initrd"
