@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "KPlugin": {
+        "Id": "org.umfa.deckglass",
+        "Name": "Umfa Deck Glass",
+        "Description": "Glass behind the panel",
+        "Icon": "preferences-desktop-theme",
+        "Category": "Utilities"
+    }
+}

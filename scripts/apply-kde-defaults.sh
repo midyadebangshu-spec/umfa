@@ -20,6 +20,12 @@ set_() { "$KW" --file "$XDG/$1" --group "$2" --key "$3" --type "$4" "$5"; }
 # Double-click to open (Plasma's default is single-click).
 set_ kdeglobals KDE SingleClick bool false
 
+# ---- Search: Alt+Space opens Umfa's box; KRunner keeps Alt+F2 ---------------
+# VERIFY on the real image that both shortcuts took.
+shortcut_() { "$KW" --file "$XDG/kglobalshortcutsrc" --group services --group "$1" --key _launch "$2"; }
+shortcut_ org.umfa.search.desktop $'Alt+Space\tSearch'
+shortcut_ org.kde.krunner.desktop "Alt+F2"
+
 # ---- Dolphin (file manager) -------------------------------------------------
 # Key names below are from Dolphin's settings; VERIFY each on the real image
 # (open Dolphin, change the option, and diff ~/.config/dolphinrc).
@@ -40,6 +46,7 @@ for XDG in "$ROOT/etc/xdg" "$ROOT"/usr/share/kubuntu-default-settings/*-settings
   set_ kdeglobals General ColorScheme string UmfaDark
   set_ kdeglobals General font string "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   set_ kdeglobals Icons Theme string Umfa
+  set_ plasmarc Theme name string umfa   # glass panel
   set_ ksplashrc KSplash Theme string org.umfa.dark
   set_ ksplashrc KSplash Engine string KSplashQML
   "$KW" --file "$XDG/kscreenlockerrc" --group Greeter --group Wallpaper --group org.kde.image \

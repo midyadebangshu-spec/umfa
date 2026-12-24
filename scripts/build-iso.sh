@@ -32,6 +32,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
+for f in overlay/usr/share/plasma/plasmoids/*/contents/shaders/*.frag; do
+  [[ -s "$f.qsb" ]] || { echo "Compile $f first (see .github/workflows/build-iso.yml)" >&2; exit 1; }
+done
+
 step "Fetch and verify the base ISO"
 ./scripts/fetch-base.sh
 
@@ -65,6 +69,9 @@ install -D -m 0755 "$WELCOME" "$ROOTFS/root/umfa/bin/umfa-welcome"
 FIRSTRUN="$REPO/apps/umfa-first-run/target/release/umfa-first-run"
 [[ -x "$FIRSTRUN" ]] || { echo "Build apps/umfa-first-run first: $FIRSTRUN is missing" >&2; exit 1; }
 install -D -m 0755 "$FIRSTRUN" "$ROOTFS/root/umfa/bin/umfa-first-run"
+SEARCH="$REPO/apps/umfa-search/target/release/umfa-search"
+[[ -x "$SEARCH" ]] || { echo "Build apps/umfa-search first: $SEARCH is missing" >&2; exit 1; }
+install -D -m 0755 "$SEARCH" "$ROOTFS/root/umfa/bin/umfa-search"
 cp -a apps/umfa-first-run/assets "$ROOTFS/root/umfa/first-run-assets"
 
 # The live image lists its own CD (file:/cdrom) as a package source. That path does not
@@ -96,8 +103,18 @@ grep -q umfa-welcome-session "$ROOTFS/usr/libexec/start-kubuntu-live-env" ||
   { echo "The live session does not start the Umfa welcome screen" >&2; exit 1; }
 chroot "$ROOTFS" ldd /usr/bin/umfa-welcome | grep 'not found' && { echo "umfa-welcome is missing libraries" >&2; exit 1; }
 chroot "$ROOTFS" ldd /usr/bin/umfa-first-run | grep 'not found' && { echo "umfa-first-run is missing libraries" >&2; exit 1; }
+chroot "$ROOTFS" ldd /usr/bin/umfa-search | grep 'not found' && { echo "umfa-search is missing libraries" >&2; exit 1; }
+# What search relies on: KDE's launcher and one .desktop file per settings page
+[[ -x "$ROOTFS/usr/bin/kioclient" ]] || { echo "kioclient is missing; search cannot start apps" >&2; exit 1; }
+echo "Settings pages search can find: $(find "$ROOTFS/usr/share/applications" -name 'kcm_*.desktop' | wc -l)"
+compgen -G "$ROOTFS/usr/share/applications/kcm_*.desktop" >/dev/null || { echo "No settings pages for search" >&2; exit 1; }
 ! installed snapd || { echo "snapd is still installed" >&2; exit 1; }
 chroot "$ROOTFS" dpkg-query -W > "$OUT/packages.manifest"
+
+# The home widget reads the chosen search engine through these
+[[ -x "$ROOTFS/usr/bin/kreadconfig6" ]] || { echo "kreadconfig6 is missing" >&2; exit 1; }
+compgen -G "$ROOTFS/usr/lib/*/qt6/qml/org/kde/plasma/plasma5support/qmldir" >/dev/null ||
+  { echo "plasma5support is missing; the home widget would not load" >&2; exit 1; }
 
 # Everything the overlay touches must belong to root
 (cd overlay && find . -print) | while read -r p; do

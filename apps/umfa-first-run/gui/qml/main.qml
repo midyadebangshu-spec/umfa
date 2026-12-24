@@ -196,7 +196,7 @@ Window {
                 Rectangle {
                     x: 40; y: 12; width: 136; height: 58; radius: 6
                     color: look.night ? "#15181E" : "#FFFFFF"
-                    Rectangle { width: 36; height: parent.height; radius: 6; color: look.night ? "#1E222A" : "#14171C" }
+                    Rectangle { width: 36; height: parent.height; radius: 6; color: look.night ? "#1E222A" : "#ECEEF2" }
                     Rectangle { x: 48; y: 12; width: 64; height: 6; radius: 3; color: look.night ? "#F1F3F6" : "#14151A" }
                     Rectangle { x: 48; y: 26; width: 76; height: 4; radius: 2; color: "#9BA3AF" }
                     Rectangle { x: 48; y: 40; width: 32; height: 10; radius: 5; color: window.accent }
@@ -314,12 +314,12 @@ Window {
         DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
     }
 
-    // Left side: the brand stays dark in both looks
+    // Left side: black in the dark look, very light grey in "Clean white"
     Item {
         id: side
         width: 320
         height: parent.height
-        property color fill: backend.dark ? "#000000" : "#14171C"
+        property color fill: backend.dark ? "#000000" : "#F4F5F7"
         Behavior on fill { ColorAnimation { duration: window.fade } }
         Rectangle { width: parent.width; height: parent.height; radius: 16; color: side.fill }
         Rectangle { x: parent.width - 16; width: 16; height: parent.height; color: side.fill }
@@ -367,12 +367,12 @@ Window {
                     width: parent.width
                     height: parent.height * mark.white
                     clip: true
-                    Image { y: -parent.y; source: "file:///usr/share/umfa/first-run/mark-white.svg"; width: 128; height: 140; sourceSize: Qt.size(256, 280) }
+                    Image { y: -parent.y; source: "file:///usr/share/umfa/first-run/" + (backend.dark ? "mark-white.svg" : "mark-ink.svg"); width: 128; height: 140; sourceSize: Qt.size(256, 280) }
                 }
             }
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
-                source: "file:///usr/share/umfa/first-run/wordmark.svg"
+                source: "file:///usr/share/umfa/first-run/" + (backend.dark ? "wordmark.svg" : "wordmark-ink.svg")
                 opacity: window.ease((window.intro - 700) / 300)
                 width: 112
                 sourceSize.width: 224

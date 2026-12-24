@@ -2,13 +2,13 @@
 ColorScheme=UmfaLight
 
 [kdeglobals][Icons]
-Theme=Umfa
+Theme=Umfa-light
 
 [kdeglobals][KDE]
 widgetStyle=Breeze
 
 [plasmarc][Theme]
-name=default
+name=umfa
 
 [Wallpaper]
 Image=Umfa

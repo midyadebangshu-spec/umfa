@@ -65,6 +65,35 @@ HELPER
   printf '[General]\nLastSeenVersion=99.0.0\nShowUpdatePage=false\n' > "$ROOT/etc/xdg/plasma-welcomerc"
 fi
 
+# Our search box (Alt+Space; the shortcut itself is set in apply-kde-defaults.sh)
+if [[ -x bin/umfa-search ]]; then
+  install -D -m 0755 bin/umfa-search "$ROOT/usr/bin/umfa-search"
+  mkdir -p "$ROOT/usr/share/applications"
+  printf '[Desktop Entry]\nType=Application\nName=Search\nComment=Find apps, settings and files\nExec=/usr/bin/umfa-search\nIcon=system-search\nCategories=Utility;\nX-KDE-Shortcuts=Alt+Space\n' \
+    > "$ROOT/usr/share/applications/org.umfa.search.desktop"
+fi
+
+# Firefox and ONLYOFFICE fill their whole icon and look bigger than Umfa's shapes. The Umfa
+# themes are searched first, so a padded copy under the same name takes over everywhere.
+smaller_icon() { # name size candidate-logos...
+  local name="$1" size="$2" logo
+  shift 2
+  for logo in "$@"; do
+    if [[ -f "$logo" ]]; then
+      for theme in Umfa Umfa-light; do
+        mkdir -p "$ROOT/usr/share/icons/$theme/scalable/apps"
+        ./scripts/pad-icon.sh "$logo" "$size" "$ROOT/usr/share/icons/$theme/scalable/apps/$name.svg"
+      done
+      return
+    fi
+  done
+  echo "WARNING: no logo found for $name; its icon keeps the full size" >&2
+}
+smaller_icon firefox 88 "$ROOT/usr/share/icons/hicolor/128x128/apps/firefox.png" \
+  "$ROOT/usr/lib/firefox/browser/chrome/icons/default/default128.png"
+smaller_icon org.onlyoffice.desktopeditors 80 \
+  "$ROOT/var/lib/flatpak/exports/share/icons/hicolor/128x128/apps/org.onlyoffice.desktopeditors.png"
+
 # Choosing a language must not bring LibreOffice back
 if [[ -f "$ROOT/usr/libexec/change-system-language" ]]; then
   sed -i -E 's/apt-get -y install "libreoffice-l10n-.*$/true/' "$ROOT/usr/libexec/change-system-language"

@@ -29,10 +29,12 @@ jobs:
       # Compiled inside the same Ubuntu release as the image, so the Qt libraries match
       - name: Build the welcome screens
         run: |
-          docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/apps:/src" -w /src ubuntu:26.04 bash -ec '
+          docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/apps:/src" -w /src \
+            -v "$PWD/overlay/usr/share/plasma/plasmoids:/widgets" ubuntu:26.04 bash -ec '
             apt-get update -qq
-            apt-get install -y -qq cargo rustc g++ qt6-base-dev qt6-declarative-dev >/dev/null
-            for app in umfa-welcome umfa-first-run; do
+            apt-get install -y -qq cargo rustc g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker >/dev/null
+            for f in /widgets/*/contents/shaders/*.frag; do /usr/lib/qt6/bin/qsb --glsl "100 es,120,150" -o "$f.qsb" "$f"; done
+            for app in umfa-welcome umfa-first-run umfa-search; do
               (cd $app && cargo test --release --locked -p $app-core && cargo build --release --locked -p $app)
             done'
 

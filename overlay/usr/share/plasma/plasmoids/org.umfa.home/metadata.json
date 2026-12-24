@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "KPlugin": {
+        "Id": "org.umfa.home",
+        "Name": "Umfa Home",
+        "Description": "Web search",
+        "Icon": "system-search",
+        "Category": "Utilities"
+    }
+}

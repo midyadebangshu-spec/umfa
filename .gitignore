@@ -8,3 +8,4 @@ __pycache__/
 cache/
 target/
 .qmlls.ini
+*.qsb
