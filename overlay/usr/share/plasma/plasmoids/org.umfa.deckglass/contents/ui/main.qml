@@ -85,14 +85,15 @@ PlasmoidItem {
             }
             if (!frame) return
             frame.opacity = 0
-            openMark.createObject(task, { frame: frame })
+            openMark.createObject(task, { task: task })
         }
         Component {
             id: openMark
             Rectangle {
-                property Item frame
-                // The task manager's word for the task's state; none for an app not open
-                readonly property string kind: frame ? frame.basePrefix : ""
+                property Item task
+                // Nothing for an app that is not open
+                readonly property var about: task ? task.model : null
+                readonly property string kind: !about || !about.IsWindow ? "" : about.IsActive ? "focus" : about.IsDemandingAttention ? "attention" : "normal"
                 objectName: "umfaOpen"
                 visible: kind !== ""
                 width: kind === "focus" ? 16 : 5

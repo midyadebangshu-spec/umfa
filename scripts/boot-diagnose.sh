@@ -39,7 +39,8 @@ notes = '''        Component.onCompleted: console.warn("UMFADIAG loaded")
         function dump(item, depth) {
             console.warn("UMFADIAG tree " + "  ".repeat(depth) + String(item) + " " + Math.round(item.width) + "x" + Math.round(item.height)
                 + (item.visible ? "" : " hidden") + (item.adjustMargin !== undefined ? " ADJUST" : "")
-                + (item.roundToIconSize !== undefined ? " ICON round=" + item.roundToIconSize : ""))
+                + (item.roundToIconSize !== undefined ? " ICON round=" + item.roundToIconSize : "")
+                + (item.imagePath !== undefined ? " SVG " + item.imagePath + " " + item.prefix + " opacity=" + item.opacity : ""))
             for (let i = 0; i < item.children.length; i++) dump(item.children[i], depth + 1)
         }
         Timer {
