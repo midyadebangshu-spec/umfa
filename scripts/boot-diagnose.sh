@@ -16,6 +16,12 @@ dpkg-query -W plasma-desktop plasma-workspace qml6-module-org-kde-kirigami
 echo "== Umfa lines in the log of the image as built"
 log 'org\.umfa' | sort | uniq -c | sort -rn | head -60
 echo "== the image's deck widget has fit(): $(grep -c 'function fit' "$widget/main.qml")"
+ls -lR /usr/share/plasma/plasmoids/org.umfa.deckglass
+echo "== widgets in the panel, as the desktop saved them"
+grep -E '^\[Containments\]|^plugin=|^AppletOrder=' "$home/.config/plasma-org.kde.plasma.desktop-appletsrc"
+echo "== logging rules"
+cat /usr/share/qt6/qtlogging.ini /etc/xdg/QtProject/qtlogging.ini "$home/.config/QtProject/qtlogging.ini" 2>/dev/null
+tr '\0' '\n' < "/proc/$(pgrep -xo plasmashell)/environ" | grep -E '^QT_|^QML'
 
 cp "$here"/deckglass/*.qml "$widget"/
 python3 - "$widget/main.qml" <<'PY'
@@ -41,14 +47,17 @@ notes = '''        Component.onCompleted: console.warn("UMFADIAG loaded")
 '''
 mark = '        // The wallpaper the desktop shows'
 assert mark in text
-open(path, 'w').write(text.replace(mark, notes + mark, 1))
+text = text.replace(mark, notes + mark, 1)
+top = '    id: root\n'
+assert top in text
+open(path, 'w').write(text.replace(top, top + '    Component.onCompleted: console.warn("UMFADIAG root loaded")\n', 1))
 PY
 rm -rf "$home/.cache/plasmashell/qmlcache"
 as_user() { sudo -u "$user" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"; }
 echo "== restarting the desktop (service: $(as_user systemctl --user is-active plasma-plasmashell), process $(pgrep -x plasmashell | tr '\n' ' '))"
 as_user systemctl --user restart plasma-plasmashell
 # A slow virtual machine takes a while to bring the panel back
-for i in $(seq 1 40); do
+for i in $(seq 1 24); do
     sleep 5
     log 'UMFADIAG (fit ran|fit threw)' | grep -q . && break
 done
@@ -59,6 +68,8 @@ echo "== after restarting with the notes"
 log 'UMFADIAG' | grep -v 'UMFADIAG tree'
 echo "== other Umfa lines"
 log 'org\.umfa' | grep -v UMFADIAG | sort | uniq -c | sort -rn | head -30
+echo "== all the restarted desktop logged"
+journalctl "_PID=$(pgrep -xn plasmashell)" -o cat --no-pager | grep -v 'grabToImage' | sed 's#file:///usr/share/plasma/plasmoids/##g' | head -200
 echo "== the panel's tree"
 log 'UMFADIAG tree' | sed 's/^.*UMFADIAG tree //' | head -700
 echo UMFA-DONE
