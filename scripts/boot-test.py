@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Boot an ISO in QEMU (UEFI, no disk) and save a screenshot every minute.
 After minute 3 it clicks "Try" on the welcome screen to reach the live desktop, and at the
-end it opens the app menu.
-Usage: boot-test.py ISO OUTDIR [MINUTES]"""
+end it opens the app menu. With --diagnose it then runs boot-diagnose.sh inside the desktop
+and saves what it reports as serial.log.
+Usage: boot-test.py ISO OUTDIR [MINUTES] [--diagnose]"""
 import json, os, shutil, socket, subprocess, sys, time
 
-iso, out = sys.argv[1], os.path.abspath(sys.argv[2])
-minutes = int(sys.argv[3]) if len(sys.argv) > 3 else 10
+diagnose = "--diagnose" in sys.argv
+args = [a for a in sys.argv[1:] if a != "--diagnose"]
+iso, out = args[0], os.path.abspath(args[1])
+minutes = int(args[2]) if len(args) > 2 else 10
 TRY_AFTER = 3
 # Centre of the "Try" button on the 1280x800 welcome screen
 TRY_BUTTON = (546, 555)
@@ -15,6 +18,15 @@ kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
 print("hardware acceleration:", "yes" if kvm else "NO (expect a very slow boot)", flush=True)
 shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.fd", "/tmp/vars.fd")
 sock = "/tmp/qmp.sock"
+extra = []
+if diagnose:
+    # A small FAT disk holding the script and this checkout's copy of the deck widget
+    here = os.path.dirname(os.path.abspath(__file__))
+    disk = "/tmp/diag"
+    shutil.rmtree(disk, ignore_errors=True)
+    shutil.copytree(f"{here}/../overlay/usr/share/plasma/plasmoids/org.umfa.deckglass/contents/ui", f"{disk}/deckglass")
+    shutil.copy(f"{here}/boot-diagnose.sh", f"{disk}/d.sh")
+    extra = ["-drive", f"file=fat:{disk},format=raw,if=virtio,readonly=on", "-serial", f"file:{out}/serial.log"]
 vm = subprocess.Popen([
     "qemu-system-x86_64", "-machine", "q35", "-m", "4096", "-smp", "2",
     *(["-enable-kvm", "-cpu", "host"] if kvm else ["-cpu", "max"]),
@@ -22,7 +34,7 @@ vm = subprocess.Popen([
     "-drive", "if=pflash,format=raw,file=/tmp/vars.fd",
     "-cdrom", iso, "-vga", "virtio", "-display", "none",
     "-device", "qemu-xhci", "-device", "usb-tablet",  # absolute pointer for clicking
-    "-qmp", f"unix:{sock},server=on,wait=off",
+    "-qmp", f"unix:{sock},server=on,wait=off", *extra,
 ])
 for _ in range(60):
     if os.path.exists(sock):
@@ -55,6 +67,30 @@ def click(x, y):
 def shot(name):
     print(name, qmp("screendump", filename=f"{out}/{name}.png", format="png"), flush=True)
 
+def press(*keys):
+    qmp("send-key", keys=[{"type": "qcode", "data": k} for k in keys])
+    time.sleep(0.15)
+
+def type_line(text):
+    names = {" ": ["spc"], "/": ["slash"], ".": ["dot"], "-": ["minus"], "&": ["shift", "7"]}
+    for c in text:
+        press(*names.get(c, [c]))
+    press("ret")
+
+def run_diagnosis():
+    press("ctrl", "alt", "t")  # Konsole
+    time.sleep(30)
+    shot("terminal")
+    type_line("sudo mount /dev/vda1 /mnt && sudo sh /mnt/d.sh")
+    report = f"{out}/serial.log"
+    for _ in range(60):
+        time.sleep(5)
+        if os.path.exists(report) and "UMFA-DONE" in open(report, errors="replace").read():
+            break
+    else:
+        print("the diagnosis did not finish", flush=True)
+    shot("after-diagnosis")
+
 try:
     for minute in range(1, minutes + 1):
         if minute == 1:  # catch the boot menu and splash, which last only seconds
@@ -71,5 +107,8 @@ try:
     qmp("send-key", keys=[{"type": "qcode", "data": "meta_l"}])
     time.sleep(20)
     shot("app-menu")
+    if diagnose:
+        press("esc")
+        run_diagnosis()
 finally:
     vm.kill()

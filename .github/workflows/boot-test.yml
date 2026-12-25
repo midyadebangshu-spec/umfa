@@ -10,6 +10,10 @@ on:
       minutes:
         description: "How long to watch"
         default: "10"
+      diagnose:
+        description: "Also report on the deck from inside the desktop"
+        type: boolean
+        default: false
 
 permissions:
   contents: write # draft releases are only visible with write access
@@ -41,7 +45,8 @@ jobs:
       - name: Boot and take screenshots
         env:
           MINUTES: ${{ inputs.minutes }}
-        run: ./scripts/boot-test.py iso/*.iso shots "$MINUTES"
+          DIAGNOSE: ${{ inputs.diagnose && '--diagnose' || '' }}
+        run: ./scripts/boot-test.py iso/*.iso shots "$MINUTES" $DIAGNOSE
 
       - uses: actions/upload-artifact@v7
         if: always()
