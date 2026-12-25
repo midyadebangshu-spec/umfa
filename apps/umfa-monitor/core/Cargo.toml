@@ -1,0 +1,9 @@
+[package]
+name = "umfa-monitor-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# For reading KDE's settings as the rest of Umfa does
+umfa-quick = { path = "../../umfa-quick" }
+serde_json = "1"

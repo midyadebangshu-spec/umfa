@@ -1,0 +1,7 @@
+[workspace]
+members = ["core", "gui"]
+default-members = ["core", "gui"]
+resolver = "2"
+
+[profile.release]
+strip = true
