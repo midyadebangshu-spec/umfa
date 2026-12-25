@@ -83,7 +83,7 @@ def run_diagnosis():
     shot("terminal")
     type_line("sudo mount /dev/vda1 /mnt && sudo sh /mnt/d.sh")
     report = f"{out}/serial.log"
-    for _ in range(60):
+    for _ in range(96):
         time.sleep(5)
         if os.path.exists(report) and "UMFA-DONE" in open(report, errors="replace").read():
             break

@@ -22,7 +22,8 @@ python3 - "$widget/main.qml" <<'PY'
 import sys
 path = sys.argv[1]
 text = open(path).read()
-notes = '''        function dump(item, depth) {
+notes = '''        Component.onCompleted: console.warn("UMFADIAG loaded")
+        function dump(item, depth) {
             console.warn("UMFADIAG tree " + "  ".repeat(depth) + String(item) + " " + Math.round(item.width) + "x" + Math.round(item.height)
                 + (item.visible ? "" : " hidden") + (item.adjustMargin !== undefined ? " ADJUST" : "")
                 + (item.roundToIconSize !== undefined ? " ICON round=" + item.roundToIconSize : ""))
@@ -43,9 +44,16 @@ assert mark in text
 open(path, 'w').write(text.replace(mark, notes + mark, 1))
 PY
 rm -rf "$home/.cache/plasmashell/qmlcache"
-sudo -u "$user" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-    systemctl --user restart plasma-plasmashell
-sleep 40
+as_user() { sudo -u "$user" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"; }
+echo "== restarting the desktop (service: $(as_user systemctl --user is-active plasma-plasmashell), process $(pgrep -x plasmashell | tr '\n' ' '))"
+as_user systemctl --user restart plasma-plasmashell
+# A slow virtual machine takes a while to bring the panel back
+for i in $(seq 1 40); do
+    sleep 5
+    log 'UMFADIAG (fit ran|fit threw)' | grep -q . && break
+done
+sleep 5
+echo "== restarted after $((i * 5)) s (service: $(as_user systemctl --user is-active plasma-plasmashell), process $(pgrep -x plasmashell | tr '\n' ' '))"
 
 echo "== after restarting with the notes"
 log 'UMFADIAG' | grep -v 'UMFADIAG tree'
