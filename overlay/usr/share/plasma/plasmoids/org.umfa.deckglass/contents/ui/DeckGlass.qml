@@ -11,6 +11,8 @@ Item {
     property point origin      // where this pane lies on the screen
     readonly property alias active: pane.active
     property alias light: pane.light
+    property alias corner: pane.corner
+    property alias frost: pane.frost
 
     // Laid out as the desktop lays out its wallpaper; drawn only through the glass
     Image {

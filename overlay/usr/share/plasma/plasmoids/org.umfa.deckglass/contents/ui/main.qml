@@ -56,6 +56,25 @@ PlasmoidItem {
             }
             for (let i = 0; i < item.children.length; i++) collect(item.children[i], found)
         }
+        // Plasma's task manager would give each app 56 px and round its icon down to
+        // 32. The deck is designed with 40 px icons 44 px apart (as preview-home.sh
+        // shows it), and no setting gets there, so both are set on each app here.
+        function fit(item) {
+            if (item.adjustMargin !== undefined) {   // only a task's icon box has it
+                if (item.parent.Layout.maximumWidth !== 44) item.parent.Layout.maximumWidth = 44
+                for (let i = 0; i < item.children.length; i++) {
+                    const icon = item.children[i]
+                    if (icon.roundToIconSize !== true) continue
+                    icon.roundToIconSize = false
+                    icon.anchors.margins = Qt.binding(() => (Math.min(item.width, item.height) - 40) / 2)
+                }
+                return
+            }
+            for (let i = 0; i < item.children.length; i++) fit(item.children[i])
+        }
+        // Apps come and go, so looked at again and again
+        Timer { interval: 500; repeat: true; running: slot.shown !== null; triggeredOnStart: true; onTriggered: slot.fit(slot.shown.parent) }
+
         // The task manager's own square highlight would sit on the water drop: hide it meanwhile
         property Item hushed: null
         function hush(icon) {

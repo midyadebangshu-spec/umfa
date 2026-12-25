@@ -66,6 +66,10 @@ HELPER
 fi
 
 # Our search box (Alt+Space; the shortcut itself is set in apply-kde-defaults.sh)
+# What the Quick Settings widget reads and changes through
+if [[ -x bin/umfa-quick ]]; then
+  install -D -m 0755 bin/umfa-quick "$ROOT/usr/bin/umfa-quick"
+fi
 if [[ -x bin/umfa-search ]]; then
   install -D -m 0755 bin/umfa-search "$ROOT/usr/bin/umfa-search"
   mkdir -p "$ROOT/usr/share/applications"

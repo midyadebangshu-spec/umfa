@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "KPlugin": {
+        "Id": "org.umfa.quick",
+        "Name": "Umfa Quick Settings",
+        "Description": "Wi-Fi, sound, brightness and more",
+        "Icon": "configure",
+        "Category": "System Information"
+    }
+}

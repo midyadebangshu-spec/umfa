@@ -6,6 +6,7 @@ Rectangle {
     id: panel
     property url umfaIcons
     property var appIcons: []   // Firefox and ONLYOFFICE, as found on this PC
+    property Component button: null
     readonly property string tray: "file:///usr/share/icons/ubuntu-mono-" + (darkInk ? "light" : "dark") + "/status/22/"
     // The real glass, when the preview can run it; its lettering follows the wallpaper
     property Component pane: null
@@ -86,6 +87,7 @@ Rectangle {
         onWidthChanged: requestPaint()
     }
     onXChanged: glass.requestPaint()
+    onDarkChanged: glass.requestPaint()
     onYChanged: glass.requestPaint()
 
     Loader { id: glazing; anchors.fill: parent; sourceComponent: panel.pane }
@@ -122,6 +124,8 @@ Rectangle {
                 source: panel.tray + modelData
             }
         }
+        // The Quick Settings button, when its preview is the one running
+        Loader { anchors.verticalCenter: parent.verticalCenter; sourceComponent: panel.button; visible: panel.button !== null }
         Item { width: 8; height: 1 }
         Column {
             anchors.verticalCenter: parent.verticalCenter

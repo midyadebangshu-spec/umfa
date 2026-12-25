@@ -14,14 +14,17 @@ layout(std140, binding = 0) uniform buf {
     float wake;     // 0 at rest, 1 with the pointer on it: brighter, and a deeper shadow
     float glow;     // how strongly the glint shows, 0 to 1
     vec2 glint;     // where it lies, in pixels of this effect
+    float corner;   // radius of the corners; 0 for a capsule
+    float frost;    // how far the middle is softened, in pixels
 };
 layout(binding = 1) uniform sampler2D source;
 
-// Distance to the edge of a capsule, negative inside it
+// Distance to the edge of the pane, negative inside it
 float capsule(vec2 p, vec2 reach)
 {
-    vec2 q = abs(p) - reach + reach.y;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - reach.y;
+    float r = corner > 0.0 ? corner : reach.y;
+    vec2 q = abs(p) - reach + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
 void main()
@@ -41,7 +44,7 @@ void main()
     // Near the edge the view reaches outwards, drawing the surroundings into the rim;
     // red reaches a little further than blue, as through a thick lens
     vec2 bend = out_ * rim * rim * rim * 22.0;
-    float soften = mix(7.0, 1.5, rim);
+    float soften = mix(frost, 1.5, rim);
     // Near the screen's edge the rim would look past the wallpaper, where there is
     // nothing, so every look is held inside it
     vec3 colour = vec3(0.0);

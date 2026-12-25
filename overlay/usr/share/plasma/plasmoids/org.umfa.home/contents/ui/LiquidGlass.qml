@@ -13,6 +13,8 @@ Item {
     // or the lettering on it would be lost.
     property bool bright: true
     readonly property int margin: 32
+    property real corner: 0      // radius of the corners; 0 makes a capsule
+    property real frost: 7       // how much the middle is softened
     // The pointer is on it: it brightens, and a glint lies where the pointer is
     property real wake: 0
     property real glow: 0
@@ -24,6 +26,8 @@ Item {
         width: effect.width
         height: effect.height
         sourceItem: glass.source
+        // A wide pane with much lettering is softened more, from a half-size picture
+        textureSize: glass.frost > 7 ? Qt.size(width / 2, height / 2) : Qt.size(0, 0)
         sourceRect: Qt.rect(glass.area.x - glass.margin, glass.area.y - glass.margin,
                             glass.area.width + 2 * glass.margin, glass.area.height + 2 * glass.margin)
     }
@@ -39,6 +43,8 @@ Item {
         property size size: Qt.size(width, height)
         property real wake: glass.wake
         property real glow: glass.glow
+        property real corner: glass.corner
+        property real frost: glass.frost
         property point glint: Qt.point(glass.glintAt.x + glass.margin, glass.glintAt.y + glass.margin)
         property vector4d limit: glass.source
             ? Qt.vector4d(glass.margin - glass.area.x + 1, glass.margin - glass.area.y + 1,

@@ -1,0 +1,185 @@
+// The Quick Settings widget: the link to Plasma. What you see is QuickView.qml;
+// what it shows and changes goes through the `umfa-quick` program.
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import org.kde.kirigami as Kirigami
+import org.kde.notificationmanager as Notifications
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasma5support as P5Support
+import org.kde.plasma.plasmoid
+import "../../../org.umfa.deckglass/contents/ui" as Deck
+
+PlasmoidItem {
+    id: root
+    toolTipMainText: "Quick Settings"
+    toolTipSubText: ""
+    preferredRepresentation: compactRepresentation
+
+    // The panel button, to know how tall the panel is
+    property Item button: null
+    // A shortcut "expands" the widget: open our own popup instead
+    onExpandedChanged: if (expanded) { expanded = false; popup.visible = true }
+
+    property var status: ({})
+
+    // The commands are fixed words and whole numbers: nothing typed goes into them
+    P5Support.DataSource {
+        id: shell
+        engine: "executable"
+        onNewData: (source, data) => {
+            disconnectSource(source)
+            if (source === "umfa-quick status") {
+                // Something was changed while this was being read: it is out of date
+                if (root.again) {
+                    root.again = false
+                    root.read()
+                    return
+                }
+                try { root.status = JSON.parse(data.stdout) } catch (e) {}
+            } else if (source.startsWith("umfa-quick set ")) {
+                root.read()
+            }
+        }
+    }
+    // A reading already under way is not started twice, so note that another is owed
+    property bool again: false
+    function read() {
+        if (shell.connectedSources.indexOf("umfa-quick status") >= 0) again = true
+        else shell.connectSource("umfa-quick status")
+    }
+    Timer { interval: 3000; repeat: true; running: popup.visible; triggeredOnStart: true; onTriggered: root.read() }
+
+    // The wallpaper the desktop shows, for the glass. The command is fixed; what it reads is only ever quoted.
+    property url wallpaper
+    readonly property string readWallpaper: "f=$(sed -n '/\\[Wallpaper\\]\\[org\\.kde\\.image\\]\\[General\\]/,/^\\[/ s/^Image=//p' \"${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc\" | head -n 1); "
+        + "f=${f#file://}; [ -n \"$f\" ] || f=/usr/share/wallpapers/Umfa/; "
+        + "[ -d \"$f\" ] && f=$(ls -1d \"${f%/}\"/contents/images/* | head -n 1); printf %s \"$f\""
+    P5Support.DataSource {
+        id: config
+        engine: "executable"
+        onNewData: (source, data) => {
+            disconnectSource(source)
+            const path = data.stdout.trim()
+            if (path.startsWith("/")) root.wallpaper = "file://" + path
+        }
+    }
+    Component.onCompleted: config.connectSource(readWallpaper)
+
+    // Plasma's own record of "do not disturb", as its notifications use it
+    Notifications.Settings { id: notices }
+    property date now: new Date()
+    readonly property bool quiet: {
+        const until = notices.notificationsInhibitedUntil
+        return !isNaN(until.getTime()) && until > now
+    }
+    function hush(on) {
+        if (on) {
+            const until = new Date()
+            until.setFullYear(until.getFullYear() + 1)
+            notices.notificationsInhibitedUntil = until
+        } else {
+            notices.notificationsInhibitedUntil = undefined
+            notices.revokeApplicationInhibitions()
+        }
+        notices.save()
+        now = new Date()
+    }
+
+    compactRepresentation: MouseArea {
+        id: press
+        Layout.minimumWidth: height
+        Layout.preferredWidth: height
+        Accessible.name: "Quick Settings"
+        Accessible.role: Accessible.Button
+        hoverEnabled: true
+        // Pressing the button already closes an open popup: do not open it again
+        property bool wasOpen: false
+        onPressed: wasOpen = popup.visible
+        onClicked: popup.visible = !wasOpen
+        Component.onCompleted: root.button = press
+        Kirigami.Icon {
+            anchors.centerIn: parent
+            width: Math.min(parent.width, parent.height, Kirigami.Units.iconSizes.smallMedium)
+            height: width
+            source: Qt.resolvedUrl("../images/quick.svg")
+            isMask: true
+            color: Kirigami.Theme.textColor
+        }
+    }
+    fullRepresentation: Item {}
+
+    // Plasma would put a widget's popup over the widget, near the middle of the
+    // screen. This one stands in the corner, on the same glass as the deck.
+    PlasmaCore.Dialog {
+        id: popup
+        visible: false
+        type: PlasmaCore.Dialog.PopupMenu
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        hideOnWindowDeactivate: true
+        readonly property var screenArea: Plasmoid.containment.screenGeometry
+        readonly property real panel: root.button && root.button.Window.window ? root.button.Window.window.height : 48
+        readonly property bool below: Plasmoid.location !== PlasmaCore.Types.TopEdge
+        // Room in the window round the glass, for its shadow: less towards the screen's edges
+        readonly property int room: 32
+        readonly property int gap: 12
+        x: screenArea.x + screenArea.width - width
+        y: below ? screenArea.y + screenArea.height - height - panel : screenArea.y + panel
+        onVisibleChanged: if (visible) {
+            root.now = new Date()
+            config.connectSource(root.readWallpaper)
+            requestActivate()
+        }
+
+        mainItem: Item {
+            width: view.implicitWidth + popup.room + popup.gap
+            height: view.implicitHeight + (popup.below ? popup.room + popup.gap : popup.gap + popup.room)
+            readonly property bool dark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+
+            // The see-through border of the window is still outside the panel
+            MouseArea { anchors.fill: parent; onClicked: popup.visible = false }
+            Deck.DeckGlass {
+                id: glass
+                anchors.fill: view
+                corner: 28
+                frost: 12
+                light: !parent.dark
+                wallpaper: root.wallpaper
+                screenSize: Qt.size(popup.screenArea.width, popup.screenArea.height)
+                origin: Qt.point(popup.x - popup.screenArea.x + view.x, popup.y - popup.screenArea.y + view.y)
+            }
+            // Where the glass cannot be drawn, a plain pane
+            Rectangle {
+                anchors.fill: view
+                visible: !glass.active
+                radius: 28
+                color: parent.dark ? "#F0121419" : "#F2F4F5F8"
+                border.width: 1
+                border.color: view.rim
+            }
+            MouseArea { anchors.fill: view }
+            QuickView {
+                id: view
+                x: popup.room
+                y: popup.below ? popup.room : popup.gap
+                width: implicitWidth
+                height: implicitHeight
+                focus: true
+                Keys.onEscapePressed: popup.visible = false
+                status: root.status
+                quiet: root.quiet
+                dark: parent.dark
+                motion: Kirigami.Units.longDuration > 0 ? 1 : 0
+                onChange: (key, value) => {
+                    if (key === "quiet") root.hush(value === "on")
+                    else shell.connectSource("umfa-quick set " + key + " " + value)
+                }
+                onOpen: what => {
+                    popup.visible = false
+                    shell.connectSource("umfa-quick open " + what)
+                }
+            }
+        }
+    }
+}

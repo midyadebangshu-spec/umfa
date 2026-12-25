@@ -1,0 +1,11 @@
+[package]
+name = "umfa-quick"
+version = "0.1.0"
+edition = "2021"
+description = "Reads and changes what Quick Settings shows"
+publish = false
+
+[dependencies]
+serde_json = "1"
+
+[workspace]
