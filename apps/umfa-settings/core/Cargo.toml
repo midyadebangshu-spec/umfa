@@ -1,0 +1,9 @@
+[package]
+name = "umfa-settings-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Wi-Fi, Bluetooth, sound, brightness, night light and battery are read as Quick Settings reads them
+umfa-quick = { path = "../../umfa-quick" }
+serde_json = "1"
