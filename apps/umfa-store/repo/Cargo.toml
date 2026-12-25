@@ -1,0 +1,9 @@
+[package]
+name = "umfa-store-repo"
+version = "0.1.0"
+edition = "2021"
+description = "Adds and removes software repositories for the Software Store, as root"
+publish = false
+
+# Nothing outside the standard library: this runs as root
+[dependencies]

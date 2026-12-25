@@ -1,0 +1,9 @@
+[package]
+name = "umfa-store-install"
+version = "0.1.0"
+edition = "2021"
+description = "Installs, removes and updates apps for the Software Store"
+publish = false
+
+[dependencies]
+libflatpak = "0.7.0"
