@@ -55,10 +55,13 @@ def qmp(command, **arguments):
 
 qmp("qmp_capabilities")
 
-def click(x, y):
+def move(x, y):
     axes = [{"type": "abs", "data": {"axis": a, "value": int(v * 32767 / size)}}
             for a, v, size in (("x", x, 1280), ("y", y, 800))]
     print("move", qmp("input-send-event", events=axes), flush=True)
+
+def click(x, y):
+    move(x, y)
     time.sleep(1)
     for down in (True, False):
         qmp("input-send-event", events=[{"type": "btn", "data": {"button": "left", "down": down}}])
@@ -90,6 +93,9 @@ def run_diagnosis():
     else:
         print("the diagnosis did not finish", flush=True)
     shot("after-diagnosis")
+    move(412, 768)  # over the second app, for the water drop
+    time.sleep(8)
+    shot("hover")
 
 try:
     for minute in range(1, minutes + 1):

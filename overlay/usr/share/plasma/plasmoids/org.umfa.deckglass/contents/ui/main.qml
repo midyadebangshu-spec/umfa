@@ -12,16 +12,14 @@ import org.kde.plasma.plasmoid
 PlasmoidItem {
     id: root
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-    preferredRepresentation: fullRepresentation
     Layout.minimumWidth: 0
     Layout.preferredWidth: 0
     Layout.maximumWidth: 0
 
-    fullRepresentation: Item {
+    // Directly inside the widget, not in a "representation": Plasma does not make those
+    // for a widget with no width, and then nothing here would ever run
+    Item {
         id: slot
-        Layout.minimumWidth: 0
-        Layout.preferredWidth: 0
-        Layout.maximumWidth: 0
 
         // Plasma keeps two see-through backgrounds, one floating and one docked
         property var backgrounds: []
