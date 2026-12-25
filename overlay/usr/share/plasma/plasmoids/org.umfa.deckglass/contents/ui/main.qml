@@ -59,6 +59,7 @@ PlasmoidItem {
         // shows it), and no setting gets there, so both are set on each app here.
         function fit(item) {
             if (item.adjustMargin !== undefined) {   // only a task's icon box has it
+                underline(item.parent)
                 if (item.parent.Layout.maximumWidth !== 44) item.parent.Layout.maximumWidth = 44
                 for (let i = 0; i < item.children.length; i++) {
                     const icon = item.children[i]
@@ -73,17 +74,37 @@ PlasmoidItem {
         // Apps come and go, so looked at again and again
         Timer { interval: 500; repeat: true; running: slot.shown !== null; triggeredOnStart: true; onTriggered: slot.fit(slot.shown.parent) }
 
-        // The task manager's own square highlight would sit on the water drop: hide it meanwhile
-        property Item hushed: null
-        function hush(icon) {
-            if (hushed) hushed.opacity = 1
-            hushed = null
-            for (let item = icon ? icon.parent : null, up = 0; item && up < 4 && !hushed; item = item.parent, up++) {
-                for (let i = 0; i < item.children.length; i++) {
-                    if (String(item.children[i].imagePath) === "widgets/tasks") hushed = item.children[i]
-                }
+        // The task manager draws a square behind an open app. It is hidden, and a small
+        // line under the icon says instead that the app is open, longer for the one in use
+        function underline(task) {
+            let frame = null
+            for (let i = 0; i < task.children.length; i++) {
+                const child = task.children[i]
+                if (child.objectName === "umfaOpen") return
+                if (String(child.imagePath) === "widgets/tasks") frame = child
             }
-            if (hushed) hushed.opacity = 0
+            if (!frame) return
+            frame.opacity = 0
+            openMark.createObject(task, { frame: frame })
+        }
+        Component {
+            id: openMark
+            Rectangle {
+                property Item frame
+                // The task manager's word for the task's state; none for an app not open
+                readonly property string kind: frame ? frame.basePrefix : ""
+                objectName: "umfaOpen"
+                visible: kind !== ""
+                width: kind === "focus" ? 16 : 5
+                height: 3
+                radius: 1.5
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 1
+                color: kind === "attention" ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                opacity: kind === "focus" ? 0.95 : 0.6
+                Behavior on width { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+            }
         }
         Loader {
             parent: slot.shown
@@ -100,7 +121,6 @@ PlasmoidItem {
                 behind: glass.item
                 light: Kirigami.Theme.backgroundColor.hslLightness >= 0.5
                 duration: Kirigami.Units.longDuration * 1.2
-                onCurrentChanged: slot.hush(current)
             }
         }
 

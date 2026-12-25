@@ -20,11 +20,13 @@ shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.fd", "/tmp/vars.fd")
 sock = "/tmp/qmp.sock"
 extra = []
 if diagnose:
-    # A small FAT disk holding the script and this checkout's copy of the deck widget
+    # A small FAT disk holding the script and this checkout's copy of the deck's widgets
     here = os.path.dirname(os.path.abspath(__file__))
     disk = "/tmp/diag"
     shutil.rmtree(disk, ignore_errors=True)
-    shutil.copytree(f"{here}/../overlay/usr/share/plasma/plasmoids/org.umfa.deckglass/contents/ui", f"{disk}/deckglass")
+    for widget in ("deckglass", "quick"):
+        shutil.copytree(f"{here}/../overlay/usr/share/plasma/plasmoids/org.umfa.{widget}/contents/ui", f"{disk}/{widget}")
+    shutil.copytree(f"{here}/../overlay/usr/share/plasma/look-and-feel/org.umfa.dark/contents/layouts", f"{disk}/layouts")
     shutil.copy(f"{here}/boot-diagnose.sh", f"{disk}/d.sh")
     extra = ["-drive", f"file=fat:{disk},format=raw,if=virtio,readonly=on", "-serial", f"file:{out}/serial.log"]
 vm = subprocess.Popen([

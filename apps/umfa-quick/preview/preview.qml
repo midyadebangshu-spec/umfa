@@ -170,10 +170,10 @@ Window {
         windowHeight: window.height
         button: Component {
             Item {
-                width: 34
+                width: marks.width + 16
                 height: 34
                 Rectangle { anchors.fill: parent; radius: 10; color: window.open ? (window.dark ? "#24FFFFFF" : "#1A14151A") : "transparent" }
-                Glyph { anchors.centerIn: parent; mark: "quick"; size: 20; color: deck.ink }
+                DeckStatus { id: marks; anchors.centerIn: parent; glance: window.status; ink: deck.ink }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: window.open = !window.open }
             }
         }

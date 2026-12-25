@@ -101,8 +101,10 @@ fn bluetooth() -> Value {
     let Some(powered) = ask("busctl", &["--system", "--timeout=2", "get-property", "org.bluez", &path, "org.bluez.Adapter1", "Powered"]) else {
         return Value::Null;
     };
-    let objects = ask("busctl", &["--system", "--timeout=2", "--json=short", "call", "org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"]);
-    json!({ "on": powered.trim() == "b true", "connected": objects.map_or(0, |o| connected_devices(&o)) })
+    let on = powered.trim() == "b true";
+    // Only asked while it is on: nothing is connected to a radio that is off
+    let objects = on.then(|| ask("busctl", &["--system", "--timeout=2", "--json=short", "call", "org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"])).flatten();
+    json!({ "on": on, "connected": objects.map_or(0, |o| connected_devices(&o)) })
 }
 
 /// "Volume: 0.45" or "Volume: 0.45 [MUTED]"
@@ -168,7 +170,8 @@ fn battery() -> Value {
     Value::Null
 }
 
-fn kde_setting(file: &str, group: &str, key: &str) -> Option<String> {
+/// One value from KDE's settings: None where KDE is not, empty where it is not set
+pub fn kde_setting(file: &str, group: &str, key: &str) -> Option<String> {
     ask("kreadconfig6", &["--file", file, "--group", group, "--key", key]).map(|v| v.trim().to_string())
 }
 
@@ -187,17 +190,30 @@ fn phone() -> Value {
     }
 }
 
-pub fn status() -> Value {
-    json!({
-        "wifi": wifi(),
-        "bluetooth": bluetooth(),
-        "dark": dark(),
-        "night": night(),
-        "phone": phone(),
-        "volume": volume(),
-        "brightness": brightness(),
-        "battery": battery(),
+/// Asks several things at once, so that one slow answer does not hold up the rest
+pub fn together(questions: &[(&str, fn() -> Value)]) -> Value {
+    std::thread::scope(|scope| {
+        let asked: Vec<_> = questions.iter().map(|&(name, question)| (name, scope.spawn(question))).collect();
+        Value::Object(asked.into_iter().map(|(name, answer)| (name.to_string(), answer.join().unwrap_or(Value::Null))).collect())
     })
+}
+
+pub fn status() -> Value {
+    together(&[
+        ("wifi", wifi),
+        ("bluetooth", bluetooth),
+        ("dark", dark),
+        ("night", night),
+        ("phone", phone),
+        ("volume", volume),
+        ("brightness", brightness),
+        ("battery", battery),
+    ])
+}
+
+/// Only what the deck shows all the time
+pub fn glance() -> Value {
+    together(&[("wifi", wifi), ("bluetooth", bluetooth), ("battery", battery)])
 }
 
 // ---------------------------------------------------------------- changing

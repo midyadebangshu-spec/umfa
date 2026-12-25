@@ -7,7 +7,6 @@ Rectangle {
     property url umfaIcons
     property var appIcons: []   // Firefox and ONLYOFFICE, as found on this PC
     property Component button: null
-    readonly property string tray: "file:///usr/share/icons/ubuntu-mono-" + (darkInk ? "light" : "dark") + "/status/22/"
     // The real glass, when the preview can run it; its lettering follows the wallpaper
     property Component pane: null
     readonly property Item glazingItem: glazing.item
@@ -113,16 +112,13 @@ Rectangle {
         Icon { source: panel.icons + "plasmadiscover.svg" }
         Icon { source: panel.icons + "systemsettings.svg" }
         Item { width: 8; height: 1 }
-        Repeater {
-            model: ["indicator-messages.svg", "audio-volume-high-panel.svg", "nm-device-wired.svg"]
-            Image {
-                required property string modelData
-                width: 22
-                height: 22
-                sourceSize: Qt.size(44, 44)
-                anchors.verticalCenter: parent.verticalCenter
-                source: panel.tray + modelData
-            }
+        // The tray's arrow: its icons are all under it
+        Item {
+            width: 22
+            height: 22
+            anchors.verticalCenter: parent.verticalCenter
+            Rectangle { x: 4; y: 10; width: 9; height: 1.5; rotation: -40; color: panel.ink; antialiasing: true }
+            Rectangle { x: 10; y: 10; width: 9; height: 1.5; rotation: 40; color: panel.ink; antialiasing: true }
         }
         // The Quick Settings button, when its preview is the one running
         Loader { anchors.verticalCenter: parent.verticalCenter; sourceComponent: panel.button; visible: panel.button !== null }

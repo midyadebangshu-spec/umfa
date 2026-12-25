@@ -1,4 +1,5 @@
 //! umfa-quick status
+//! umfa-quick glance                       only Wi-Fi, Bluetooth and battery
 //! umfa-quick set <what> <value>
 //! umfa-quick open <page>
 //! umfa-quick watch <folder> [--sample]   for preview.sh
@@ -8,7 +9,7 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, Instant};
-use umfa_quick::{apply, page, pretend, sample, status, Change};
+use umfa_quick::{apply, glance, page, pretend, sample, status, Change};
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -18,6 +19,10 @@ fn main() -> ExitCode {
             println!("{}", status());
             Ok(())
         }
+        ["glance"] => {
+            println!("{}", glance());
+            Ok(())
+        }
         ["set", key, value] => match Change::parse(key, value) {
             Some(change) => apply(change),
             None => Err("Unknown setting or value.".into()),
@@ -25,7 +30,7 @@ fn main() -> ExitCode {
         ["open", what] => open(what),
         ["watch", folder] => watch(Path::new(folder), false),
         ["watch", folder, "--sample"] => watch(Path::new(folder), true),
-        _ => Err("usage: umfa-quick status | set <what> <value> | open <page>".into()),
+        _ => Err("usage: umfa-quick status | glance | set <what> <value> | open <page>".into()),
     };
     match done {
         Ok(()) => ExitCode::SUCCESS,

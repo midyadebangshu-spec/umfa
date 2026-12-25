@@ -22,6 +22,8 @@ PlasmoidItem {
     onExpandedChanged: if (expanded) { expanded = false; popup.visible = true }
 
     property var status: ({})
+    // Only what the deck itself shows: looked at all the time, so kept small
+    property var glance: ({})
 
     // The commands are fixed words and whole numbers: nothing typed goes into them
     P5Support.DataSource {
@@ -29,7 +31,9 @@ PlasmoidItem {
         engine: "executable"
         onNewData: (source, data) => {
             disconnectSource(source)
-            if (source === "umfa-quick status") {
+            if (source === "umfa-quick glance") {
+                try { root.glance = JSON.parse(data.stdout) } catch (e) {}
+            } else if (source === "umfa-quick status") {
                 // Something was changed while this was being read: it is out of date
                 if (root.again) {
                     root.again = false
@@ -49,6 +53,7 @@ PlasmoidItem {
         else shell.connectSource("umfa-quick status")
     }
     Timer { interval: 3000; repeat: true; running: popup.visible; triggeredOnStart: true; onTriggered: root.read() }
+    Timer { interval: 5000; repeat: true; running: true; triggeredOnStart: true; onTriggered: shell.connectSource("umfa-quick glance") }
 
     // The wallpaper the desktop shows, for the glass. The command is fixed; what it reads is only ever quoted.
     property url wallpaper
@@ -88,8 +93,8 @@ PlasmoidItem {
 
     compactRepresentation: MouseArea {
         id: press
-        Layout.minimumWidth: height
-        Layout.preferredWidth: height
+        Layout.minimumWidth: marks.width + 18
+        Layout.preferredWidth: marks.width + 18
         Accessible.name: "Quick Settings"
         Accessible.role: Accessible.Button
         hoverEnabled: true
@@ -98,13 +103,11 @@ PlasmoidItem {
         onPressed: wasOpen = popup.visible
         onClicked: popup.visible = !wasOpen
         Component.onCompleted: root.button = press
-        Kirigami.Icon {
+        DeckStatus {
+            id: marks
             anchors.centerIn: parent
-            width: Math.min(parent.width, parent.height, Kirigami.Units.iconSizes.smallMedium)
-            height: width
-            source: Qt.resolvedUrl("../images/quick.svg")
-            isMask: true
-            color: Kirigami.Theme.textColor
+            glance: root.glance
+            ink: Kirigami.Theme.textColor
         }
     }
     fullRepresentation: Item {}

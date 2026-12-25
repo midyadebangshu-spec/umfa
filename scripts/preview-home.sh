@@ -43,6 +43,7 @@ import QtQuick
 import QtQuick.Window
 import "plasmoids/org.umfa.home/contents/ui"
 import "plasmoids/org.umfa.deckglass/contents/ui"
+import "plasmoids/org.umfa.quick/contents/ui"
 Window {
     visible: true; width: 1280; height: 800; title: "Umfa home screen"
     Image { id: wallpaper; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: "file://$wallpaper" }
@@ -56,6 +57,8 @@ Window {
         umfaIconsLight: "file://$REPO/overlay/usr/share/icons/Umfa-light/scalable/apps/"
         appIcons: ["$firefox", "$office"]
         pane: $pane
+        // A laptop on Wi-Fi, as a stand-in
+        button: Component { DeckStatus { ink: deck.ink; glance: ({ wifi: { on: true, name: "Home" }, battery: { percent: 70 } }) } }
         waterDrop: Component { WaterDrop { watch: deck.Window.contentItem; behind: deck.glazingItem; light: ! $dark; findIcons: () => deck.iconItems() } }
         backdrop: "file://$TMP/blurred.png"
         windowWidth: parent.width

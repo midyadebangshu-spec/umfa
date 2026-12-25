@@ -16,7 +16,16 @@ gap.currentConfigGroup = ["General"];
 gap.writeConfig("expanding", false);
 gap.writeConfig("length", 8);
 
-panel.addWidget("org.kde.plasma.systemtray");
+// The deck shows only the battery, Wi-Fi and Bluetooth, and org.umfa.quick draws those:
+// the tray cannot show a Wi-Fi icon only while connected. Everything the tray has stays
+// under its arrow.
+var tray = panel.addWidget("org.kde.plasma.systemtray");
+tray.currentConfigGroup = ["General"];
+tray.writeConfig("hiddenItems", ["org.kde.plasma.battery", "org.kde.plasma.bluetooth", "org.kde.plasma.networkmanagement",
+    "org.kde.plasma.volume", "org.kde.plasma.brightness", "org.kde.plasma.notifications", "org.kde.plasma.clipboard",
+    "org.kde.plasma.devicenotifier", "org.kde.plasma.cameraindicator", "org.kde.plasma.keyboardindicator",
+    "org.kde.plasma.keyboardlayout", "org.kde.plasma.manage-inputmethod", "org.kde.plasma.printmanager",
+    "org.kde.plasma.weather", "org.kde.plasma.vault", "org.kde.kdeconnect", "org.kde.kscreen"]);
 panel.addWidget("org.umfa.quick");   // Wi-Fi, sound, brightness and the rest
 // Time over date: "00:55" and "25 Dec 2026"
 var clock = panel.addWidget("org.kde.plasma.digitalclock");

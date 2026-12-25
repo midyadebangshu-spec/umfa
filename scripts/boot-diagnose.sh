@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs inside the booted image, as root, from the small disk boot-test.py adds with --diagnose.
 # Reports on the deck to the serial port, which the boot test saves. It reads the desktop's log,
-# then puts this disk's copy of the deck widget in place (with extra notes), restarts the
+# then puts this disk's copy of the deck widgets in place (with extra notes), restarts the
 # desktop and reads the log again, so a change can be tried without building a new image.
 exec > /dev/ttyS0 2>&1
 here=$(dirname "$0")
@@ -24,6 +24,13 @@ cat /usr/share/qt6/qtlogging.ini /etc/xdg/QtProject/qtlogging.ini "$home/.config
 tr '\0' '\n' < "/proc/$(pgrep -xo plasmashell)/environ" | grep -E '^QT_|^QML'
 
 cp "$here"/deckglass/*.qml "$widget"/
+cp "$here"/quick/*.qml /usr/share/plasma/plasmoids/org.umfa.quick/contents/ui/
+cp "$here"/layouts/*.js /usr/share/plasma/look-and-feel/org.umfa.dark/contents/layouts/
+# The virtual machine has no Wi-Fi, Bluetooth or battery: stand-ins, to see them drawn
+cat > /usr/bin/umfa-quick <<'SH'
+#!/bin/sh
+echo '{"wifi":{"on":true,"name":"Test"},"bluetooth":{"on":true,"connected":1},"battery":{"percent":70,"charging":false}}'
+SH
 python3 - "$widget/main.qml" <<'PY'
 import sys
 path = sys.argv[1]
@@ -55,13 +62,18 @@ PY
 rm -rf "$home/.cache/plasmashell/qmlcache"
 as_user() { sudo -u "$user" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"; }
 echo "== restarting the desktop (service: $(as_user systemctl --user is-active plasma-plasmashell), process $(pgrep -x plasmashell | tr '\n' ' '))"
-as_user systemctl --user restart plasma-plasmashell
+# The panel is made afresh, so that the layout in this checkout is what is tested
+as_user systemctl --user stop plasma-plasmashell
+rm -f "$home/.config/plasma-org.kde.plasma.desktop-appletsrc"
+as_user systemctl --user start plasma-plasmashell
 # A slow virtual machine takes a while to bring the panel back
 for i in $(seq 1 24); do
     sleep 5
     log 'UMFADIAG (fit ran|fit threw)' | grep -q . && break
 done
 sleep 5
+echo "== the tray, as the new panel saved it"
+grep -E '^hiddenItems=' "$home/.config/plasma-org.kde.plasma.desktop-appletsrc"
 echo "== restarted after $((i * 5)) s (service: $(as_user systemctl --user is-active plasma-plasmashell), process $(pgrep -x plasmashell | tr '\n' ' '))"
 
 echo "== after restarting with the notes"

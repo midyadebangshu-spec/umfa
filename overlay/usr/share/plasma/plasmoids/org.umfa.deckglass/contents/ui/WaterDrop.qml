@@ -183,7 +183,9 @@ Item {
         fragmentShader: Qt.resolvedUrl("../shaders/waterdrop.frag.qsb")
     }
 
-    // Sees the button go down and up without taking the click from the icon
+    // Lies over the whole window. Its handlers only look on: the icons below still get
+    // the pointer and the click, and Plasma's tooltips still show. It has to be on top,
+    // as Plasma's icons keep the pointer from anything underneath them.
     Item {
         parent: hover.watch
         anchors.fill: parent
@@ -193,15 +195,11 @@ Item {
             acceptedButtons: Qt.LeftButton
             onActiveChanged: hover.pressed = active && hover.current !== null
         }
-    }
-
-    // Listens from the window itself, so that the icons still get the pointer too
-    // (an item laid over them would keep it from them, and from Plasma's tooltips)
-    HoverHandler {
-        id: pointer
-        parent: hover.watch
-        enabled: hover.watch !== null
-        onPointChanged: if (hovered) hover.over(parent.mapToItem(hover, point.position.x, point.position.y))
-        onHoveredChanged: if (!hovered) hover.pick(null)
+        HoverHandler {
+            id: pointer
+            blocking: false
+            onPointChanged: if (hovered) hover.over(parent.mapToItem(hover, point.position.x, point.position.y))
+            onHoveredChanged: if (!hovered) hover.pick(null)
+        }
     }
 }
