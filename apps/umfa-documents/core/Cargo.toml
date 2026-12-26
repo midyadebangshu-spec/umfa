@@ -1,0 +1,13 @@
+[package]
+name = "umfa-documents-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# v22_7 is what lets a drawing be kept as a stamp
+poppler-rs = { version = "0.26", features = ["v22_7"] }
+cairo-rs = { version = "0.22", features = ["pdf", "v1_16"] }
+serde_json = "1"
+glib = "0.22"
+# For the path or file:// address a file manager hands over
+umfa-quicklook-core = { path = "../../umfa-quicklook/core" }
