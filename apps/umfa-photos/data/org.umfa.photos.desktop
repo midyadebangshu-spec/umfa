@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Photos
+Comment=Look through, edit and print photos
+Exec=/usr/bin/umfa-photos %f
+Icon=umfa-photos
+Categories=Graphics;Viewer;
+MimeType=image/jpeg;image/png;image/gif;image/webp;image/bmp;image/tiff;image/heic;image/heif;image/avif;
+StartupWMClass=org.umfa.photos

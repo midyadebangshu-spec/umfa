@@ -1,0 +1,10 @@
+[Default Applications]
+image/jpeg=org.umfa.photos.desktop
+image/png=org.umfa.photos.desktop
+image/gif=org.umfa.photos.desktop
+image/webp=org.umfa.photos.desktop
+image/bmp=org.umfa.photos.desktop
+image/tiff=org.umfa.photos.desktop
+image/heic=org.umfa.photos.desktop
+image/heif=org.umfa.photos.desktop
+image/avif=org.umfa.photos.desktop
