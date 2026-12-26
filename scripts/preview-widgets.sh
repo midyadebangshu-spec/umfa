@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Show the clock and calendar widgets in every size on this PC, over the wallpaper,
-# with the deck.
+# Show the clock, calendar and This computer widgets in every size on this PC,
+# over the wallpaper, with the deck. This computer shows made-up readings.
 # Usage: scripts/preview-widgets.sh [light] [picture.png]
 # With a picture name, the screen is saved there and the preview closes by itself.
 set -euo pipefail
@@ -51,6 +51,7 @@ import QtQuick
 import QtQuick.Window
 import "plasmoids/org.umfa.clock/contents/ui"
 import "plasmoids/org.umfa.calendar/contents/ui"
+import "plasmoids/org.umfa.computer/contents/ui"
 import "plasmoids/org.umfa.deckglass/contents/ui"
 import "plasmoids/org.umfa.quick/contents/ui"
 Window {
@@ -73,6 +74,11 @@ Window {
         CalendarView { x: desk.edge + 396; y: 64; width: 252; height: 136; dark: $dark; now: window.now; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y) }
         ClockView { x: desk.edge + 132; y: 212; width: 252; height: 232; dark: $dark; now: window.now; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y) }
         CalendarView { x: desk.edge + 396; y: 212; width: 252; height: 232; dark: $dark; now: window.now; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y) }
+        // This computer: small under the small clock; medium below, well and running low
+        ComputerView { x: desk.edge; y: 196; width: 120; height: 120; dark: $dark; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y) }
+        ComputerView { x: desk.edge + 132; y: 456; width: 252; height: 136; dark: $dark; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y) }
+        ComputerView { x: desk.edge + 396; y: 456; width: 252; height: 136; dark: $dark; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y)
+            readings: ({ battery: 14, charging: false, free: 6.2e9, size: 128e9 }) }
 
         PreviewPanel {
             id: deck

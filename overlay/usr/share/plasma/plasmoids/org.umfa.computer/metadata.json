@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Umfa-Widget": {
+        "title": "This computer",
+        "about": "Battery and storage",
+        "view": "ComputerView.qml",
+        "order": 40,
+        "sizes": [["S", 120, 120], ["M", 252, 136]]
+    },
+    "KPlugin": {
+        "Id": "org.umfa.computer",
+        "Name": "Umfa This Computer",
+        "Description": "Battery and storage",
+        "Icon": "computer",
+        "Category": "System Information"
+    }
+}
