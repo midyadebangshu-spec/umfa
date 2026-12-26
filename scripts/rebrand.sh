@@ -93,6 +93,10 @@ menu_entry umfa-store "Store" "Get and remove apps" plasmadiscover "System;Packa
 menu_entry umfa-settings "Settings" "Change how the computer looks and works" systemsettings "Settings;"
 menu_entry umfa-monitor "Monitor" "See what the computer is doing" utilities-system-monitor "System;Monitor;"
 menu_entry umfa-calculator "Calculator" "Sums and unit changes" accessories-calculator "Utility;Calculator;"
+menu_entry umfa-restore "Restore" "Take the system back to how it was" document-revert "System;"
+if [[ -x bin/umfa-restore-helper ]]; then
+  install -D -m 0755 bin/umfa-restore-helper "$ROOT/usr/bin/umfa-restore-helper"
+fi
 if [[ -x bin/umfa-store-repo ]]; then
   install -D -m 0755 bin/umfa-store-repo "$ROOT/usr/bin/umfa-store-repo"
 fi

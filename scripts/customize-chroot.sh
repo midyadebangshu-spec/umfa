@@ -11,9 +11,8 @@ list() { grep -vE '^\s*(#|$)' "$1"; }
 codename="$(. /usr/lib/os-release && echo "${VERSION_CODENAME}")"
 
 echo "==> Applying overlay"
-# Calamares snippets are reference files, not installed as-is
 # No -a: it would copy the builder's user as owner onto /, /etc and other system folders
-rsync -rlt --exclude='*.snippet' --exclude='etc/calamares/modules/mount.conf' overlay/ /
+rsync -rlt overlay/ /
 
 echo "==> Removing snap"
 apt-get purge -y snapd || true
@@ -71,6 +70,18 @@ flatpak update --system --noninteractive --appstream flathub
 echo "==> Replace Kubuntu branding"
 ./scripts/rebrand.sh
 
+echo "==> Btrfs install and restore points"
+./scripts/installer-btrfs.sh
+systemctl enable umfa-restore-setup.service
+
+echo "==> Lock screen"
+# Plasma takes it from its own package. Ours takes that file's place, and the
+# diversion keeps an update of Plasma from putting theirs back.
+shell=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen
+[[ -f "$shell/LockScreen.qml" ]] || { echo "Plasma's lock screen has moved from $shell" >&2; exit 1; }
+dpkg-divert --local --rename --divert "$shell/LockScreen.qml.kde" --add "$shell/LockScreen.qml"
+cp /usr/share/umfa/lockscreen/*.qml "$shell/"
+
 echo "==> Firewall"
 ufw --force enable || echo "ufw enable deferred to first boot"
 
@@ -81,8 +92,6 @@ sed -e "s/@VERSION@/${DISTRO_VERSION}/g" -e "s/@CODENAME@/${codename}/g" \
 cat <<'EOF'
 
 Manual follow-ups (see README):
-  * Merge overlay/etc/calamares/modules/mount.conf and partition.conf.snippet into the
-    installer config on the ISO (VERIFY the Calamares version first).
   * Confirm the Mozilla signing-key fingerprint printed above matches Mozilla's published one.
   * Confirm Firefox picks up the telemetry policies (about:policies) and review docs/PRIVACY.md.
 EOF

@@ -80,7 +80,7 @@ WINHELPER="$REPO/apps/umfa-winhelper/target/release/umfa-winhelper"
 install -D -m 0755 "$WINHELPER" "$ROOTFS/root/umfa/bin/umfa-winhelper"
 cp -a apps/umfa-winhelper/data "$ROOTFS/root/umfa/winhelper-data"
 # umfa-store-repo is the Store's helper that runs as administrator; the Store looks for it beside itself
-for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps; do
+for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper; do
   app="${pair%:*}" program="${pair#*:}"
   built="$REPO/apps/umfa-$app/target/release/$program"
   [[ -x "$built" ]] || { echo "Build apps/umfa-$app first: $built is missing" >&2; exit 1; }
@@ -127,7 +127,7 @@ installed wine || { echo "Missing package: wine" >&2; exit 1; }
 ! installed wine-binfmt || { echo "wine-binfmt is installed" >&2; exit 1; }
 grep -qx 'application/x-msi=org.umfa.winhelper.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
   { echo "Windows files do not open in umfa-winhelper" >&2; exit 1; }
-for p in umfa-store umfa-store-repo umfa-settings umfa-monitor umfa-calculator umfa-apps; do
+for p in umfa-store umfa-store-repo umfa-settings umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper; do
   [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing" >&2; exit 1; }
   chroot "$ROOTFS" ldd "/usr/bin/$p" | grep 'not found' && { echo "$p is missing libraries" >&2; exit 1; }
 done

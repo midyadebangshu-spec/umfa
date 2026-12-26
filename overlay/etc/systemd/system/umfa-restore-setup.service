@@ -1,0 +1,11 @@
+[Unit]
+Description=Ready the restore points, and note a restore that can be undone
+ConditionPathExists=/usr/bin/umfa-restore-helper
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/umfa-restore-helper setup
+
+[Install]
+WantedBy=multi-user.target

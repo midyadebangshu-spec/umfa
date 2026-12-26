@@ -71,3 +71,27 @@ What is known about file types:
 - Winget itself is for Windows. Its community list
   ([winget-pkgs](https://github.com/microsoft/winget-pkgs/), MIT) could be read
   for publishers' installer links.
+
+## For the future: bring my files (added 26 December 2026)
+
+Someone with another system on their PC installs Umfa and keeps their data. Not
+built. Build it after installing has been tested.
+
+1. Install beside the old system, never erasing by default. The installer can
+   do this; it is not yet tested with Umfa.
+2. The welcome screens find the old files and offer "Bring my files", with a
+   tick for each kind. Originals stay until the person is happy.
+3. Comes across: documents, photos, music, videos, browser bookmarks, Firefox
+   saved passwords (copy the profile).
+4. Does not: Chrome or Edge saved passwords (export them in the old system
+   first) and installed programs.
+
+To handle, and to verify when building:
+
+- BitLocker-encrypted Windows drives need the recovery key, or encryption off.
+- Copying needs room for a second set of the files.
+- A Windows that was not fully shut down (Fast Startup, hibernation) is unsafe
+  to change.
+- Resizing a disk can go wrong: still ask for a backup.
+
+Another Linux is easier than Windows. Leave macOS out.

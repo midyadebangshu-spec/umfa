@@ -22,7 +22,8 @@ Umfa; use no other name.
 - **Privacy:** zero telemetry. Nothing is sent anywhere while the user types.
 - **Apps:** Flatpak and Flathub; stock Firefox (left as it is), Thunderbird,
   ONLYOFFICE, Haruna, Gwenview, Okular, Dolphin. Wine is preinstalled.
-- **Planned:** Btrfs with Snapper snapshots. Not set up yet.
+- **Btrfs with Snapper:** the image sets it up for Restore (`apps/umfa-restore`);
+  not yet tried on an installed system.
 - Daily tasks get a graphical screen; nobody should need a terminal.
 
 ## Look
