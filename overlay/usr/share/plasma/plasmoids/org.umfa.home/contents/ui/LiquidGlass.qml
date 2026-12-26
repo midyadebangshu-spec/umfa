@@ -15,6 +15,7 @@ Item {
     readonly property int margin: 32
     property real corner: 0      // radius of the corners; 0 makes a capsule
     property real frost: 7       // how much the middle is softened
+    property real thicken: 0     // more cover, where a pane holds much lettering
     // The pointer is on it: it brightens, and a glint lies where the pointer is
     property real wake: 0
     property real glow: 0
@@ -39,7 +40,7 @@ Item {
         property variant source: behind
         property real margin: glass.margin
         property real tone: glass.light ? 1 : 0
-        property real cover: glass.light ? (glass.bright ? 0.34 : 0.74) : (glass.bright ? 0.58 : 0.42)
+        property real cover: Math.min(0.92, (glass.light ? (glass.bright ? 0.34 : 0.74) : (glass.bright ? 0.58 : 0.42)) + glass.thicken)
         property size size: Qt.size(width, height)
         property real wake: glass.wake
         property real glow: glass.glow

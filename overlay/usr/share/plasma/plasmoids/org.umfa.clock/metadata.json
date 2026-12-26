@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "KPlugin": {
+        "Id": "org.umfa.clock",
+        "Name": "Umfa Clock",
+        "Description": "Time and date",
+        "Icon": "preferences-system-time",
+        "Category": "Date and Time"
+    }
+}
