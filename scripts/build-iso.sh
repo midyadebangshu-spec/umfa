@@ -84,7 +84,7 @@ cp -a apps/umfa-quicklook/data "$ROOTFS/root/umfa/quicklook-data"
 cp -a apps/umfa-videos/data "$ROOTFS/root/umfa/videos-data"
 cp -a apps/umfa-metadata/data "$ROOTFS/root/umfa/metadata-data"
 # umfa-store-repo is the Store's helper that runs as administrator; the Store looks for it beside itself
-for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings settings:umfa-settings-dns monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata; do
+for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata; do
   app="${pair%:*}" program="${pair#*:}"
   built="$REPO/apps/umfa-$app/target/release/$program"
   [[ -x "$built" ]] || { echo "Build apps/umfa-$app first: $built is missing" >&2; exit 1; }
@@ -109,7 +109,7 @@ chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
 
 step "Check the result"
 installed() { chroot "$ROOTFS" dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
-for p in plasma-desktop calamares firefox flatpak; do
+for p in plasma-desktop calamares firefox flatpak plasma-firewall plasma-vault kde-config-flatpak cryptsetup cryptsetup-initramfs; do
   installed "$p" || { echo "Missing package: $p" >&2; exit 1; }
 done
 chroot "$ROOTFS" flatpak info --system org.onlyoffice.desktopeditors >/dev/null ||
@@ -133,7 +133,7 @@ grep -qx 'application/x-msi=org.umfa.winhelper.desktop' "$ROOTFS/etc/xdg/mimeapp
   { echo "Windows files do not open in umfa-winhelper" >&2; exit 1; }
 grep -qx 'video/mp4=org.umfa.videos.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
   { echo "Films do not open in umfa-videos" >&2; exit 1; }
-for p in umfa-store umfa-store-repo umfa-settings umfa-settings-dns umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper umfa-widgets umfa-quicklook umfa-videos umfa-metadata; do
+for p in umfa-store umfa-store-repo umfa-settings umfa-settings-dns umfa-settings-disk umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper umfa-widgets umfa-quicklook umfa-videos umfa-metadata; do
   [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing" >&2; exit 1; }
   chroot "$ROOTFS" ldd "/usr/bin/$p" | grep 'not found' && { echo "$p is missing libraries" >&2; exit 1; }
 done

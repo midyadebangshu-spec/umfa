@@ -17,6 +17,18 @@ whole computer. `umfa-settings-dns`, run with pkexec, writes one file for
 systemd-resolved; it is built with
 `cargo build --release -p umfa-settings-core --bins`.
 
+**Disk encryption** says whether the system disk is encrypted, which is chosen
+when installing, and changes its password. `umfa-settings-disk`, run with
+pkexec, takes the two passwords on its input and calls `cryptsetup
+luksChangeKey` on the disk the system is on; other encrypted disks keep theirs.
+Its test against cryptsetup itself runs on a file:
+`UMFA_CRYPTSETUP=$(command -v cryptsetup) cargo test -p umfa-settings-core -- --ignored`.
+Not yet tried on an encrypted install. In the preview, the current password
+`wrong` is refused.
+
+**Protection** shows whether the firewall is on and opens KDE's pages for it
+and for app permissions, and Plasma Vaults for encrypted folders.
+
 What has no page of its own yet opens KDE's page for it. Not here yet:
 snapshots, panel position, text size, transparency, location and microphone
 controls.

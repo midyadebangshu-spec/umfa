@@ -5,7 +5,7 @@ fn main() {
         "accent", "motion", "tune", "sun", "moon", "mute", "headphones", "globe", "bluetooth", "link", "clock", "lock", "history",
         "bag", "key", "cpu", "memory", "disk", "terminal", "gear", "plug"]
         .map(|name| format!("qml/icons/{name}.svg"));
-    let screens = ["main", "Txt", "Sidebar", "Page", "Card", "Setting", "Toggle", "Tube", "Surface", "Tile", "Segmented", "Desk", "Frost", "Choice", "Pill", "Corners", "Label", "ThemeCard",
+    let screens = ["main", "Txt", "Sidebar", "Page", "Card", "Setting", "Toggle", "Tube", "Surface", "Tile", "Segmented", "Desk", "Frost", "Choice", "Pill", "PasswordField", "Corners", "Label", "ThemeCard",
         "AppearancePage", "DisplayPage", "NetworkPage", "SoundPage", "PrivacyPage", "AppsPage", "AccountsPage", "PowerPage", "AboutPage"]
         .map(|name| format!("qml/{name}.qml"));
     let module = screens.iter().fold(QmlModule::new("org.umfa.settings"), |module, file| module.qml_file(file));

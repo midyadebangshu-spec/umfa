@@ -54,6 +54,134 @@ Page {
             Pill { text: "Open"; onClicked: window.openPage("history") }
         }
     }
+    // Each row only where this computer has the thing it opens
+    readonly property var firewall: window.system.firewall
+    readonly property bool permissions: window.system.permissions === true
+    readonly property bool vaults: window.system.vaults === true
+    // Null where it cannot be told, as in the live system
+    readonly property var disk: window.system.encryption || null
+    readonly property bool protection: !!disk || typeof firewall === "boolean" || permissions || vaults
+    // The form for a new disk password: open, sent and not yet answered, done
+    property bool changing: false
+    readonly property bool form: changing && !!disk && disk.change === true
+    property bool waiting: false
+    property bool changed: false
+    property string refused: ""
+    readonly property string answered: window.answer
+    onAnsweredChanged: {
+        if (!waiting || answered === "") return
+        waiting = false
+        if (answered !== "ok") { refused = answered; return }
+        closeForm()
+        changed = true
+    }
+    // Nothing typed is left behind on a page that is not shown
+    onCurrentChanged: if (!current && !waiting) { closeForm(); changed = false }
+    function openForm() {
+        changed = false
+        changing = true
+        current1.input.forceActiveFocus()
+        reveal.start()
+    }
+    // Once the form has its place: scrolled into view, down to its buttons
+    Timer {
+        id: reveal
+        interval: 30
+        onTriggered: page.contentY = Math.max(page.contentY, foot.mapToItem(page.contentItem, 0, foot.height).y + 16 - page.height)
+    }
+    function closeForm() {
+        changing = false
+        refused = ""
+        current1.text = new1.text = again1.text = ""
+    }
+    function send() {
+        if (waiting) return
+        refused = ""
+        waiting = true
+        window.changeDiskPassword(current1.text, new1.text, again1.text)
+    }
+    Label { text: "Protection"; topPadding: 4; visible: page.protection }
+    Card {
+        visible: page.protection
+        Setting {
+            visible: !!page.disk
+            icon: "disk"
+            title: "Disk encryption"
+            detail: !page.disk ? "" : !page.disk.on ? "Off. It can only be chosen when installing Umfa"
+                : page.changed ? "On. Password changed: use the new one at next startup"
+                : "On. The disk asks for its password at startup"
+            Pill {
+                visible: !!page.disk && page.disk.change === true && !page.changing
+                text: "Change password"
+                Accessible.name: "Change disk password"
+                onClicked: page.openForm()
+            }
+        }
+        Setting {
+            visible: page.form
+            inset: 52
+            title: "Current disk password"
+            PasswordField { id: current1; name: "Current disk password"; enabled: !page.waiting; onEdited: page.refused = ""; onAccepted: page.send() }
+        }
+        Setting {
+            visible: page.form
+            inset: 52
+            title: "New disk password"
+            detail: "8 characters or more"
+            PasswordField { id: new1; name: "New disk password"; enabled: !page.waiting; onEdited: page.refused = ""; onAccepted: page.send() }
+        }
+        Setting {
+            visible: page.form
+            inset: 52
+            title: "New password again"
+            PasswordField { id: again1; name: "New password again"; enabled: !page.waiting; onEdited: page.refused = ""; onAccepted: page.send() }
+        }
+        Item {
+            id: foot
+            visible: page.form
+            width: parent.width
+            height: Math.max(52, note.implicitHeight + 16)
+            Rectangle { x: 52; width: parent.width - x; height: 1; color: window.line }
+            Txt {
+                id: note
+                anchors { left: parent.left; leftMargin: 52; right: buttons.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                wrapMode: Text.Wrap
+                font.pixelSize: 12
+                color: page.refused !== "" ? window.ink : window.muted
+                font.weight: page.refused !== "" ? Font.DemiBold : Font.Normal
+                text: page.waiting ? "Changing the password…" : page.refused !== "" ? page.refused
+                    : "A forgotten disk password cannot be reset, and the files would be lost."
+            }
+            Row {
+                id: buttons
+                anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                spacing: 8
+                Pill { text: "Cancel"; visible: !page.waiting; onClicked: page.closeForm() }
+                Pill { text: "Change"; main: true; opacity: page.waiting ? 0.5 : 1; Accessible.name: "Change disk password"; onClicked: page.send() }
+            }
+        }
+        Setting {
+            visible: typeof page.firewall === "boolean"
+            icon: "shield"
+            title: "Firewall"
+            detail: page.firewall ? "On: other devices cannot connect unless you allow it" : "Off: other devices can connect to this computer"
+            Pill { text: "Open"; onClicked: window.openPage("firewall") }
+        }
+        Setting {
+            visible: page.permissions
+            icon: "apps"
+            title: "App permissions"
+            detail: "What apps from the Store may use, such as your files"
+            Pill { text: "Open"; onClicked: window.openPage("permissions") }
+        }
+        Setting {
+            visible: page.vaults
+            icon: "lock"
+            title: "Encrypted folders"
+            detail: "Keep files in a folder that needs a password"
+            Pill { text: "Open"; onClicked: window.openPage("vaults") }
+        }
+    }
     // Null where there is no helper to change it with
     readonly property string dns: window.system.dns || ""      // "off", "quad9", … or "nextdns:<ID>"
     readonly property string dnsId: dns.indexOf("nextdns:") === 0 ? dns.slice(8) : ""

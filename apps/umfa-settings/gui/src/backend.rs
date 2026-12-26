@@ -15,6 +15,7 @@ pub mod qobject {
         #[qproperty(bool, dark)]
         #[qproperty(QString, message)]
         #[qproperty(bool, busy)]
+        #[qproperty(QString, answer)]
         type Backend = super::BackendRust;
 
         #[qinvokable]
@@ -24,6 +25,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "openPage"]
         fn open_page(self: Pin<&mut Self>, what: &QString);
+        /// `answer` then says "ok", or why the password was not changed
+        #[qinvokable]
+        #[cxx_name = "changeDiskPassword"]
+        fn change_disk_password(self: Pin<&mut Self>, current: &QString, new_password: &QString, again: &QString);
         /// Reads again, for what was changed somewhere else.
         #[qinvokable]
         fn refresh(self: Pin<&mut Self>);
@@ -43,6 +48,8 @@ pub struct Reply {
     state: String,
     dark: bool,
     message: String,
+    /// Empty unless a password change was among them
+    answer: String,
     /// How many requests had been carried out
     done: u64,
 }
@@ -52,6 +59,7 @@ pub struct BackendRust {
     dark: bool,
     message: QString,
     busy: bool,
+    answer: QString,
     asked: u64,
     asks: Option<Sender<Ask>>,
     replies: Option<Receiver<Reply>>,
@@ -59,7 +67,7 @@ pub struct BackendRust {
 
 impl Default for BackendRust {
     fn default() -> Self {
-        BackendRust { state: QString::default(), dark: true, message: QString::default(), busy: false, asked: 0, asks: None, replies: None }
+        BackendRust { state: QString::default(), dark: true, message: QString::default(), busy: false, answer: QString::default(), asked: 0, asks: None, replies: None }
     }
 }
 
@@ -73,10 +81,16 @@ fn work(asks: Receiver<Ask>, replies: Sender<Reply>) {
         waiting.extend(asks.try_iter());
         done += waiting.iter().filter(|a| **a != Ask::Refresh).count() as u64;
         let mut message = String::new();
+        let mut answer = String::new();
         for ask in latest(waiting) {
             let result = match ask {
                 Ask::Change(key, value) => session.change(&key, &value),
                 Ask::Open(what) => session.open(&what),
+                Ask::DiskPassword(current, new, again) => {
+                    // Said on the page itself, not as a passing note
+                    answer = session.change_disk_password(&current, &new, &again).err().unwrap_or_else(|| "ok".into());
+                    Ok(())
+                }
                 Ask::Refresh => Ok(()),
             };
             if let Err(error) = result {
@@ -87,7 +101,7 @@ fn work(asks: Receiver<Ask>, replies: Sender<Reply>) {
         // So that a change which failed still arrives as something new
         state["seq"] = done.into();
         let dark = session.dark(&state);
-        if replies.send(Reply { state: state.to_string(), dark, message, done }).is_err() {
+        if replies.send(Reply { state: state.to_string(), dark, message, answer, done }).is_err() {
             break;
         }
     }
@@ -124,6 +138,11 @@ impl qobject::Backend {
         self.ask(Ask::Open(what.to_string()));
     }
 
+    pub fn change_disk_password(mut self: Pin<&mut Self>, current: &QString, new_password: &QString, again: &QString) {
+        self.as_mut().set_answer(QString::from(""));
+        self.ask(Ask::DiskPassword(current.to_string(), new_password.to_string(), again.to_string()));
+    }
+
     pub fn refresh(self: Pin<&mut Self>) {
         self.ask(Ask::Refresh);
     }
@@ -133,6 +152,9 @@ impl qobject::Backend {
         for reply in arrived {
             if !reply.message.is_empty() {
                 self.as_mut().set_message(QString::from(&reply.message));
+            }
+            if !reply.answer.is_empty() {
+                self.as_mut().set_answer(QString::from(&reply.answer));
             }
             // Older than the latest request, it would put a switch or slider back for a moment
             if reply.done < self.rust().asked {

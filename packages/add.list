@@ -34,6 +34,12 @@ linux-firmware
 # Security
 ufw
 unattended-upgrades
+# Unlocks an encrypted install at startup, and changes its password from Settings
+cryptsetup
+cryptsetup-initramfs
+# Opened from Settings, Privacy: encrypted folders, and what each app may use
+plasma-vault
+kde-config-flatpak
 
 # Phone integration (base for the later Umfa Phone app)
 kdeconnect

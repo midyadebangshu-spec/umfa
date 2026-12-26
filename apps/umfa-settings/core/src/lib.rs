@@ -4,6 +4,7 @@
 //! Only the values listed here can be set.
 
 pub mod dns;
+pub mod encryption;
 pub mod private;
 
 use serde_json::{json, Value};
@@ -97,6 +98,21 @@ fn wallpaper() -> Value {
     json!(kept.ok().and_then(|text| wallpaper_in(&text)))
 }
 
+/// Is the firewall switched on, by ufw's own settings file
+pub fn firewall_in(conf: &str) -> bool {
+    field(conf, "ENABLED") == Some("yes")
+}
+
+/// Null where there is no ufw
+fn firewall() -> Value {
+    json!(fs::read_to_string("/etc/ufw/ufw.conf").ok().map(|conf| firewall_in(&conf)))
+}
+
+/// True where the file is, for a row that only opens something; else null
+fn installed(file: &str) -> Value {
+    json!(Path::new(file).exists().then_some(true))
+}
+
 fn animations() -> Value {
     json!(kde_setting("kdeglobals", "KDE", "AnimationDurationFactor").map(|f| f.parse::<f64>().map_or(true, |f| f > 0.0)))
 }
@@ -177,6 +193,10 @@ pub fn state() -> Value {
             ("wallpapers", || json!(wallpapers_in(&wallpaper_folder()))),
             ("animations", animations),
             ("recent", recent),
+            ("encryption", encryption::state),
+            ("firewall", firewall),
+            ("permissions", || installed("/usr/share/applications/kcm_app-permissions.desktop")),
+            ("vaults", || installed("/usr/share/plasma/plasmoids/org.kde.plasma.vault")),
             ("addresses", private::state),
             ("dns", dns::state),
             ("lock", lock_after),
@@ -340,6 +360,10 @@ pub fn page(what: &str) -> Option<(&'static str, &'static [&'static str])> {
         "bluetooth" => ("kcmshell6", &["kcm_bluetooth"]),
         "sound" => ("kcmshell6", &["kcm_pulseaudio"]),
         "history" => ("kcmshell6", &["kcm_recentFiles"]),
+        "firewall" => ("kcmshell6", &["kcm_firewall"]),
+        "permissions" => ("kcmshell6", &["kcm_app-permissions"]),
+        // The tray's Vaults widget, in a window of its own
+        "vaults" => ("plasmawindowed", &["org.kde.plasma.vault"]),
         "lock" => ("kcmshell6", &["kcm_screenlocker"]),
         "apps" => ("kcmshell6", &["kcm_componentchooser"]),
         "accounts" => ("kcmshell6", &["kcm_users"]),
@@ -379,6 +403,10 @@ pub fn sample() -> Value {
         ("lock", json!(5)),
         ("power", json!({ "now": "balanced", "modes": MODES })),
         ("dns", json!("off")),
+        ("encryption", json!({ "on": true, "change": true })),
+        ("firewall", json!(true)),
+        ("permissions", json!(true)),
+        ("vaults", json!(true)),
         ("addresses", json!([
             { "id": "00000000-0000-0000-0000-000000000001", "name": "Home", "on": false },
             { "id": "00000000-0000-0000-0000-000000000002", "name": "Hotel Guest", "on": true },
@@ -412,9 +440,11 @@ fn pretend(state: &mut Value, change: &Change) {
 }
 
 /// What the screens ask for, in the order they asked
-#[derive(Debug, PartialEq, Clone)]
+#[derive(PartialEq, Clone)]
 pub enum Ask {
     Change(String, String),
+    /// The disk's password: the current one, the new one, and the new one again
+    DiskPassword(String, String, String),
     Open(String),
     Refresh,
 }
@@ -487,6 +517,16 @@ impl Session {
         apply(&change)
     }
 
+    /// Passwords are not a setting with a value to show, so not a `Change`
+    pub fn change_disk_password(&mut self, current: &str, new: &str, again: &str) -> Result<(), String> {
+        encryption::check(current, new, again)?;
+        if self.samples.iter().any(|s| s == "encryption") {
+            // The preview refuses "wrong", to show what that looks like
+            return if current == "wrong" { Err(encryption::WRONG.into()) } else { Ok(()) };
+        }
+        encryption::ask_for(current, new)
+    }
+
     /// A page is only opened for real
     pub fn open(&self, what: &str) -> Result<(), String> {
         if self.everything {
@@ -528,6 +568,8 @@ mod tests {
         assert_eq!(modes_in("  performance:\n    Driver: x\n* balanced:\n  power-saver:\n"), ["power-saver", "balanced", "performance"]);
         assert_eq!(field("PRETTY_NAME=\"Umfa 26.04\"\n", "PRETTY_NAME"), Some("Umfa 26.04"));
         assert_eq!(field("MemTotal:  4000 kB", "MemTotal"), Some("4000 kB"));
+        assert!(firewall_in("# ufw.conf\nENABLED=yes\nLOGLEVEL=low\n"));
+        assert!(!firewall_in("ENABLED=no\n") && !firewall_in(""));
     }
 
     #[test]
@@ -545,6 +587,6 @@ mod tests {
     fn keeps_only_the_newest_of_a_dragged_slider() {
         let set = |key: &str, value: &str| Ask::Change(key.into(), value.into());
         let waiting = vec![set("volume", "10"), set("wifi", "off"), set("volume", "30"), Ask::Refresh];
-        assert_eq!(latest(waiting), [set("wifi", "off"), set("volume", "30"), Ask::Refresh]);
+        assert!(latest(waiting) == [set("wifi", "off"), set("volume", "30"), Ask::Refresh]);
     }
 }

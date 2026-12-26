@@ -7,7 +7,7 @@ Item {
     property string title: ""
     property string detail: ""
     default property alias control: holder.data
-    readonly property int inset: icon === "" ? 16 : 52
+    property int inset: icon === "" ? 16 : 52
     width: parent ? parent.width : 0
     height: 52
 

@@ -62,6 +62,9 @@ Window {
     }
     function flip(key, on) { change(key, on ? "on" : "off") }
     function openPage(what) { backend.openPage(what) }
+    // "ok" or why not, once a password change has been tried
+    readonly property string answer: backend.answer
+    function changeDiskPassword(current, newPassword, again) { backend.changeDiskPassword(current, newPassword, again) }
 
     readonly property var sections: [
         ["appearance", "Appearance", "Make Umfa look the way you like."],
@@ -83,6 +86,8 @@ Window {
         ["Volume and mute", "sound"], ["Speakers, headphones and microphone", "sound"],
         ["Telemetry and data collection", "privacy"], ["Recent files and history", "privacy"], ["Lock screen", "privacy"],
         ["Private Wi-Fi address (MAC)", "privacy"], ["Private DNS, encrypted lookups", "privacy"],
+        ["Firewall", "privacy"], ["App permissions: files and camera", "privacy"], ["Encrypted folders (vaults)", "privacy"],
+        ["Disk encryption and its password", "privacy"],
         ["Default apps: browser, mail, files", "apps"], ["Install apps", "apps"],
         ["Users and passwords", "accounts"],
         ["Power mode and performance", "power"], ["Battery", "power"], ["Sleep and lid", "power"],
