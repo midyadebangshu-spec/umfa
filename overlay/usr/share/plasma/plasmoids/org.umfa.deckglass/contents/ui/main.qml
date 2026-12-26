@@ -1,4 +1,5 @@
-// Puts glass under the panel's icons, and the water drop that follows the pointer. It takes no
+// Puts glass under the panel's icons, a water drop fixed on the app in use, another
+// that follows the pointer, and dots for each open app's windows. It takes no
 // room in the panel: it finds the panel's background and draws over it, below the icons. If anything
 // here fails, the theme's own panel background simply stays.
 import QtQuick
@@ -54,16 +55,18 @@ PlasmoidItem {
             }
             for (let i = 0; i < item.children.length; i++) collect(item.children[i], found)
         }
-        // Plasma's task manager would give each app 56 px and round its icon down to
-        // 32. The deck is designed with 40 px icons 44 px apart (as preview-home.sh
+        // Plasma's task manager would give each app its own width and round its icon
+        // down. The deck is designed with 40 px icons 46 px apart (as preview-home.sh
         // shows it), and no setting gets there, so both are set on each app here.
         function fit(item) {
             if (item.adjustMargin !== undefined) {   // only a task's icon box has it
-                underline(item.parent)
-                if (item.parent.Layout.maximumWidth !== 44) item.parent.Layout.maximumWidth = 44
+                const mark = markOpen(item.parent)
+                if (item.parent.Layout.maximumWidth !== 46) item.parent.Layout.maximumWidth = 46
                 for (let i = 0; i < item.children.length; i++) {
                     const icon = item.children[i]
-                    if (icon.roundToIconSize !== true) continue
+                    if (icon.roundToIconSize === undefined) continue
+                    if (mark) mark.icon = icon
+                    if (!icon.roundToIconSize) continue
                     icon.roundToIconSize = false
                     icon.anchors.margins = Qt.binding(() => (Math.min(item.width, item.height) - 40) / 2)
                 }
@@ -74,40 +77,68 @@ PlasmoidItem {
         // Apps come and go, so looked at again and again
         Timer { interval: 500; repeat: true; running: slot.shown !== null; triggeredOnStart: true; onTriggered: slot.fit(slot.shown.parent) }
 
-        // The task manager draws a square behind an open app. It is hidden, and a small
-        // line under the icon says instead that the app is open, longer for the one in use
-        function underline(task) {
-            let frame = null
+        // Plasma draws a frame behind an open app, yellow for the one in use, and a
+        // badge on a group of windows. Both come from "widgets/tasks" and both are
+        // hidden, every time, as the badge comes and goes. Dots under the icon say
+        // instead how many windows are open
+        function markOpen(task) {
+            let mark = null, framed = false
             for (let i = 0; i < task.children.length; i++) {
                 const child = task.children[i]
-                if (child.objectName === "umfaOpen") return
-                if (String(child.imagePath) === "widgets/tasks") frame = child
+                if (child.objectName === "umfaOpen") mark = child
+                else if (String(child.imagePath) === "widgets/tasks") { child.opacity = 0; framed = true }
             }
-            if (!frame) return
-            frame.opacity = 0
-            openMark.createObject(task, { task: task })
+            return mark || (framed ? openMark.createObject(task, { task: task }) : null)
+        }
+        // The mark of the app in use, and so the icon the fixed drop stays on
+        property Item inUse: null
+        readonly property Item homeIcon: inUse ? inUse.icon : null
+        function note(mark) {
+            if (mark.kind === "focus") inUse = mark
+            else if (inUse === mark) inUse = null
         }
         Component {
             id: openMark
-            Rectangle {
+            AppDots {
+                id: mark
                 property Item task
+                property Item icon: null
                 // Nothing for an app that is not open
                 readonly property var about: task ? task.model : null
                 readonly property string kind: !about || !about.IsWindow ? "" : about.IsActive ? "focus" : about.IsDemandingAttention ? "attention" : "normal"
                 objectName: "umfaOpen"
-                visible: kind !== ""
-                width: kind === "focus" ? 16 : 5
-                height: 3
-                radius: 1.5
+                // A group of windows counts its members
+                windows: kind === "" ? 0 : about.IsGroupParent ? about.ChildCount : 1
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 1
-                color: kind === "attention" ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
-                opacity: kind === "focus" ? 0.95 : 0.6
-                Behavior on width { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+                anchors.bottomMargin: 2
+                // Yellow for the app in use, and for one asking to be looked at; a
+                // deeper yellow on the light deck, where the bright one washes out
+                readonly property bool light: Kirigami.Theme.backgroundColor.hslLightness >= 0.5
+                tint: kind === "normal" ? Kirigami.Theme.textColor
+                    : light ? Qt.darker(Kirigami.Theme.highlightColor, 1.3) : Kirigami.Theme.highlightColor
+                opacity: kind === "normal" ? 0.7 : 1
+                onKindChanged: slot.note(mark)
+                Component.onCompleted: slot.note(mark)
             }
         }
+        // The fixed drop, on the app in use; none when every window is put away
         Loader {
+            parent: slot.shown
+            anchors.fill: parent
+            z: 1
+            active: slot.shown !== null
+            sourceComponent: WaterDrop {
+                home: slot.homeIcon
+                taken: pointing.item ? pointing.item.current : null
+                behind: glass.item
+                light: Kirigami.Theme.backgroundColor.hslLightness >= 0.5
+                duration: Kirigami.Units.longDuration * 1.2
+            }
+        }
+        // The drop under the pointer
+        Loader {
+            id: pointing
             parent: slot.shown
             anchors.fill: parent
             z: 1

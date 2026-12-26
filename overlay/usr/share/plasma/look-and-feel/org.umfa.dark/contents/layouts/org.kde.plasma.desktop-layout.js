@@ -1,6 +1,6 @@
 var panel = new Panel;
 panel.location = "bottom";
-panel.height = 48;
+panel.height = 56;
 panel.floating = true;
 panel.opacity = "translucent";   // stays glass when a window touches it
 panel.alignment = "center";

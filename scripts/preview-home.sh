@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Show the home screen widget on this PC, over the wallpaper. Searches are printed, not opened.
-# Usage: scripts/preview-home.sh [light]
+# Usage: scripts/preview-home.sh [light] [minimized]
+# The deck shows three apps as open: Files, Firefox (in use, two windows) and ONLYOFFICE.
+# With "minimized", all their windows are put away, so no app is in use.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 QML="$(command -v qml6 || echo /usr/lib/qt6/bin/qml)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 dark=true
-[[ "${1:-}" == light ]] && dark=false
+inuse=true
+for word in "$@"; do
+  [[ "$word" == light ]] && dark=false
+  [[ "$word" == minimized ]] && inuse=false
+done
 # The widgets are laid out as they are installed, so their imports work unchanged
 cp -r "$REPO/overlay/usr/share/plasma/plasmoids" "$TMP/plasmoids"
 cp "$REPO/scripts/PreviewPanel.qml" "$REPO/scripts/PreviewGlass.qml" "$TMP/"
@@ -59,6 +65,9 @@ Window {
         pane: $pane
         // A laptop on Wi-Fi, as a stand-in
         button: Component { DeckStatus { ink: deck.ink; glance: ({ wifi: { on: true, name: "Home" }, battery: { percent: 70 } }) } }
+        openApps: [{ at: 0, windows: 1, active: false }, { at: 1, windows: 2, active: $inuse }, { at: 2, windows: 5, active: false }]
+        dots: Component { AppDots {} }
+        fixedDrop: Component { WaterDrop { home: deck.activeIcon; taken: deck.pointedIcon; behind: deck.glazingItem; light: ! $dark } }
         waterDrop: Component { WaterDrop { watch: deck.Window.contentItem; behind: deck.glazingItem; light: ! $dark; findIcons: () => deck.iconItems() } }
         backdrop: "file://$TMP/blurred.png"
         windowWidth: parent.width

@@ -11,6 +11,15 @@ Rectangle {
     property Component pane: null
     readonly property Item glazingItem: glazing.item
     property Component waterDrop: null      // the hover animation, also the widget's own code
+    property Component fixedDrop: null      // the drop that stays on the app in use
+    readonly property Item pointedIcon: pointing.item ? pointing.item.current : null
+    // Open apps, to show their dots: [{ at: icon number, windows: 2, active: true }]
+    property var openApps: []
+    property Component dots: null           // AppDots, also the widget's own code
+    readonly property Item activeIcon: {
+        const app = openApps.find(a => a.active)
+        return app && row.children.length > app.at ? row.children[app.at] : null
+    }
     function iconItems() {
         const found = []
         for (let i = 0; i < row.children.length; i++)
@@ -24,8 +33,8 @@ Rectangle {
     Binding { when: panel.liquid; target: glazing.item; property: "light"; value: !panel.dark }
     readonly property url icons: dark ? umfaIcons : umfaIconsLight
     readonly property color ink: darkInk ? "#4A505C" : "#F1F3F6"
-    width: row.width + 24
-    height: 48
+    width: row.width + 28
+    height: 56
     color: "transparent"
 
     // Glass, with the values of scripts/build-panel.py. Plasma and KWin do the real
@@ -39,7 +48,7 @@ Rectangle {
         anchors.fill: parent
         visible: !panel.liquid
         onPaint: {
-            const c = getContext("2d"), r = 22
+            const c = getContext("2d"), r = 26
             let w = width, h = height
             function round() {
                 c.beginPath()
@@ -90,7 +99,24 @@ Rectangle {
     onYChanged: glass.requestPaint()
 
     Loader { id: glazing; anchors.fill: parent; sourceComponent: panel.pane }
-    Loader { anchors.fill: parent; sourceComponent: panel.waterDrop }
+    Loader { anchors.fill: parent; sourceComponent: panel.fixedDrop }
+    Loader { id: pointing; anchors.fill: parent; sourceComponent: panel.waterDrop }
+
+    Repeater {
+        model: panel.dots ? panel.openApps : []
+        Loader {
+            required property var modelData
+            readonly property Item icon: row.children.length > modelData.at ? row.children[modelData.at] : null
+            x: icon ? row.x + icon.x + (icon.width - width) / 2 : 0
+            y: panel.height - 9
+            sourceComponent: panel.dots
+            onLoaded: {
+                item.windows = modelData.windows
+                item.tint = modelData.active ? (panel.dark ? "#FFCC00" : Qt.darker("#FFCC00", 1.3)) : panel.ink
+                item.opacity = modelData.active ? 1 : 0.7
+            }
+        }
+    }
 
     component Icon: Image {
         width: 40
@@ -105,7 +131,7 @@ Rectangle {
         id: row
         anchors.centerIn: parent
         height: parent.height
-        spacing: 4
+        spacing: 6
         Icon { source: panel.icons + "system-file-manager.svg" }
         Icon { source: panel.appIcons[0] || "" }
         Icon { source: panel.appIcons[1] || "" }

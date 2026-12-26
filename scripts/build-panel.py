@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 THEME = Path(__file__).resolve().parent.parent / "overlay/usr/share/plasma/desktoptheme/umfa"
-R, MID = 24, 16          # corner radius (a capsule at 48 high, as the glass is), length of the stretched middle
+R, MID = 28, 16          # corner radius (a capsule at 56 high, as the glass is), length of the stretched middle
 SIZE = 2 * R + MID
 # How solid the glass is, its sheen, and the light along each side of its rim
 FILL, SHEEN, TOP, SIDE, BOTTOM = 0.60, 0.05, 0.34, 0.16, 0.24
