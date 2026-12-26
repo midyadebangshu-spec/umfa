@@ -1,4 +1,4 @@
-# Umfa Backup: plan (2026-12-26; steps 1 to 3 of 4 built)
+# Umfa Backup: plan (2026-12-26; all 4 steps written; not yet in a built image)
 
 Copies a person's own files to a USB drive or second disk, and brings them back.
 Restore (`apps/umfa-restore`) covers the system only; this covers Home. QML
@@ -98,10 +98,10 @@ after login and then every hour.
    **Not yet tried with a real drive.**
 3. **Built:** the daily backup and the reminder. **The timer has not run on a
    real system.**
-4. `restic` in `packages/add.list`; both programs and the menu entry
-   (`org.umfa.backup`) in the image; `systemctl --global enable
-   umfa-backup.timer` in `scripts/customize-chroot.sh`; then a boot test with a
-   virtual USB drive.
+4. **Written:** `restic`, both programs, the menu entry and the timer are in the
+   image build. The boot test, with `diagnose` on, plugs in a virtual USB stick,
+   formats it exFAT, runs the timer's service on it and reads the backup back
+   (`scripts/boot-backup.sh`). **No image has been built or booted with this.**
 
 ## Sources
 - [restic in Ubuntu 26.04](https://packages.ubuntu.com/resolute/restic)

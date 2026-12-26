@@ -98,6 +98,11 @@ menu_entry umfa-monitor "Monitor" "See what the computer is doing" utilities-sys
 menu_entry umfa-calculator "Calculator" "Sums and unit changes" accessories-calculator "Utility;Calculator;"
 menu_entry umfa-widgets "Widgets" "Put widgets on your home screen" preferences-desktop-plasma "Utility;"
 menu_entry umfa-restore "Restore" "Take the system back to how it was" document-revert "System;"
+menu_entry umfa-backup "Backup" "Keep a copy of your files on another drive" drive-harddisk "System;"
+# What Backup's timer runs
+if [[ -x bin/umfa-backup-daily ]]; then
+  install -D -m 0755 bin/umfa-backup-daily "$ROOT/usr/bin/umfa-backup-daily"
+fi
 if [[ -x bin/umfa-restore-helper ]]; then
   install -D -m 0755 bin/umfa-restore-helper "$ROOT/usr/bin/umfa-restore-helper"
 fi

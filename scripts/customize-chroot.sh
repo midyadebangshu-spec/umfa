@@ -73,6 +73,8 @@ echo "==> Replace Kubuntu branding"
 echo "==> Btrfs install and restore points"
 ./scripts/installer-btrfs.sh
 systemctl enable umfa-restore-setup.service
+# For every person: looks each hour for a backup of Home that is due
+systemctl --global enable umfa-backup.timer
 
 echo "==> Lock screen"
 # Plasma takes it from its own package. Ours takes that file's place, and the

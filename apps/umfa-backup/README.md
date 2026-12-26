@@ -6,8 +6,8 @@ Home.
 
 `core/` is plain Rust: the drives, what is remembered, what each step does, and
 running `restic`. It also builds `umfa-backup-daily`, which the timer in
-`overlay/usr/lib/systemd/user/` runs. `gui/` is the screens. It is **not in the image yet** and has
-not been tried with a real drive.
+`overlay/usr/lib/systemd/user/` runs. `gui/` is the screens. The image build includes it, but no image
+has been built with it yet, and it has not been tried with a real drive.
 
     ./preview.sh [light|dark] [--new]
 

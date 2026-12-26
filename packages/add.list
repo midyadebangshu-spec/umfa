@@ -11,6 +11,9 @@ appstream
 curl
 packagekit
 
+# What Umfa Backup (apps/umfa-backup) copies files with
+restic
+
 # Btrfs + snapshots
 btrfs-progs
 snapper

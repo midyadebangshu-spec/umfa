@@ -87,7 +87,7 @@ cp -a apps/umfa-quicklook/data "$ROOTFS/root/umfa/quicklook-data"
 cp -a apps/umfa-videos/data "$ROOTFS/root/umfa/videos-data"
 cp -a apps/umfa-metadata/data "$ROOTFS/root/umfa/metadata-data"
 # umfa-store-repo is the Store's helper that runs as administrator; the Store looks for it beside itself
-for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata; do
+for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper backup:umfa-backup backup:umfa-backup-daily widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata; do
   app="${pair%:*}" program="${pair#*:}"
   built="$REPO/apps/umfa-$app/target/release/$program"
   [[ -x "$built" ]] || { echo "Build apps/umfa-$app first: $built is missing" >&2; exit 1; }
@@ -112,7 +112,7 @@ chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
 
 step "Check the result"
 installed() { chroot "$ROOTFS" dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
-for p in plasma-desktop calamares firefox flatpak plasma-firewall plasma-vault kde-config-flatpak cryptsetup cryptsetup-initramfs; do
+for p in plasma-desktop calamares firefox flatpak plasma-firewall plasma-vault kde-config-flatpak cryptsetup cryptsetup-initramfs restic; do
   installed "$p" || { echo "Missing package: $p" >&2; exit 1; }
 done
 chroot "$ROOTFS" flatpak info --system org.onlyoffice.desktopeditors >/dev/null ||
@@ -127,6 +127,9 @@ chroot "$ROOTFS" ldd /usr/bin/umfa-first-run | grep 'not found' && { echo "umfa-
 chroot "$ROOTFS" ldd /usr/bin/umfa-search | grep 'not found' && { echo "umfa-search is missing libraries" >&2; exit 1; }
 # Quick Settings' widget is no use without its program
 [[ -x "$ROOTFS/usr/bin/umfa-quick" ]] || { echo "umfa-quick is missing" >&2; exit 1; }
+# Backup's daily run, and its timer switched on for every person
+[[ -x "$ROOTFS/usr/bin/umfa-backup-daily" && -L "$ROOTFS/etc/systemd/user/timers.target.wants/umfa-backup.timer" ]] ||
+  { echo "Backup's daily run is not set up" >&2; exit 1; }
 # Likewise the weather widget, which fetches with curl
 [[ -x "$ROOTFS/usr/bin/umfa-weather" ]] || { echo "umfa-weather is missing" >&2; exit 1; }
 [[ -s "$ROOTFS/usr/share/umfa/cities.tsv" ]] || { echo "The weather widget's list of cities is missing" >&2; exit 1; }
