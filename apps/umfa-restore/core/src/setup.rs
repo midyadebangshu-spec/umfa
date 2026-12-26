@@ -21,16 +21,26 @@ pub fn mounted(mountinfo: &str, at: &str) -> Option<(String, String, String)> {
 
 /// The disk's device, when the system is on it the way Umfa installs it
 pub fn layout(mountinfo: &str) -> Option<String> {
-    // With the kernels on a partition of their own, going back would leave them out of step
-    if mounted(mountinfo, "/boot").is_some() {
-        return None;
-    }
     let (kind, device, root) = mounted(mountinfo, "/")?;
     let (points_kind, _, points_root) = mounted(mountinfo, "/.snapshots")?;
     (kind == "btrfs" && root == "/@" && points_kind == "btrfs" && points_root == "/@snapshots").then_some(device)
 }
 
+/// Is `/boot` a partition of its own, going by /etc/fstab
+pub fn boot_listed(fstab: &str) -> bool {
+    fstab.lines().filter(|line| !line.trim_start().starts_with('#')).any(|line| line.split_whitespace().nth(1) == Some("/boot"))
+}
+
+/// Are the startup files on their own partition, so that a copy of them is needed
+pub fn boot_apart() -> bool {
+    fs::read_to_string("/proc/self/mountinfo").is_ok_and(|mounts| mounted(&mounts, "/boot").is_some())
+}
+
 pub fn device() -> Option<String> {
+    // A /boot that should be there and is not would be left out of step
+    if !boot_apart() && boot_listed(&fs::read_to_string("/etc/fstab").unwrap_or_default()) {
+        return None;
+    }
     layout(&fs::read_to_string("/proc/self/mountinfo").ok()?)
 }
 
@@ -89,7 +99,10 @@ mod tests {
         // After a restore, until the restart, the running system has another name
         assert_eq!(layout(&UMFA.replace("/@ / ", "/@before-restore / ")), None);
         assert_eq!(layout(UMFA.lines().next().unwrap()), None);
-        assert_eq!(layout(&format!("{UMFA}50 29 8:3 / /boot rw - ext4 /dev/sda3 rw\n")), None);
+        // An encrypted install, with /boot apart
+        assert_eq!(layout(&format!("{UMFA}50 29 8:3 / /boot rw - ext4 /dev/sda3 rw\n")), Some("/dev/sda2".into()));
+        assert!(boot_listed("# /boot was here\nUUID=1 /boot ext4 defaults 0 2\n"));
+        assert!(!boot_listed("# UUID=1 /boot ext4\nUUID=2 /boot/efi vfat umask=0077 0 2\n"));
     }
 
     #[test]

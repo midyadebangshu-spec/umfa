@@ -1,0 +1,6 @@
+// Where /boot is a partition of its own (encrypted installs), copy the startup
+// files into the system, so restore points hold them. Read before Snapper's own
+// hook (80snapper), so the copy is current when the restore point is made.
+// A failure is shown, and never stops the change.
+DPkg::Pre-Invoke  { "if [ -x /usr/bin/umfa-restore-helper ]; then /usr/bin/umfa-restore-helper keep-boot || true; fi"; };
+DPkg::Post-Invoke { "if [ -x /usr/bin/umfa-restore-helper ]; then /usr/bin/umfa-restore-helper keep-boot || true; fi"; };

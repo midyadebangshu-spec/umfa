@@ -7,6 +7,9 @@ Takes the system and its apps back to how they were. Files in Home stay.
 - To restore, the running system (`@`) is moved aside as `@before-restore`, a
   writable copy of the restore point takes its name, and it starts at the next
   restart. The one kept can be swapped back ("Undo that restore").
+- With disk encryption the installer puts `/boot` on its own partition. A copy
+  of the kernels and GRUB's menu is then kept in the system, after every change
+  and at each start, and put back with it.
 - It needs the disk laid out by the installer (`scripts/installer-btrfs.sh`).
   On any other disk, and in the live session, the app says so and does nothing.
 
@@ -15,8 +18,8 @@ as root. `gui/` is the screen. `preview.sh` shows it with made-up points.
 
 Limits:
 
-- **Not yet tried on an installed Btrfs system.** The disk steps are tested
-  with plain folders.
+- **Not yet tried on an installed Btrfs system**, encrypted or not. The disk
+  and startup-file steps are tested with plain folders.
 - No entry in the boot menu (grub-btrfs is not in Ubuntu 26.04). If the desktop
   will not open: Ctrl+Alt+F3, `snapper list`, then
   `sudo umfa-restore-helper restore <number> && sudo reboot`.
