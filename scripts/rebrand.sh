@@ -125,6 +125,12 @@ if [[ -x bin/umfa-quicklook ]]; then
   install -D -m 0644 -t "$ROOT/usr/share/applications" quicklook-data/org.umfa.quicklook.desktop
   install -D -m 0644 -t "$ROOT/usr/share/kio/servicemenus" quicklook-data/umfa-quicklook.desktop
 fi
+# "Remove Metadata" on the right-click menu of photos, videos and documents
+if [[ -x bin/umfa-metadata ]]; then
+  install -D -m 0755 bin/umfa-metadata "$ROOT/usr/bin/umfa-metadata"
+  install -D -m 0644 -t "$ROOT/usr/share/applications" metadata-data/org.umfa.metadata.desktop
+  install -D -m 0755 -t "$ROOT/usr/share/kio/servicemenus" metadata-data/umfa-metadata.desktop
+fi
 # Films open in our player. Music stays with the music player
 if [[ -x bin/umfa-videos ]]; then
   install -D -m 0755 bin/umfa-videos "$ROOT/usr/bin/umfa-videos"

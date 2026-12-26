@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=image/jpeg;image/png;image/webp;video/mp4;video/quicktime;video/x-m4v;audio/mp4;audio/x-m4a;audio/mpeg;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.oasis.opendocument.text;application/vnd.oasis.opendocument.spreadsheet;application/vnd.oasis.opendocument.presentation;application/vnd.oasis.opendocument.graphics;
+Actions=umfaRemoveMetadata;
+X-KDE-Priority=TopLevel
+
+[Desktop Action umfaRemoveMetadata]
+Name=Remove Metadata
+Icon=edit-clear
+Exec=umfa-metadata %F

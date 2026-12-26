@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Remove Metadata
+Comment=Takes the hidden details out of photos, videos and documents
+Exec=umfa-metadata %F
+Icon=edit-clear
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+Categories=Utility;

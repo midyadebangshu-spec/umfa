@@ -36,7 +36,7 @@ jobs:
             for f in /widgets/*/contents/shaders/*.frag; do /usr/lib/qt6/bin/qsb --glsl "100 es,120,150" -o "$f.qsb" "$f"; done
             # One build folder for all the apps: Qt bindings compile once, not about 8 minutes for each
             export CARGO_TARGET_DIR=/src/target
-            for app in umfa-welcome umfa-first-run umfa-search umfa-winhelper umfa-settings umfa-monitor umfa-calculator; do
+            for app in umfa-welcome umfa-first-run umfa-search umfa-winhelper umfa-settings umfa-monitor umfa-calculator umfa-metadata; do
               (cd $app && cargo test --release --locked -p $app-core && cargo build --release --locked -p $app)
             done
             (cd umfa-store && cargo test --release --locked -p umfa-store-core -p umfa-store-repo && cargo build --release --locked -p umfa-store -p umfa-store-repo)
