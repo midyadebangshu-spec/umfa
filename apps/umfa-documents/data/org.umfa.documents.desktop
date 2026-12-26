@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Documents
+Comment=Read, mark up and print PDF files
+Exec=/usr/bin/umfa-documents %f
+Icon=umfa-documents
+Categories=Office;Viewer;
+MimeType=application/pdf;
+StartupWMClass=org.umfa.documents

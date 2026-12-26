@@ -95,3 +95,16 @@ To handle, and to verify when building:
 - Resizing a disk can go wrong: still ask for a backup.
 
 Another Linux is easier than Windows. Leave macOS out.
+
+## For the future: filling in forms (added 27 December 2026)
+
+Umfa Documents (`apps/umfa-documents`) reads, marks up and prints PDF files. It
+cannot fill them in yet. Not started.
+
+1. Show a form's fields on the page: text boxes, tick boxes, choices.
+2. Type into them, move between them with Tab, and save without losing the
+   original.
+3. Try it with real forms (tax, bank, school) before saying it works. Some
+   government forms use XFA, which Poppler cannot fill; say so to the person.
+
+Until then Okular stays in the image, for forms.

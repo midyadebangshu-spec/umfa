@@ -6,7 +6,7 @@
 | 2 | Email | Thunderbird | Flathub (`org.mozilla.thunderbird`), preinstalled (Ubuntu's deb is a snap shim) | Decided 2026-12-24 |
 | 3 | Video | Umfa Videos (`apps/umfa-videos`), our screen on mpv, in place of Haruna | apt `libmpv2` | Not yet tried in an image |
 | 4 | Images | Gwenview (own viewer later, if justified) | apt `gwenview` 25.12.3 | Verified |
-| 5 | Documents | Okular (own viewer later, if justified) | apt `okular` 25.12.3 | Verified |
+| 5 | Documents | Umfa Documents (`apps/umfa-documents`); Okular stays until ours fills in forms | ours, on Poppler; apt `okular` 25.12.3 | Ours not yet tried in an image |
 | 6 | Files | Dolphin with Umfa defaults | apt `dolphin` 25.12.3 | Verified |
 | 7 | Basics | KCalc, KClock, Plasma System Monitor | apt `kcalc`, `kclock`, `plasma-systemmonitor` | Verified |
 

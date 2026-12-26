@@ -153,6 +153,12 @@ if [[ -x bin/umfa-videos ]]; then
   install -D -m 0644 -t "$ROOT/usr/share/applications" videos-data/org.umfa.videos.desktop
   default_apps videos-data/mimeapps.list "$ROOT/etc/xdg/mimeapps.list"
 fi
+# PDF files open in our viewer. Okular stays for filling in forms, which ours cannot yet
+if [[ -x bin/umfa-documents ]]; then
+  install -D -m 0755 bin/umfa-documents "$ROOT/usr/bin/umfa-documents"
+  install -D -m 0644 -t "$ROOT/usr/share/applications" documents-data/org.umfa.documents.desktop
+  default_apps documents-data/mimeapps.list "$ROOT/etc/xdg/mimeapps.list"
+fi
 if [[ -x bin/umfa-winhelper ]]; then
   install -D -m 0755 bin/umfa-winhelper "$ROOT/usr/bin/umfa-winhelper"
   install -D -m 0644 -t "$ROOT/usr/share/applications" winhelper-data/org.umfa.winhelper.desktop

@@ -86,7 +86,7 @@ NAMES = {
     "files": ["org.kde.dolphin", "system-file-manager"],
     "videos": ["haruna", "org.kde.haruna", "umfa-videos"],
     "images": ["gwenview", "org.kde.gwenview"],
-    "documents": ["okular", "org.kde.okular"],
+    "documents": ["okular", "org.kde.okular", "umfa-documents"],
     "calculator": ["kcalc", "org.kde.kcalc", "accessories-calculator"],
     "clock": ["kclock", "org.kde.kclock"],
     "monitor": ["utilities-system-monitor", "org.kde.plasma-systemmonitor"],

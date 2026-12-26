@@ -51,6 +51,9 @@ kdeconnect
 libmpv2
 qml6-module-qtquick-dialogs
 
+# What Umfa Documents (apps/umfa-documents) draws and marks PDF files with
+libpoppler-glib8t64
+
 # What Quick Look plays music and video with, and draws PDF pages with
 qml6-module-qtmultimedia
 poppler-utils
