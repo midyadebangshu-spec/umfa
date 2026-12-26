@@ -108,3 +108,28 @@ cannot fill them in yet. Not started.
    government forms use XFA, which Poppler cannot fill; say so to the person.
 
 Until then Okular stays in the image, for forms.
+
+## For the future: task cards for terminal tools (added 27 December 2026)
+
+A simple screen for one job of a terminal program, so nobody has to type the
+command. Not started. Build it after installing has been tested.
+
+1. A card is a small description file: the program, a few fields (file, choice,
+   slider, tick) and how they make the command. One QML screen draws any card.
+2. A card is one job, not a whole program. AI may draft one from the program's
+   help; a person checks it before it ships. No screens made automatically.
+3. Start with about ten tools. Where a good app already exists (HandBrake for
+   video), the Store offers that first.
+4. Shows the exact command. Runs without a shell and never as administrator.
+   Asks before writing over a file.
+5. Check the [Fig autocomplete specs](https://github.com/withfig/autocomplete)
+   for a head start on drafts (licence and upkeep not checked).
+
+First card, "Convert a video" (`ffmpeg`): input file, format (H.264 to start
+with), quality, output file, the command shown, one Convert button.
+
+- Say "Quality" with "smaller file" and "better picture" at the ends of the
+  slider, not "CRF". In `ffmpeg` a lower number is better quality.
+- If the output file exists, `ffmpeg` waits for a typed answer: ask on the
+  screen first, or the card hangs.
+- Show progress and a Cancel button.
