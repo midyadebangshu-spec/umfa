@@ -5,7 +5,8 @@ Copies a person's own files to a drive, and brings them back. The plan is in
 Home.
 
 `core/` is plain Rust: the drives, what is remembered, what each step does, and
-running `restic`. `gui/` is the screens. It is **not in the image yet** and has
+running `restic`. It also builds `umfa-backup-daily`, which the timer in
+`overlay/usr/lib/systemd/user/` runs. `gui/` is the screens. It is **not in the image yet** and has
 not been tried with a real drive.
 
     ./preview.sh [light|dark] [--new]

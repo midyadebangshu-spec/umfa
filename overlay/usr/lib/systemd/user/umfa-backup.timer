@@ -1,0 +1,9 @@
+[Unit]
+Description=Look every hour for a backup that is due
+
+[Timer]
+OnStartupSec=5min
+OnUnitInactiveSec=1h
+
+[Install]
+WantedBy=timers.target

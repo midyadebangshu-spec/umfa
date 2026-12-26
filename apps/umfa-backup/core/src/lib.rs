@@ -3,6 +3,7 @@
 //! Everything runs as the person, never as administrator. Nothing is ever
 //! written over: what is brought back goes into a new folder.
 
+pub mod daily;
 pub mod drives;
 mod run;
 pub mod sample;

@@ -62,7 +62,7 @@ fn a_person_goes_through_it_and_comes_back_later() {
     let plugged = std::rc::Rc::new(std::cell::Cell::new(true));
     let session = || {
         let program = std::env::var("UMFA_RESTIC").unwrap_or_else(|_| "restic".into());
-        let restic = Restic { program, home: at.join("home"), cache: Some(at.join("cache")) };
+        let restic = Restic { program, home: at.join("home"), cache: Some(at.join("cache")), ask: false };
         Session::new(OneDrive { restic, drive: at.join("drive"), plugged: plugged.clone(), closed: false }, Some(at.join("config")))
     };
     let stop = AtomicBool::new(false);
@@ -101,6 +101,18 @@ fn a_person_goes_through_it_and_comes_back_later() {
     unopened.refresh();
     assert_eq!((unopened.view()["said"].as_str(), unopened.view()["dates"].as_array().unwrap().len()), (Some(""), 1));
 
+    // Two days on, the daily run makes one by itself, and the open app sees it
+    let days_on = now() + 2 * 24 * 60 * 60;
+    let program = std::env::var("UMFA_RESTIC").unwrap_or_else(|_| "restic".into());
+    let restic = Restic { program, home: at.join("home"), cache: Some(at.join("cache")), ask: false };
+    let mut unattended = OneDrive { restic, drive: at.join("drive"), plugged: plugged.clone(), closed: false };
+    fs::write(at.join("home/Documents/new.txt"), "more").unwrap();
+    assert_eq!(crate::daily::run(&mut unattended, &at.join("config"), days_on, &stop), None);
+    later.refresh();
+    later.browse(0, "Documents");
+    assert_eq!(later.view()["open"]["files"][0]["name"], "new.txt");
+    assert_eq!(crate::settings::times(&at.join("config"), "U1").done, days_on);
+
     plugged.set(false);
     later.refresh();
     assert_eq!((later.view()["drive"]["there"].as_bool(), later.view()["open"].is_null()), (Some(false), true));
@@ -116,6 +128,7 @@ fn a_person_goes_through_it_and_comes_back_later() {
     assert_eq!(later.view()["said"], "The backup password is not right.");
     assert!(later.view()["drive"].is_null());
     later.set_up("U1", "long enough", "", true);
-    assert_eq!((later.view()["drive"]["there"].as_bool(), later.view()["dates"].as_array().unwrap().len()), (Some(true), 1));
+    // Both dates: the one made by hand and the daily run's
+    assert_eq!((later.view()["drive"]["there"].as_bool(), later.view()["dates"].as_array().unwrap().len()), (Some(true), 2));
     fs::remove_dir_all(&at).unwrap();
 }

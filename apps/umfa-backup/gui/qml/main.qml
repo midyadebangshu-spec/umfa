@@ -45,6 +45,7 @@ Window {
     function browse(index, folder) { backend.browse(index, folder) }
     function bringBack(what) { backend.bringBack(what) }
     function leave() { backend.leave() }
+    function setDaily(on) { backend.setDaily(on) }
     function stop() { backend.stop() }
     // Opens on the newest date
     function bring() { bringing = true; backend.browse(0, "") }

@@ -12,7 +12,7 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qproperty(QString, state)]
-        // "" when idle, else "setup", "backup", "open" or "restore"
+        // "" when idle, else "setup", "setting", "backup", "open" or "restore"
         #[qproperty(QString, working)]
         #[qproperty(f64, fraction)]
         #[qproperty(QString, current)]
@@ -34,6 +34,9 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "bringBack"]
         fn bring_back(self: Pin<&mut Self>, what: &QString);
+        #[qinvokable]
+        #[cxx_name = "setDaily"]
+        fn set_daily(self: Pin<&mut Self>, on: bool);
         /// Chooses no drive
         #[qinvokable]
         fn leave(self: Pin<&mut Self>);
@@ -65,6 +68,7 @@ pub enum Ask {
     Browse(i32, String),
     BringBack(String),
     Leave,
+    Daily(bool),
     OpenRestored,
 }
 
@@ -109,6 +113,7 @@ fn serve<C: Copies>(mut session: Session<C>, asks: Receiver<Ask>, replies: Sende
             Ask::Browse(index, folder) => session.browse(index, &folder),
             Ask::BringBack(what) => session.bring_back(&what, &stop, &mut tell),
             Ask::Leave => session.leave(),
+            Ask::Daily(on) => session.set_daily(on),
             Ask::OpenRestored => {
                 let folder = session.view()["restored"].as_str().unwrap_or("").to_string();
                 if !folder.is_empty() {
@@ -188,6 +193,10 @@ impl qobject::Backend {
 
     pub fn bring_back(self: Pin<&mut Self>, what: &QString) {
         self.ask("restore", Ask::BringBack(what.to_string()));
+    }
+
+    pub fn set_daily(self: Pin<&mut Self>, on: bool) {
+        self.ask("setting", Ask::Daily(on));
     }
 
     pub fn leave(self: Pin<&mut Self>) {

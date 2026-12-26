@@ -1,11 +1,13 @@
 //! What the screens show and do. They hold no logic: they ask here.
 
 use crate::drives::{self, Drive};
-use crate::settings::{self, Settings};
+use crate::settings::{self, Settings, Times};
 use crate::{Backup, Entry, Made, Problem, Progress, Store};
 use serde_json::{json, Value};
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
+use std::time::SystemTime;
 
 /// The shortest password a new backup takes
 const SHORTEST: usize = 8;
@@ -15,6 +17,8 @@ const SHORTEST: usize = 8;
 pub trait Copies {
     fn drives(&mut self) -> Vec<Drive>;
     fn mount(&mut self, drive: &Drive) -> Result<PathBuf, Problem>;
+    /// Puts away a drive that had to be opened
+    fn close(&mut self, _drive: &Drive) {}
     fn holds_backups(&self, at: &Path) -> bool;
     fn set_up(&mut self, at: &Path, password: Option<&str>) -> Result<(), Problem>;
     fn back_up(&mut self, at: &Path, password: Option<&str>, stop: &AtomicBool, progress: &mut dyn FnMut(Progress)) -> Result<Made, Problem>;
@@ -30,11 +34,13 @@ pub struct Restic {
     pub program: String,
     pub home: PathBuf,
     pub cache: Option<PathBuf>,
+    /// May opening a drive ask for a password on screen
+    pub ask: bool,
 }
 
 impl Restic {
     pub fn here() -> Restic {
-        Restic { program: "restic".into(), home: std::env::var_os("HOME").unwrap_or_default().into(), cache: None }
+        Restic { program: "restic".into(), home: std::env::var_os("HOME").unwrap_or_default().into(), cache: None, ask: true }
     }
 
     fn store(&self, at: &Path, password: Option<&str>) -> Store {
@@ -50,8 +56,11 @@ impl Copies for Restic {
         if let Some(at) = &drive.mounted {
             return Ok(at.clone());
         }
-        let opened = drives::mount(&drive.device).then(drives::list);
+        let opened = drives::mount(&drive.device, self.ask).then(drives::list);
         opened.into_iter().flatten().find(|d| d.uuid == drive.uuid).and_then(|d| d.mounted).ok_or_else(|| Problem::Other("The drive could not be opened.".into()))
+    }
+    fn close(&mut self, drive: &Drive) {
+        drives::unmount(&drive.device);
     }
     fn holds_backups(&self, at: &Path) -> bool {
         self.store(at, None).exists()
@@ -92,8 +101,12 @@ pub fn size(bytes: u64) -> String {
     }
 }
 
+pub(crate) fn now() -> u64 {
+    SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
 /// The time without its fraction and zone, which the screen reads as local
-fn plain(time: &str) -> String {
+pub(crate) fn plain(time: &str) -> String {
     time.get(..19).unwrap_or(time).to_string()
 }
 
@@ -102,6 +115,7 @@ pub struct Session<C: Copies> {
     /// Where settings are kept; None keeps them only while running
     folder: Option<PathBuf>,
     settings: Settings,
+    times: Times,
     password: Option<String>,
     drives: Vec<Drive>,
     backups: Vec<Backup>,
@@ -118,10 +132,12 @@ pub struct Session<C: Copies> {
 impl<C: Copies> Session<C> {
     pub fn new(copies: C, folder: Option<PathBuf>) -> Session<C> {
         let (settings, password) = folder.as_deref().map(settings::load).unwrap_or_default();
+        let times = folder.as_deref().map(|at| settings::times(at, &settings.drive)).unwrap_or_default();
         Session {
             copies,
             folder,
             settings,
+            times,
             password,
             drives: Vec::new(),
             backups: Vec::new(),
@@ -158,6 +174,36 @@ impl<C: Copies> Session<C> {
         }
     }
 
+    /// Takes in what the daily run has noted since
+    fn catch_up(&mut self) {
+        let Some(folder) = &self.folder else { return };
+        let noted = settings::times(folder, &self.settings.drive);
+        if noted.done != self.times.done {
+            self.read = false;
+        }
+        self.times = noted;
+    }
+
+    /// Changes one of the times, on top of what is kept
+    fn note(&mut self, change: impl FnOnce(&mut Times)) {
+        self.catch_up();
+        self.times.drive = self.settings.drive.clone();
+        change(&mut self.times);
+        if let Some(folder) = &self.folder {
+            if settings::save_times(folder, &self.times).is_err() {
+                self.said = "The time of the backup could not be saved.".into();
+            }
+        }
+    }
+
+    /// Held for as long as a backup is being made
+    fn lock(&self) -> Result<Option<File>, Problem> {
+        match &self.folder {
+            Some(folder) => settings::lock(folder).map(Some).ok_or(Problem::Busy),
+            None => Ok(None),
+        }
+    }
+
     fn quiet(&mut self) {
         self.said.clear();
         self.done.clear();
@@ -178,9 +224,8 @@ impl<C: Copies> Session<C> {
         self.backups = self.copies.backups(&at, password.as_deref())?;
         if let Some(newest) = self.backups.first() {
             let last = plain(&newest.time);
-            if last != self.settings.last {
-                self.settings.last = last;
-                self.keep();
+            if last != self.times.last {
+                self.note(|times| times.last = last);
             }
         }
         Ok(())
@@ -188,6 +233,7 @@ impl<C: Copies> Session<C> {
 
     /// Looks again for drives, and reads the chosen one when it first appears
     pub fn refresh(&mut self) {
+        self.catch_up();
         self.drives = self.copies.drives();
         match self.chosen().is_some() {
             false => {
@@ -222,9 +268,11 @@ impl<C: Copies> Session<C> {
             protect
         };
         self.copies.set_up(&at, protected.then_some(password))?;
-        self.settings = Settings { drive: drive.uuid, name: drive.name, protected, last: String::new() };
+        self.settings = Settings { drive: drive.uuid, name: drive.name, protected, daily: true };
         self.password = protected.then(|| password.to_string());
         self.keep();
+        self.times = Times::default();
+        self.note(|times| *times = Times { drive: times.drive.clone(), chosen: now(), ..Times::default() });
         self.read = false;
         self.backups.clear();
         Ok(())
@@ -242,6 +290,7 @@ impl<C: Copies> Session<C> {
     pub fn leave(&mut self) {
         self.quiet();
         self.settings = Settings::default();
+        self.times = Times::default();
         self.password = None;
         self.keep();
         self.read = false;
@@ -250,12 +299,20 @@ impl<C: Copies> Session<C> {
         self.refresh();
     }
 
+    pub fn set_daily(&mut self, on: bool) {
+        self.quiet();
+        self.settings.daily = on;
+        self.keep();
+    }
+
     fn try_back_up(&mut self, stop: &AtomicBool, progress: &mut dyn FnMut(Progress)) -> Result<(), Problem> {
+        let _lock = self.lock()?;
         let password = self.password()?;
         let at = self.mounted()?;
         let made = self.copies.back_up(&at, password.as_deref(), stop, progress)?;
         // The backup is made by now, so trouble after it is only mentioned
         let tidied = self.copies.tidy(&at, password.as_deref(), stop);
+        self.note(|times| times.done = now());
         self.done = "Backed up.".into();
         if made.some_unread {
             self.done = "Backed up. Some files could not be read and were left out.".into();
@@ -327,7 +384,8 @@ impl<C: Copies> Session<C> {
             "drives": drives,
             "drive": drive,
             "protected": self.settings.protected,
-            "last": self.settings.last,
+            "last": self.times.last,
+            "daily": self.settings.daily,
             "dates": self.backups.iter().map(|b| plain(&b.time)).collect::<Vec<_>>(),
             "open": open,
             "said": self.said,

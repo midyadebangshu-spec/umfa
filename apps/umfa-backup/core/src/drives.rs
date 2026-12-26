@@ -82,9 +82,24 @@ pub fn list() -> Vec<Drive> {
         .unwrap_or_default()
 }
 
-/// Opens a drive that is plugged in but not yet mounted, as Dolphin would
-pub fn mount(device: &str) -> bool {
-    Command::new("udisksctl").args(["mount", "-b", device]).output().is_ok_and(|out| out.status.success())
+fn udisks(what: &str, device: &str, ask: bool) -> bool {
+    let mut command = Command::new("udisksctl");
+    command.args([what, "-b", device]);
+    if !ask {
+        command.arg("--no-user-interaction");
+    }
+    command.output().is_ok_and(|out| out.status.success())
+}
+
+/// Opens a drive that is plugged in but not yet mounted, as Dolphin would. `ask`
+/// lets the desktop ask for a password, which only a person at it can answer
+pub fn mount(device: &str, ask: bool) -> bool {
+    udisks("mount", device, ask)
+}
+
+/// Never asks, and does nothing to a drive something else is using
+pub fn unmount(device: &str) {
+    udisks("unmount", device, false);
 }
 
 #[cfg(test)]

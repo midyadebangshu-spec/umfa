@@ -46,6 +46,17 @@ Item {
             }
         }
 
+        Panel {
+            width: parent.width
+            Item {
+                width: parent.width
+                height: 52
+                Txt { x: 20; y: 8; text: "Back up every day"; font.weight: Font.DemiBold }
+                Txt { x: 20; y: 28; text: window.reading.daily ? "By itself, while the drive is plugged in" : "Only when you press Back up now"; color: window.muted; font.pixelSize: 12 }
+                Toggle { anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } Accessible.name: "Back up every day"; on: window.reading.daily === true; enabled: page.idle; onFlipped: on => window.setDaily(on) }
+            }
+        }
+
         Txt {
             width: parent.width
             wrapMode: Text.WordWrap

@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up Home to the backup drive, when one is due
+ConditionPathExists=/usr/bin/umfa-backup-daily
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/umfa-backup-daily
+# Lets restic take its lock off the drive
+KillSignal=SIGINT
+# Behind whatever the person is doing
+Nice=10
+IOSchedulingClass=idle

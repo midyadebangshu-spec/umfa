@@ -1,4 +1,4 @@
-# Umfa Backup: plan (2026-12-26; steps 1 and 2 of 4 built)
+# Umfa Backup: plan (2026-12-26; steps 1 to 3 of 4 built)
 
 Copies a person's own files to a USB drive or second disk, and brings them back.
 Restore (`apps/umfa-restore`) covers the system only; this covers Home. QML
@@ -53,7 +53,7 @@ Restic can work with or without one (`--insecure-no-password`, from 0.17).
 | Screen | Holds |
 |---|---|
 | Set up | The drive, the password switch, what is left out |
-| Home | Last backup, the drive, **Back up now** |
+| Home | Last backup, the drive, **Back up now**, the every-day switch |
 | Bring back | Dates, the files of that date, **Bring back** |
 
 How far a backup or a restore has come, what it is on, and **Stop** show on the
@@ -69,6 +69,20 @@ The chosen drive and its password are in `~/.config/umfa-backup`, readable only
 by the person. **Use another drive** forgets the password and leaves the backups
 on the old drive.
 
+## By itself
+`umfa-backup.timer` (a systemd user timer) runs `umfa-backup-daily` five minutes
+after login and then every hour.
+
+- With the switch on (it starts on) and the drive plugged in, it backs up when
+  the last backup is 20 hours old or more: once a day, without the hour creeping.
+- A drive it had to open is closed again afterwards. It never asks for a
+  password on screen, so an internal disk that needs one has to be opened first,
+  by opening Backup.
+- A failed backup is said in a desktop notice, at most once a day.
+- After 30 days without a backup it reminds, then once a week. This happens with
+  the switch off too.
+- It and the app cannot back up at the same time.
+
 ## Rules
 - Runs as the person, never as administrator.
 - Keeps 7 daily, 4 weekly and 12 monthly backups, and drops the rest. While
@@ -82,9 +96,12 @@ on the old drive.
    with restic 0.18.1.
 2. **Built:** the screens. `preview.sh` shows them with made-up drives and files.
    **Not yet tried with a real drive.**
-3. The daily backup (a systemd user timer) and the reminder.
-4. `restic` in `packages/add.list`, the app in the image, then a boot test with
-   a virtual USB drive.
+3. **Built:** the daily backup and the reminder. **The timer has not run on a
+   real system.**
+4. `restic` in `packages/add.list`; both programs and the menu entry
+   (`org.umfa.backup`) in the image; `systemctl --global enable
+   umfa-backup.timer` in `scripts/customize-chroot.sh`; then a boot test with a
+   virtual USB drive.
 
 ## Sources
 - [restic in Ubuntu 26.04](https://packages.ubuntu.com/resolute/restic)
