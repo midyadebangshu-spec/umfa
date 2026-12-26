@@ -1,0 +1,13 @@
+[package]
+name = "umfa-apps"
+version = "0.1.0"
+edition = "2021"
+description = "Lists the installed apps for the panel's apps menu, and opens one"
+publish = false
+
+[dependencies]
+serde_json = "1"
+# Apps are read and started as Search reads and starts them
+umfa-search-core = { path = "../umfa-search/core" }
+
+[workspace]

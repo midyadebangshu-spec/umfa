@@ -22,4 +22,4 @@ Built: Discover with Flathub's popular apps, the five sections, search, an app's
 update and remove. The **Add an app** page takes a downloaded `.deb` or AppImage, a GitHub
 project's newest release, or a maker's software repository (`repo` writes it,
 as root through `pkexec`). The Snap Store is searched only on request.
-AppImage and GitHub installs are not updated. Not yet: putting the store into the image.
+AppImage and GitHub installs are not updated. Put into the image by the ISO build; not tried there yet.

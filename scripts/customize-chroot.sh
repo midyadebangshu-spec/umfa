@@ -65,6 +65,9 @@ flatpak install --system --noninteractive -y flathub org.onlyoffice.desktopedito
 echo "==> Thunderbird (Flatpak: Ubuntu's package is a snap shim)"
 flatpak install --system --noninteractive -y flathub org.mozilla.thunderbird
 
+# The Store reads this list and does not fetch it itself
+flatpak update --system --noninteractive --appstream flathub
+
 echo "==> Replace Kubuntu branding"
 ./scripts/rebrand.sh
 

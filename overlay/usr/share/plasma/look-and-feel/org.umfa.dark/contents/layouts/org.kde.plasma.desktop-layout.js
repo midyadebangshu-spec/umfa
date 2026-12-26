@@ -8,8 +8,9 @@ panel.lengthMode = "fit";
 panel.addWidget("org.umfa.deckglass");   // takes no room; draws the glass under the icons
 var tasks = panel.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:firefox.desktop", "applications:org.onlyoffice.desktopeditors.desktop", "applications:org.kde.discover.desktop", "applications:systemsettings.desktop"]);
+tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:firefox.desktop", "applications:org.onlyoffice.desktopeditors.desktop", "applications:org.umfa.store.desktop", "applications:org.umfa.settings.desktop"]);
 tasks.writeConfig("iconSpacing", 0);  // smallest gap between icons
+panel.addWidget("org.umfa.apps");   // every installed app, behind nine dots
 // A little air between the apps and the tray
 var gap = panel.addWidget("org.kde.plasma.panelspacer");
 gap.currentConfigGroup = ["General"];

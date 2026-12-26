@@ -70,11 +70,31 @@ fi
 if [[ -x bin/umfa-quick ]]; then
   install -D -m 0755 bin/umfa-quick "$ROOT/usr/bin/umfa-quick"
 fi
+# What the panel's apps menu lists and starts apps with
+if [[ -x bin/umfa-apps ]]; then
+  install -D -m 0755 bin/umfa-apps "$ROOT/usr/bin/umfa-apps"
+fi
 if [[ -x bin/umfa-search ]]; then
   install -D -m 0755 bin/umfa-search "$ROOT/usr/bin/umfa-search"
   mkdir -p "$ROOT/usr/share/applications"
   printf '[Desktop Entry]\nType=Application\nName=Search\nComment=Find apps, settings and files\nExec=/usr/bin/umfa-search\nIcon=system-search\nCategories=Utility;\nX-KDE-Shortcuts=Alt+Space\n' \
     > "$ROOT/usr/share/applications/org.umfa.search.desktop"
+fi
+
+# Our Store, Settings, Monitor and Calculator. The icons are the Umfa theme's
+menu_entry() { # program name comment icon categories
+  [[ -x "bin/$1" ]] || return 0
+  install -D -m 0755 "bin/$1" "$ROOT/usr/bin/$1"
+  mkdir -p "$ROOT/usr/share/applications"
+  printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=/usr/bin/%s\nIcon=%s\nCategories=%s\n' \
+    "$2" "$3" "$1" "$4" "$5" > "$ROOT/usr/share/applications/org.umfa.${1#umfa-}.desktop"
+}
+menu_entry umfa-store "Store" "Get and remove apps" plasmadiscover "System;PackageManager;"
+menu_entry umfa-settings "Settings" "Change how the computer looks and works" systemsettings "Settings;"
+menu_entry umfa-monitor "Monitor" "See what the computer is doing" utilities-system-monitor "System;Monitor;"
+menu_entry umfa-calculator "Calculator" "Sums and unit changes" accessories-calculator "Utility;Calculator;"
+if [[ -x bin/umfa-store-repo ]]; then
+  install -D -m 0755 bin/umfa-store-repo "$ROOT/usr/bin/umfa-store-repo"
 fi
 
 # Opening a .exe or .msi asks first, and suggests a Linux program where there is one

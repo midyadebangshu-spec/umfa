@@ -111,6 +111,11 @@ Rectangle {
         Icon { source: panel.appIcons[1] || "" }
         Icon { source: panel.icons + "plasmadiscover.svg" }
         Icon { source: panel.icons + "systemsettings.svg" }
+        // The apps menu's nine dots, as org.umfa.apps draws them
+        Icon {
+            source: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="' + panel.ink + '">'
+                + [12, 20, 28].map(y => [12, 20, 28].map(x => '<circle cx="' + x + '" cy="' + y + '" r="2.6"/>').join("")).join("") + '</svg>')
+        }
         Item { width: 8; height: 1 }
         // The tray's arrow: its icons are all under it
         Item {

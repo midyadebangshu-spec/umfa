@@ -11,4 +11,4 @@ NVIDIA with `nvidia-smi`, newer Intel); older Intel chips show clock speed only.
 - `gui/` — QML, with a small Rust object (cxx-qt) behind it.
 - `./preview.sh [light|dark] [--sample]` — build and open it on this PC.
 
-Not yet in the ISO.
+In the ISO build, but not tried in Plasma.

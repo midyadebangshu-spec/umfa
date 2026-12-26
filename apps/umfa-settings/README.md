@@ -11,6 +11,6 @@ What has no page of its own yet opens KDE's page for it. Not here yet:
 snapshots, panel position, text size, transparency, location and microphone
 controls.
 
-Not in the ISO yet, and not tried in Plasma: theme, accent, wallpaper,
+In the ISO build, but not tried in Plasma: theme, accent, wallpaper,
 animations, recent files, screen lock and power mode are only checked as the
 commands they run.

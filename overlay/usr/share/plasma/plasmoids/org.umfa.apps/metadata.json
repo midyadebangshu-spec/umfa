@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"],
+    "KPlugin": {
+        "Id": "org.umfa.apps",
+        "Name": "Umfa Apps",
+        "Description": "All installed apps",
+        "Icon": "view-app-grid",
+        "Category": "Application Launchers"
+    }
+}

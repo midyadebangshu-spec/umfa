@@ -17,4 +17,4 @@ tape is not saved. Five modes, on one switch:
 Keys: digits and `+ - * / ^ % ! ( )`, Enter for the answer, Backspace, Escape to
 clear, `p` for π, Ctrl+C to copy the answer and Ctrl+V to paste a sum.
 
-Not in the ISO yet, which has KDE's KCalc.
+In the ISO build, beside KDE's KCalc; not tried in Plasma.

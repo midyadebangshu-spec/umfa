@@ -6,6 +6,11 @@ flatpak
 plasma-discover-backend-flatpak
 xdg-desktop-portal-kde
 
+# What the Umfa Store runs: Ubuntu's app list, downloads, and its app service
+appstream
+curl
+packagekit
+
 # Btrfs + snapshots
 btrfs-progs
 snapper

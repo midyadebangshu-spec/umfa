@@ -32,11 +32,13 @@ jobs:
           docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/apps:/src" -w /src \
             -v "$PWD/overlay/usr/share/plasma/plasmoids:/widgets" -e UMFA_WIDGETS=/widgets ubuntu:26.04 bash -ec '
             apt-get update -qq
-            apt-get install -y -qq cargo rustc g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker >/dev/null
+            apt-get install -y -qq cargo rustc g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker libflatpak-dev pkg-config >/dev/null
             for f in /widgets/*/contents/shaders/*.frag; do /usr/lib/qt6/bin/qsb --glsl "100 es,120,150" -o "$f.qsb" "$f"; done
-            for app in umfa-welcome umfa-first-run umfa-search umfa-winhelper; do
+            for app in umfa-welcome umfa-first-run umfa-search umfa-winhelper umfa-settings umfa-monitor umfa-calculator; do
               (cd $app && cargo test --release --locked -p $app-core && cargo build --release --locked -p $app)
             done
+            (cd umfa-store && cargo test --release --locked -p umfa-store-core -p umfa-store-repo && cargo build --release --locked -p umfa-store -p umfa-store-repo)
+            (cd umfa-apps && cargo test --release --locked && cargo build --release --locked)
             (cd umfa-quick && cargo test --release --locked && cargo build --release --locked)'
 
       - name: Build

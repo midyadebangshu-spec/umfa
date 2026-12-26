@@ -79,6 +79,13 @@ WINHELPER="$REPO/apps/umfa-winhelper/target/release/umfa-winhelper"
 [[ -x "$WINHELPER" ]] || { echo "Build apps/umfa-winhelper first: $WINHELPER is missing" >&2; exit 1; }
 install -D -m 0755 "$WINHELPER" "$ROOTFS/root/umfa/bin/umfa-winhelper"
 cp -a apps/umfa-winhelper/data "$ROOTFS/root/umfa/winhelper-data"
+# umfa-store-repo is the Store's helper that runs as administrator; the Store looks for it beside itself
+for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps; do
+  app="${pair%:*}" program="${pair#*:}"
+  built="$REPO/apps/umfa-$app/target/release/$program"
+  [[ -x "$built" ]] || { echo "Build apps/umfa-$app first: $built is missing" >&2; exit 1; }
+  install -D -m 0755 "$built" "$ROOTFS/root/umfa/bin/$program"
+done
 cp -a apps/umfa-first-run/assets "$ROOTFS/root/umfa/first-run-assets"
 
 # The live image lists its own CD (file:/cdrom) as a package source. That path does not
@@ -120,6 +127,16 @@ installed wine || { echo "Missing package: wine" >&2; exit 1; }
 ! installed wine-binfmt || { echo "wine-binfmt is installed" >&2; exit 1; }
 grep -qx 'application/x-msi=org.umfa.winhelper.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
   { echo "Windows files do not open in umfa-winhelper" >&2; exit 1; }
+for p in umfa-store umfa-store-repo umfa-settings umfa-monitor umfa-calculator umfa-apps; do
+  [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing" >&2; exit 1; }
+  chroot "$ROOTFS" ldd "/usr/bin/$p" | grep 'not found' && { echo "$p is missing libraries" >&2; exit 1; }
+done
+# Programs the Store runs, and the list of apps it shows
+for p in appstreamcli curl pkexec; do
+  [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing; the Store needs it" >&2; exit 1; }
+done
+compgen -G "$ROOTFS/var/lib/flatpak/appstream/flathub/*/active/appstream.xml" >/dev/null ||
+  { echo "Flathub's list of apps is missing; the Store would be empty" >&2; exit 1; }
 # What search relies on: KDE's launcher and one .desktop file per settings page
 [[ -x "$ROOTFS/usr/bin/kioclient" ]] || { echo "kioclient is missing; search cannot start apps" >&2; exit 1; }
 echo "Settings pages search can find: $(find "$ROOTFS/usr/share/applications" -name 'kcm_*.desktop' | wc -l)"
