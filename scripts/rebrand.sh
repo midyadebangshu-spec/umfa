@@ -159,6 +159,12 @@ if [[ -x bin/umfa-documents ]]; then
   install -D -m 0644 -t "$ROOT/usr/share/applications" documents-data/org.umfa.documents.desktop
   default_apps documents-data/mimeapps.list "$ROOT/etc/xdg/mimeapps.list"
 fi
+# Pictures open in our viewer. Gwenview stays until ours has been seen to work
+if [[ -x bin/umfa-photos ]]; then
+  install -D -m 0755 bin/umfa-photos "$ROOT/usr/bin/umfa-photos"
+  install -D -m 0644 -t "$ROOT/usr/share/applications" photos-data/org.umfa.photos.desktop
+  default_apps photos-data/mimeapps.list "$ROOT/etc/xdg/mimeapps.list"
+fi
 if [[ -x bin/umfa-winhelper ]]; then
   install -D -m 0755 bin/umfa-winhelper "$ROOT/usr/bin/umfa-winhelper"
   install -D -m 0644 -t "$ROOT/usr/share/applications" winhelper-data/org.umfa.winhelper.desktop

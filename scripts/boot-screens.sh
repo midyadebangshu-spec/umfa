@@ -39,4 +39,11 @@ echo "== PDF files open in"
 sudo -u "$user" XDG_CURRENT_DESKTOP=KDE xdg-mime query default application/pdf
 install -m 0644 "$(dirname "$0")/sample.pdf" /tmp/sample.pdf
 show documents /usr/bin/umfa-documents /tmp/sample.pdf
+echo "== pictures open in"
+sudo -u "$user" XDG_CURRENT_DESKTOP=KDE xdg-mime query default image/jpeg
+# A few of the system's own wallpapers stand for someone's photos
+install -d -m 0755 /tmp/photos
+find /usr/share/backgrounds /usr/share/wallpapers -type f \( -name '*.jpg' -o -name '*.png' \) -size +200k 2>/dev/null |
+    head -6 | { n=0; while read -r f; do n=$((n + 1)); install -m 0644 "$f" "/tmp/photos/$n.${f##*.}"; done; }
+show photos /usr/bin/umfa-photos "/tmp/photos/$(ls /tmp/photos | head -1)"
 echo UMFA-SCREENS-DONE

@@ -3,8 +3,8 @@
 After minute 3 it clicks "Try" on the welcome screen to reach the live desktop, and at the
 end it opens the app menu. With --diagnose it plugs in an empty USB stick, runs four scripts
 inside the desktop and saves what they report as serial.log: boot-screens.sh, which opens the
-login and lock screens and Documents with a small PDF to be pictured, boot-private.sh, which checks Private DNS and private
-Wi-Fi addresses, boot-backup.sh, which backs up to the stick, and boot-diagnose.sh.
+login and lock screens, Documents with a small PDF and Photos with a few wallpapers to be
+pictured, boot-private.sh, which checks Private DNS and private Wi-Fi addresses, boot-backup.sh, which backs up to the stick, and boot-diagnose.sh.
 Usage: boot-test.py ISO OUTDIR [MINUTES] [--diagnose]"""
 import json, os, shutil, socket, subprocess, sys, time
 
@@ -141,6 +141,14 @@ def picture_screens(report):
         press("meta_l", "pgup")
         time.sleep(5)
         shot("documents")
+    if reported(report, "UMFA-SHOW photos", 24):
+        time.sleep(15)
+        press("meta_l", "pgup")
+        time.sleep(8)
+        shot("photos")
+        press("e")
+        time.sleep(8)
+        shot("photos-edit")
     # A backup is made first, which a slow machine takes minutes over
     if reported(report, "UMFA-SHOW notice", 72):
         time.sleep(8)

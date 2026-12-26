@@ -21,7 +21,8 @@ Umfa; use no other name.
   Python is fine for build and test scripts that already use it.
 - **Privacy:** zero telemetry. Nothing is sent anywhere while the user types.
 - **Apps:** Flatpak and Flathub; stock Firefox (left as it is), Thunderbird,
-  ONLYOFFICE, Umfa Videos, Gwenview, Umfa Documents (Okular only for forms),
+  ONLYOFFICE, Umfa Videos, Umfa Photos (Gwenview kept until Photos is seen to
+  work), Umfa Documents (Okular only for forms),
   Dolphin. Wine is preinstalled.
 - **Btrfs with Snapper:** the image sets it up for Restore (`apps/umfa-restore`);
   not yet tried on an installed system.
