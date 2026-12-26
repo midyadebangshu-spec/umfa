@@ -14,6 +14,7 @@ This is not telemetry, but it does reveal your IP address to the operator:
 - **Flatpak apps and updates:** Flathub.
 - **Firefox updates:** Mozilla's apt repository.
 - **Weather widget** (not on the home screen until you put it there): nothing is sent until you choose a city. Then that city's position (to about 1 km) goes to Open-Meteo, at most once an hour while all is well; Open-Meteo also sees the IP address and keeps its logs for 90 days. No automatic location, and the city search runs on the computer.
+- **Now playing widget** (not on the home screen until you put it there): it only reads what players on the computer say. If a player gives a web address for a song's picture, as Spotify does, the widget fetches that picture from there.
 - **Time sync (NTP)** and **network connectivity checks** (captive-portal detection). Decide whether to keep or disable the connectivity check; disabling it breaks captive-portal login prompts.
 - **Umfa's own servers:** download mirrors and the repo keep standard web logs. Retention period: TO DECIDE (suggest 7 days or less).
 

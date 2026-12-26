@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Umfa-Widget": {
+        "title": "Now playing",
+        "about": "Music and videos, with play and skip",
+        "view": "NowPlayingView.qml",
+        "order": 25,
+        "sizes": [["M", 252, 136], ["L", 384, 136]]
+    },
+    "KPlugin": {
+        "Id": "org.umfa.nowplaying",
+        "Name": "Umfa Now Playing",
+        "Description": "Music and videos, with play and skip",
+        "Icon": "media-playback-start",
+        "Category": "Multimedia"
+    }
+}
