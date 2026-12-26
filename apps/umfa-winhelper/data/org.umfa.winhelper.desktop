@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Windows App Helper
+Comment=Asks before running a Windows program, and suggests a Linux one where there is one
+Exec=umfa-winhelper %f
+Icon=application-x-ms-dos-executable
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=application/x-msdownload;application/x-ms-dos-executable;application/vnd.microsoft.portable-executable;application/x-dosexec;application/x-ms-ne-executable;application/x-msi;
+Categories=Utility;

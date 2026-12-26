@@ -1,0 +1,7 @@
+[Default Applications]
+application/x-msdownload=org.umfa.winhelper.desktop
+application/x-ms-dos-executable=org.umfa.winhelper.desktop
+application/vnd.microsoft.portable-executable=org.umfa.winhelper.desktop
+application/x-dosexec=org.umfa.winhelper.desktop
+application/x-ms-ne-executable=org.umfa.winhelper.desktop
+application/x-msi=org.umfa.winhelper.desktop

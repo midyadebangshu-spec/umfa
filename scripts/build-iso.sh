@@ -75,6 +75,10 @@ install -D -m 0755 "$SEARCH" "$ROOTFS/root/umfa/bin/umfa-search"
 QUICK="$REPO/apps/umfa-quick/target/release/umfa-quick"
 [[ -x "$QUICK" ]] || { echo "Build apps/umfa-quick first: $QUICK is missing" >&2; exit 1; }
 install -D -m 0755 "$QUICK" "$ROOTFS/root/umfa/bin/umfa-quick"
+WINHELPER="$REPO/apps/umfa-winhelper/target/release/umfa-winhelper"
+[[ -x "$WINHELPER" ]] || { echo "Build apps/umfa-winhelper first: $WINHELPER is missing" >&2; exit 1; }
+install -D -m 0755 "$WINHELPER" "$ROOTFS/root/umfa/bin/umfa-winhelper"
+cp -a apps/umfa-winhelper/data "$ROOTFS/root/umfa/winhelper-data"
 cp -a apps/umfa-first-run/assets "$ROOTFS/root/umfa/first-run-assets"
 
 # The live image lists its own CD (file:/cdrom) as a package source. That path does not
@@ -109,6 +113,13 @@ chroot "$ROOTFS" ldd /usr/bin/umfa-first-run | grep 'not found' && { echo "umfa-
 chroot "$ROOTFS" ldd /usr/bin/umfa-search | grep 'not found' && { echo "umfa-search is missing libraries" >&2; exit 1; }
 # Quick Settings' widget is no use without its program
 [[ -x "$ROOTFS/usr/bin/umfa-quick" ]] || { echo "umfa-quick is missing" >&2; exit 1; }
+# A .exe or .msi opens in our helper, which needs Wine. wine-binfmt would run some without asking
+[[ -x "$ROOTFS/usr/bin/umfa-winhelper" ]] || { echo "umfa-winhelper is missing" >&2; exit 1; }
+chroot "$ROOTFS" ldd /usr/bin/umfa-winhelper | grep 'not found' && { echo "umfa-winhelper is missing libraries" >&2; exit 1; }
+installed wine || { echo "Missing package: wine" >&2; exit 1; }
+! installed wine-binfmt || { echo "wine-binfmt is installed" >&2; exit 1; }
+grep -qx 'application/x-msi=org.umfa.winhelper.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
+  { echo "Windows files do not open in umfa-winhelper" >&2; exit 1; }
 # What search relies on: KDE's launcher and one .desktop file per settings page
 [[ -x "$ROOTFS/usr/bin/kioclient" ]] || { echo "kioclient is missing; search cannot start apps" >&2; exit 1; }
 echo "Settings pages search can find: $(find "$ROOTFS/usr/share/applications" -name 'kcm_*.desktop' | wc -l)"

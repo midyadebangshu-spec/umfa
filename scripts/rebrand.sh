@@ -77,6 +77,29 @@ if [[ -x bin/umfa-search ]]; then
     > "$ROOT/usr/share/applications/org.umfa.search.desktop"
 fi
 
+# Opening a .exe or .msi asks first, and suggests a Linux program where there is one
+default_apps() { # our list, the mimeapps.list to merge it into
+  local ours="$1" file="$2"
+  if [[ ! -f "$file" ]]; then
+    install -D -m 0644 "$ours" "$file"
+    return
+  fi
+  # Our lines replace any for the same types; everything else stays, as do the file's permissions
+  awk -F= 'NR == FNR { if (/^application\//) mine[$1] = $0; next }
+    /^\[/ { inside = ($0 == "[Default Applications]") }
+    inside && ($1 in mine) { next }
+    { print }
+    $0 == "[Default Applications]" { for (t in mine) print mine[t]; added = 1 }
+    END { if (!added) { print "[Default Applications]"; for (t in mine) print mine[t] } }' "$ours" "$file" > "$file.new"
+  cat "$file.new" > "$file"
+  rm "$file.new"
+}
+if [[ -x bin/umfa-winhelper ]]; then
+  install -D -m 0755 bin/umfa-winhelper "$ROOT/usr/bin/umfa-winhelper"
+  install -D -m 0644 -t "$ROOT/usr/share/applications" winhelper-data/org.umfa.winhelper.desktop
+  default_apps winhelper-data/mimeapps.list "$ROOT/etc/xdg/mimeapps.list"
+fi
+
 # Firefox and ONLYOFFICE fill their whole icon and look bigger than Umfa's shapes. The Umfa
 # themes are searched first, so a padded copy under the same name takes over everywhere.
 smaller_icon() { # name size candidate-logos...
