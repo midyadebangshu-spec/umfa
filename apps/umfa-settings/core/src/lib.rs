@@ -3,6 +3,7 @@
 //! Something this computer does not have is `null`, and its row is left out.
 //! Only the values listed here can be set.
 
+pub mod dns;
 pub mod private;
 
 use serde_json::{json, Value};
@@ -177,6 +178,7 @@ pub fn state() -> Value {
             ("animations", animations),
             ("recent", recent),
             ("addresses", private::state),
+            ("dns", dns::state),
             ("lock", lock_after),
             ("power", power),
             ("about", about),
@@ -212,6 +214,8 @@ pub enum Change {
     Wallpaper(String),
     /// A made-up address on one saved Wi-Fi network, by its ID
     PrivateAddress(String, bool),
+    /// "off", or where lookups go, encrypted (see `dns`)
+    PrivateDns(String),
 }
 
 impl Change {
@@ -229,6 +233,7 @@ impl Change {
             "recent" => Change::RecentFiles(switch()?),
             "lock" => Change::LockAfter(value.parse().ok().filter(|m| LOCK_MINUTES.contains(m))?),
             "power" => Change::Power(one_of(&MODES)?),
+            "dns" => Change::PrivateDns(dns::known(value).then(|| value.to_string())?),
             // Only a wallpaper that is installed
             "wallpaper" => Change::Wallpaper(
                 wallpapers_in(&wallpaper_folder()).iter().any(|w| w["path"] == value).then(|| value.to_string())?,
@@ -253,6 +258,7 @@ impl Change {
             Change::Power(_) => "power",
             Change::Wallpaper(_) => "wallpaper",
             Change::PrivateAddress(..) => "addresses",
+            Change::PrivateDns(_) => "dns",
         }
     }
 }
@@ -296,6 +302,7 @@ pub fn calls(change: &Change) -> Vec<Call> {
         Change::Power(mode) => vec![call("powerprofilesctl", &["set", mode])],
         Change::Wallpaper(path) => vec![call("plasma-apply-wallpaperimage", &[path])],
         Change::PrivateAddress(id, on) => vec![("nmcli", private::arguments(id, *on))],
+        Change::PrivateDns(choice) => vec![call("pkexec", &[dns::HELPER, choice])],
     }
 }
 
@@ -307,6 +314,10 @@ fn is_nudge(program: &str, arguments: &[String]) -> bool {
 pub fn apply(change: &Change) -> Result<(), String> {
     if let Change::Quick(change) = change {
         return umfa_quick::apply(*change);
+    }
+    // Waits for a password, so not under the time limit the rest have
+    if let Change::PrivateDns(choice) = change {
+        return dns::ask_for(choice);
     }
     for (program, arguments) in calls(change) {
         let words: Vec<&str> = arguments.iter().map(String::as_str).collect();
@@ -367,6 +378,7 @@ pub fn sample() -> Value {
         ("recent", json!(true)),
         ("lock", json!(5)),
         ("power", json!({ "now": "balanced", "modes": MODES })),
+        ("dns", json!("off")),
         ("addresses", json!([
             { "id": "00000000-0000-0000-0000-000000000001", "name": "Home", "on": false },
             { "id": "00000000-0000-0000-0000-000000000002", "name": "Hotel Guest", "on": true },
@@ -387,6 +399,7 @@ fn pretend(state: &mut Value, change: &Change) {
         Change::RecentFiles(on) => state["recent"] = json!(on),
         Change::LockAfter(minutes) => state["lock"] = json!(minutes),
         Change::Power(mode) => state["power"]["now"] = json!(mode),
+        Change::PrivateDns(choice) => state["dns"] = json!(choice),
         Change::Wallpaper(path) => state["wallpaper"] = json!(path),
         Change::PrivateAddress(id, on) => {
             for network in state["addresses"].as_array_mut().into_iter().flatten() {

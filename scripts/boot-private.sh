@@ -1,8 +1,9 @@
 #!/bin/sh
-# Runs inside the booted image, as root (see boot-test.py --diagnose). Checks
-# Settings' "Private address" with two simulated Wi-Fi radios: one is a hotspot,
-# standing in for a router, and the other joins it. The network is switched on
-# and off with the same nmcli settings the app uses. Lines start with PRIVATE.
+# Runs inside the booted image, as root (see boot-test.py --diagnose). Checks two
+# things in Settings' Privacy page. Lines start with PRIVATE.
+# Private DNS: lookups are made with it on and off.
+# Private address: two simulated Wi-Fi radios, one a hotspot standing in for a
+# router, the other joining it, switched with the same nmcli settings the app uses.
 exec > /dev/ttyS0 2>&1
 
 # Kept the same as apps/umfa-settings/core/src/private.rs; a test there checks
@@ -10,6 +11,45 @@ on="802-11-wireless.cloned-mac-address stable-ssid ipv4.dhcp-send-hostname no ip
 password=umfa-test-1234
 
 check() { what=$1; shift; if "$@"; then echo "PRIVATE PASS $what"; else echo "PRIVATE FAIL $what"; fi; }
+not() { ! "$@"; }
+
+# ---------------------------------------------------------------- Private DNS
+helper=/usr/bin/umfa-settings-dns
+dnsfile=/etc/systemd/resolved.conf.d/umfa-private-dns.conf
+# Kept the same as apps/umfa-settings/core/src/dns.rs; a test there checks
+quad9="9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net 2620:fe::fe#dns.quad9.net 2620:fe::9#dns.quad9.net"
+# The app's own helper; on an image from before it, the same file by hand
+dns_switch() {
+    if [ -x "$helper" ]; then "$helper" "$1"; return; fi
+    if [ "$1" = off ]; then rm -f "$dnsfile"; else
+        mkdir -p "${dnsfile%/*}"
+        printf '[Resolve]\nDNS=%s\nDNSOverTLS=yes\nDomains=~.\n' "$quad9" > "$dnsfile"
+    fi
+    systemctl restart systemd-resolved
+}
+look() { sleep 5; resolvectl flush-caches; resolvectl query example.com 2>&1; }
+answered() { echo "$1" | grep -q "^example.com:"; }
+encrypted() { echo "$1" | grep -q "encrypted transports: yes"; }
+by_the_router() { echo "$1" | grep -q -e "-- link:"; }
+
+echo "PRIVATE DNS helper installed: $([ -x "$helper" ] && echo yes || echo "no, writing the file by hand")"
+answer=$(look); echo "$answer"
+check "a lookup works to begin with" answered "$answer"
+check "Private DNS switches on" dns_switch quad9
+answer=$(look); echo "$answer"
+resolvectl status | sed -n '/^Global/,/^$/p'
+check "lookups still work" answered "$answer"
+check "lookups are encrypted" encrypted "$answer"
+check "lookups do not go to the router" not by_the_router "$answer"
+systemctl restart systemd-resolved
+answer=$(look)
+check "still encrypted after the service restarts" encrypted "$answer"
+check "Private DNS switches off" dns_switch off
+answer=$(look); echo "$answer"
+check "lookups work again after Off" answered "$answer"
+check "Off goes back to the network's own server" not encrypted "$answer"
+
+# ---------------------------------------------------------------- Private address
 radios() { for n in /sys/class/net/*; do [ -e "$n/phy80211" ] && echo "${n##*/}"; done | sort; }
 
 modprobe mac80211_hwsim radios=2 || { echo "PRIVATE SKIP no simulated radios in this kernel"; exit 0; }

@@ -55,7 +55,7 @@ Window {
         else if (key === "power" && next.power) next.power.now = value
         else if (key === "night" || key === "animations" || key === "recent") next[key] = value === "on"
         else if (key === "brightness" || key === "lock") next[key] = Number(value)
-        else if (key === "theme" || key === "accent" || key === "wallpaper") next[key] = value
+        else if (key === "theme" || key === "accent" || key === "wallpaper" || key === "dns") next[key] = value
         else if (key.startsWith("addresses:") && next.addresses) next.addresses.forEach(n => { if ("addresses:" + n.id === key) n.on = value === "on" })
         system = next
         backend.change(key, String(value))
@@ -82,7 +82,7 @@ Window {
         ["Wi-Fi network", "network"], ["Bluetooth devices", "network"],
         ["Volume and mute", "sound"], ["Speakers, headphones and microphone", "sound"],
         ["Telemetry and data collection", "privacy"], ["Recent files and history", "privacy"], ["Lock screen", "privacy"],
-        ["Private Wi-Fi address (MAC)", "privacy"],
+        ["Private Wi-Fi address (MAC)", "privacy"], ["Private DNS, encrypted lookups", "privacy"],
         ["Default apps: browser, mail, files", "apps"], ["Install apps", "apps"],
         ["Users and passwords", "accounts"],
         ["Power mode and performance", "power"], ["Battery", "power"], ["Sleep and lid", "power"],

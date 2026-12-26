@@ -54,6 +54,81 @@ Page {
             Pill { text: "Open"; onClicked: window.openPage("history") }
         }
     }
+    // Null where there is no helper to change it with
+    readonly property string dns: window.system.dns || ""      // "off", "quad9", … or "nextdns:<ID>"
+    readonly property string dnsId: dns.indexOf("nextdns:") === 0 ? dns.slice(8) : ""
+    // NextDNS picked in the list, but not in use until its ID is given
+    property bool picking: false
+    property bool badId: false
+    readonly property string provider: picking ? "nextdns" : dns.split(":")[0]
+
+    function choose(value) {
+        badId = false
+        picking = value === "nextdns" && dnsId === ""
+        if (picking) idBox.forceActiveFocus()
+        // Nothing to change, and so no password to ask for
+        else if (value !== "nextdns" && value !== dns) window.change("dns", value)
+    }
+    function useId() {
+        // The whole server name is often what gets copied
+        const id = idBox.text.trim().toLowerCase().replace(/\.dns\.nextdns\.io$/, "")
+        badId = !/^[a-z0-9]{4,16}$/.test(id)
+        if (badId) return
+        picking = false
+        if (id !== dnsId) window.change("dns", "nextdns:" + id)
+    }
+    Label { text: "Website lookups"; topPadding: 4; visible: page.dns !== "" }
+    Card {
+        visible: page.dns !== ""
+        Setting {
+            icon: "globe"
+            title: "Private DNS"
+            detail: page.dns === "off" ? "Your network can see which sites you look up" : "Lookups are encrypted"
+            Choice {
+                Accessible.name: "Private DNS"
+                implicitWidth: 250
+                options: [["off", "Off"], ["quad9", "Quad9"], ["cloudflare", "Cloudflare"], ["adguard", "AdGuard (blocks ads and trackers)"], ["nextdns", "NextDNS"]]
+                current: page.provider
+                onChosen: value => page.choose(value)
+            }
+        }
+        Setting {
+            visible: page.provider === "nextdns"
+            icon: "key"
+            title: "Your NextDNS ID"
+            detail: page.badId ? "That is not an ID. It looks like abc123" : "On the Setup page of your account at nextdns.io"
+            Rectangle {
+                width: 132
+                height: 28
+                radius: 8
+                color: window.tonal
+                border.width: idBox.activeFocus ? 2 : page.badId ? 1 : 0
+                border.color: idBox.activeFocus ? window.muted : window.ink
+                TextInput {
+                    id: idBox
+                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                    verticalAlignment: TextInput.AlignVCenter
+                    text: page.dnsId
+                    color: window.ink
+                    selectionColor: window.accent
+                    selectedTextColor: "#14151A"
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    clip: true
+                    activeFocusOnTab: true
+                    Accessible.name: "Your NextDNS ID"
+                    onTextEdited: page.badId = false
+                    onAccepted: page.useId()
+                }
+            }
+            Pill { text: "Use"; onClicked: page.useId() }
+        }
+    }
+    Txt { width: parent.width; wrapMode: Text.Wrap; color: window.muted; font.pixelSize: 12; visible: page.dns !== ""
+        text: page.picking ? "Nothing changes until you press Use."
+            : page.dns === "off" ? "Choose a provider to encrypt lookups. The provider you choose sees them instead of your network."
+            : (page.provider === "adguard" ? "If part of a website is missing, AdGuard may be blocking it. " : "")
+              + "If a Wi-Fi sign-in page will not open, switch this off, sign in, then choose it again. Printers reached by a name from your router may not be found." }
     Label { text: "Private address"; topPadding: 4; visible: !!page.networks }
     Card {
         visible: !!page.networks && page.networks.length > 0

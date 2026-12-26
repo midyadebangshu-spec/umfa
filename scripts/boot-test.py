@@ -3,7 +3,7 @@
 After minute 3 it clicks "Try" on the welcome screen to reach the live desktop, and at the
 end it opens the app menu. With --diagnose it then runs three scripts inside the desktop and
 saves what they report as serial.log: boot-screens.sh, which opens the login and lock
-screens to be pictured, boot-private.sh, which checks private Wi-Fi addresses, and
+screens to be pictured, boot-private.sh, which checks Private DNS and private Wi-Fi addresses, and
 boot-diagnose.sh.
 Usage: boot-test.py ISO OUTDIR [MINUTES] [--diagnose]"""
 import json, os, shutil, socket, subprocess, sys, time

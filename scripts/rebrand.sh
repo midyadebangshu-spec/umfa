@@ -98,6 +98,11 @@ menu_entry umfa-restore "Restore" "Take the system back to how it was" document-
 if [[ -x bin/umfa-restore-helper ]]; then
   install -D -m 0755 bin/umfa-restore-helper "$ROOT/usr/bin/umfa-restore-helper"
 fi
+# Settings' helper that runs as administrator, and what its password box says
+if [[ -x bin/umfa-settings-dns ]]; then
+  install -D -m 0755 bin/umfa-settings-dns "$ROOT/usr/bin/umfa-settings-dns"
+  install -D -m 0644 -t "$ROOT/usr/share/polkit-1/actions" settings-data/org.umfa.settings.policy
+fi
 if [[ -x bin/umfa-store-repo ]]; then
   install -D -m 0755 bin/umfa-store-repo "$ROOT/usr/bin/umfa-store-repo"
 fi
