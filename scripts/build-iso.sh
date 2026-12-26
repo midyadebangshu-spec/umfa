@@ -75,6 +75,9 @@ install -D -m 0755 "$SEARCH" "$ROOTFS/root/umfa/bin/umfa-search"
 QUICK="$REPO/apps/umfa-quick/target/release/umfa-quick"
 [[ -x "$QUICK" ]] || { echo "Build apps/umfa-quick first: $QUICK is missing" >&2; exit 1; }
 install -D -m 0755 "$QUICK" "$ROOTFS/root/umfa/bin/umfa-quick"
+WEATHER="$REPO/apps/umfa-weather/target/release/umfa-weather"
+[[ -x "$WEATHER" ]] || { echo "Build apps/umfa-weather first: $WEATHER is missing" >&2; exit 1; }
+install -D -m 0755 "$WEATHER" "$ROOTFS/root/umfa/bin/umfa-weather"
 WINHELPER="$REPO/apps/umfa-winhelper/target/release/umfa-winhelper"
 [[ -x "$WINHELPER" ]] || { echo "Build apps/umfa-winhelper first: $WINHELPER is missing" >&2; exit 1; }
 install -D -m 0755 "$WINHELPER" "$ROOTFS/root/umfa/bin/umfa-winhelper"
@@ -124,6 +127,9 @@ chroot "$ROOTFS" ldd /usr/bin/umfa-first-run | grep 'not found' && { echo "umfa-
 chroot "$ROOTFS" ldd /usr/bin/umfa-search | grep 'not found' && { echo "umfa-search is missing libraries" >&2; exit 1; }
 # Quick Settings' widget is no use without its program
 [[ -x "$ROOTFS/usr/bin/umfa-quick" ]] || { echo "umfa-quick is missing" >&2; exit 1; }
+# Likewise the weather widget, which fetches with curl
+[[ -x "$ROOTFS/usr/bin/umfa-weather" ]] || { echo "umfa-weather is missing" >&2; exit 1; }
+[[ -s "$ROOTFS/usr/share/umfa/cities.tsv" ]] || { echo "The weather widget's list of cities is missing" >&2; exit 1; }
 # A .exe or .msi opens in our helper, which needs Wine. wine-binfmt would run some without asking
 [[ -x "$ROOTFS/usr/bin/umfa-winhelper" ]] || { echo "umfa-winhelper is missing" >&2; exit 1; }
 chroot "$ROOTFS" ldd /usr/bin/umfa-winhelper | grep 'not found' && { echo "umfa-winhelper is missing libraries" >&2; exit 1; }

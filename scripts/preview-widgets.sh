@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Show the clock, calendar and This computer widgets in every size on this PC,
-# over the wallpaper, with the deck. This computer shows made-up readings.
+# Show the desktop widgets in every size on this PC, over the wallpaper, with the
+# deck. This computer and Weather show made-up readings: nothing is asked online.
 # Usage: scripts/preview-widgets.sh [light] [picture.png]
 # With a picture name, the screen is saved there and the preview closes by itself.
 set -euo pipefail
@@ -52,6 +52,7 @@ import QtQuick.Window
 import "plasmoids/org.umfa.clock/contents/ui"
 import "plasmoids/org.umfa.calendar/contents/ui"
 import "plasmoids/org.umfa.computer/contents/ui"
+import "plasmoids/org.umfa.weather/contents/ui"
 import "plasmoids/org.umfa.deckglass/contents/ui"
 import "plasmoids/org.umfa.quick/contents/ui"
 Window {
@@ -65,7 +66,7 @@ Window {
         anchors.fill: parent
         Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: "file://$wallpaper" }
 
-        readonly property real edge: (width - 648) / 2
+        readonly property real edge: (width - 912) / 2
         readonly property size area: Qt.size(width, height)
         readonly property url paper: "file://$wallpaper"
         // Top row: clock small and medium, calendar medium. Below: both large.
@@ -79,6 +80,9 @@ Window {
         ComputerView { x: desk.edge + 132; y: 456; width: 252; height: 136; dark: $dark; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y) }
         ComputerView { x: desk.edge + 396; y: 456; width: 252; height: 136; dark: $dark; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y)
             readings: ({ battery: 14, charging: false, free: 6.2e9, size: 128e9 }) }
+        // Weather, in a column of its own
+        WeatherView { x: desk.edge + 660; y: 64; width: 252; height: 136; dark: $dark; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y) }
+        WeatherView { x: desk.edge + 660; y: 212; width: 252; height: 232; dark: $dark; wallpaper: desk.paper; screenSize: desk.area; origin: Qt.point(x, y) }
 
         PreviewPanel {
             id: deck

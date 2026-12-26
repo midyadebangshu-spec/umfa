@@ -47,6 +47,7 @@ jobs:
             (cd umfa-quicklook && cargo test --release --locked -p umfa-quicklook-core && cargo build --release --locked)
             (cd umfa-videos && cargo test --release --locked -p umfa-videos-core && cargo build --release --locked)
             (cd umfa-quick && cargo test --release --locked && cargo build --release --locked)
+            (cd umfa-weather && cargo test --release --locked && cargo build --release --locked)
             # build-iso.sh looks for each program in the folder of its own app
             for dir in umfa-*; do
               for program in target/release/$dir*; do

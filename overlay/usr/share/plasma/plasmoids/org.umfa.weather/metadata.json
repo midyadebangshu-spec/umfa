@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Umfa-Widget": {
+        "title": "Weather",
+        "about": "Uses the internet",
+        "view": "WeatherView.qml",
+        "order": 15,
+        "sizes": [["M", 252, 136], ["L", 252, 232]]
+    },
+    "KPlugin": {
+        "Id": "org.umfa.weather",
+        "Name": "Umfa Weather",
+        "Description": "Weather for your city. Uses the internet",
+        "Icon": "weather-clear",
+        "Category": "Environment and Weather"
+    }
+}

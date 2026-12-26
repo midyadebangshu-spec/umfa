@@ -1,4 +1,4 @@
-# Weather widget (plan, not built)
+# Weather widget (built, not tried in Plasma)
 
 Written 2026-12-26. Design: `branding/screens/widgets-home-dark.png` (medium).
 
@@ -38,11 +38,14 @@ contact address in each request, limits all Umfa PCs together to 20 requests a
 second, and leaves the daily high and low to us.
 
 ## City list
-GeoNames `cities15000` (about 25,000 places over 15,000 people, 3.2 MB zipped,
-CC BY 4.0), cut down to name, region, country, position and time zone.
+GeoNames `cities15000` (34,313 places of over 15,000 people and capitals,
+CC BY 4.0), cut down to name, region, country and position: 1.9 MB, in
+`overlay/usr/share/umfa/cities.tsv`.
 <https://download.geonames.org/export/dump/readme.txt>
 
-A smaller town that is missing means picking the nearest listed one.
+A smaller town that is missing means picking the nearest listed one. The search
+knows only GeoNames' main spelling: Darjeeling is listed as Darjiling, and
+Bangalore as Bengaluru.
 
 ## Parts
 - `apps/umfa-weather/`: a small Rust program, no window. It uses `curl` as the
@@ -61,15 +64,10 @@ A smaller town that is missing means picking the nearest listed one.
 - No internet: the last forecast, with the time it was fetched.
 - Older than a day: "No connection" instead of old numbers.
 
-## Steps
-1. The program, tested against a saved reply (no internet needed).
-2. The view in both sizes, in the preview, dark and light.
-3. The city picker.
-4. Into the image, and `PRIVACY.md`.
-5. Boot test.
+## Still to do
+- Older and other spellings of city names in the search.
+- A boot test: nothing has run in Plasma.
 
-## To decide
-Picture colours. Proposed: soft orange sun, grey cloud, blue rain (the design's
-sun is yellow).
+The picture colours are a soft orange sun, grey cloud and blue rain.
 
 Temperatures follow the system's units (°C or °F).

@@ -70,6 +70,9 @@ fi
 if [[ -x bin/umfa-quick ]]; then
   install -D -m 0755 bin/umfa-quick "$ROOT/usr/bin/umfa-quick"
 fi
+if [[ -x bin/umfa-weather ]]; then
+  install -D -m 0755 bin/umfa-weather "$ROOT/usr/bin/umfa-weather"
+fi
 # What the panel's apps menu lists and starts apps with
 if [[ -x bin/umfa-apps ]]; then
   install -D -m 0755 bin/umfa-apps "$ROOT/usr/bin/umfa-apps"
