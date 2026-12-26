@@ -38,6 +38,10 @@ unattended-upgrades
 # Phone integration (base for the later Umfa Phone app)
 kdeconnect
 
+# What Quick Look plays music and video with, and draws PDF pages with
+qml6-module-qtmultimedia
+poppler-utils
+
 # Windows-app help
 wine
 winetricks

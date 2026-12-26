@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Quick Look
+Comment=Look at a file without opening it
+Exec=umfa-quicklook %u
+Icon=view-preview
+NoDisplay=true

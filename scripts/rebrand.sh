@@ -119,6 +119,12 @@ default_apps() { # our list, the mimeapps.list to merge it into
   cat "$file.new" > "$file"
   rm "$file.new"
 }
+# Quick Look opens from the right-click menu on any file
+if [[ -x bin/umfa-quicklook ]]; then
+  install -D -m 0755 bin/umfa-quicklook "$ROOT/usr/bin/umfa-quicklook"
+  install -D -m 0644 -t "$ROOT/usr/share/applications" quicklook-data/org.umfa.quicklook.desktop
+  install -D -m 0644 -t "$ROOT/usr/share/kio/servicemenus" quicklook-data/umfa-quicklook.desktop
+fi
 if [[ -x bin/umfa-winhelper ]]; then
   install -D -m 0755 bin/umfa-winhelper "$ROOT/usr/bin/umfa-winhelper"
   install -D -m 0644 -t "$ROOT/usr/share/applications" winhelper-data/org.umfa.winhelper.desktop
