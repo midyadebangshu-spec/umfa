@@ -942,6 +942,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "umfa-calculator-core"
+version = "0.1.0"
+
+[[package]]
 name = "umfa-search"
 version = "0.1.0"
 dependencies = [
@@ -955,6 +959,9 @@ dependencies = [
 [[package]]
 name = "umfa-search-core"
 version = "0.1.0"
+dependencies = [
+ "umfa-calculator-core",
+]
 
 [[package]]
 name = "unicode-ident"

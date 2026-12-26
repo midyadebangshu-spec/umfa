@@ -3,6 +3,11 @@ import QtQuick
 // Sample results, so the screen can be seen without building it.
 QtObject {
     property bool dark: true
+    // preview.sh fills these in, so that the glass can be judged over the wallpaper
+    property bool glass: false
+    property string wallpaper: ""
+    property string glassPane: ""
+    property string backdrop: ""
     property string level: "Full"
     property string results: "[]"
     property bool indexing: false
@@ -10,28 +15,37 @@ QtObject {
     property string message: ""
 
     readonly property var samples: [
-        ["Apps", "Files", "File Manager", "system-file-manager"],
-        ["Apps", "Firefox", "Web Browser", "firefox"],
-        ["Apps", "Thunderbird", "Mail Client", "thunderbird"],
-        ["Settings", "Wi-Fi & Internet", "Settings", "network-wireless"],
-        ["Settings", "Display & Monitor", "Settings", "preferences-desktop-display"],
-        ["Settings", "Sound", "Settings", "preferences-desktop-sound"],
-        ["Files", "Family photo.jpg", "Home/Pictures", "image-x-generic"],
-        ["Files", "Project report.pdf", "Home/Documents", "application-pdf"],
-        ["Files", "Downloads", "Home", "folder"]
+        ["App", "Files", "File Manager", "system-file-manager"],
+        ["App", "Firefox", "Web Browser", "firefox"],
+        ["App", "Thunderbird", "Mail Client", "thunderbird"],
+        ["Setting", "Wi-Fi & Internet", "Settings", "network-wireless"],
+        ["Setting", "Display & Monitor", "Settings", "preferences-desktop-display"],
+        ["Setting", "Sound", "Settings", "preferences-desktop-sound"],
+        ["File", "Family photo.jpg", "Home/Pictures", "image-x-generic"],
+        ["File", "Project report.pdf", "Home/Documents", "application-pdf"],
+        ["Folder", "Downloads", "Home", "folder"]
     ]
+    readonly property var lately: [0, 1, 2, 5, 3]
 
-    function start() {}
+    function start() { search("") }
     function poll() {}
     function search(query) {
         const q = query.trim().toLowerCase()
-        const rows = samples.filter(s => q && s[1].toLowerCase().includes(q))
-            .map(s => ({ group: s[0], name: s[1], detail: s[2], icon: s[3] }))
-        if (q) rows.push({ group: "Web", name: "Search the web for “" + query.trim() + "”", detail: "Opens DuckDuckGo in your browser", icon: "internet-web-browser" })
+        const row = (s, copy) => ({ kind: s[0], name: s[1], detail: s[2], icon: s[3], copy: copy || "" })
+        if (!q) { results = JSON.stringify(lately.map(i => row(samples[i]))); return }
+        const rows = samples.filter(s => s[1].toLowerCase().includes(q)).map(s => row(s))
+        // Only sums of two numbers here; the real box asks Calculator
+        const sum = q.match(/^(\d+)\s*([-+*x\/])\s*(\d+)$/)
+        if (sum) {
+            const a = Number(sum[1]), b = Number(sum[3])
+            const value = { "+": a + b, "-": a - b, "*": a * b, "x": a * b, "/": a / b }[sum[2]]
+            rows.unshift(row(["Answer", value.toLocaleString(Qt.locale("en_US"), "f", value % 1 ? 4 : 0), a + " " + ({ "*": "×", "x": "×", "/": "÷", "-": "−" }[sum[2]] || sum[2]) + " " + b, ""], String(value)))
+        }
+        rows.push(row(["Web", "Search the web for “" + query.trim() + "”", "Opens DuckDuckGo in your browser", "internet-web-browser"]))
         results = JSON.stringify(rows)
     }
-    function activate(row) {
-        console.log("open " + JSON.parse(results)[row].name)
+    function activate(index) {
+        console.log("open " + JSON.parse(results)[index].name)
         return false
     }
 }

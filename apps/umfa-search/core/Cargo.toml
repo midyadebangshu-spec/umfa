@@ -2,3 +2,7 @@
 name = "umfa-search-core"
 version = "0.1.0"
 edition = "2021"
+
+[dependencies]
+# Sums and conversions are worked out as Calculator works them out
+umfa-calculator-core = { path = "../../umfa-calculator/core" }

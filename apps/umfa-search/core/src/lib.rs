@@ -1,4 +1,7 @@
-//! Umfa's own search over apps, settings and files. No Qt, no network, no other crates.
+//! Umfa's own search over apps, settings and files, with sums and unit changes
+//! answered in place. No Qt and no network.
+
+pub mod answer;
 
 use std::collections::{HashSet, VecDeque};
 use std::fs;
@@ -13,6 +16,8 @@ pub enum Kind {
     Folder,
     File,
     Web,
+    /// A sum or a unit change, worked out here
+    Answer,
 }
 
 #[derive(Debug, Clone)]
@@ -21,7 +26,7 @@ pub struct Entry {
     pub name: String,
     pub detail: String,
     pub icon: String,
-    /// The .desktop file, the file or folder, or the web address.
+    /// The .desktop file, the file or folder, the web address, or what to copy.
     pub target: String,
     /// Extra words that should find it, in lower case.
     pub keywords: String,
@@ -201,7 +206,8 @@ fn best<'a>(entries: impl Iterator<Item = &'a Entry>, query: &str, count: usize)
 
 pub const DEFAULT_ENGINE: (&str, &str) = ("DuckDuckGo", "https://duckduckgo.com/?q=");
 
-/// The rows to show: apps, then settings, then files, then the web.
+/// The rows to show. The first is the best match, shown large; the rest follow
+/// as apps, settings, files and the web. An answer to a sum comes before all.
 pub fn search(apps: &[Entry], files: &[Entry], query: &str, engine: (&str, &str)) -> Vec<Entry> {
     let typed = query.trim();
     let query = typed.to_lowercase();
@@ -211,6 +217,15 @@ pub fn search(apps: &[Entry], files: &[Entry], query: &str, engine: (&str, &str)
     let mut rows = best(apps.iter().filter(|e| e.kind == Kind::App), &query, 5);
     rows.extend(best(apps.iter().filter(|e| e.kind == Kind::Setting), &query, 4));
     rows.extend(best(files.iter(), &query, 6));
+    // On a tie the earlier wins: an app before a setting before a file
+    let top = rows.iter().enumerate().rev().max_by_key(|(_, e)| score(e, &query)).map(|(i, _)| i);
+    if let Some(top) = top {
+        let first = rows.remove(top);
+        rows.insert(0, first);
+    }
+    if let Some(found) = answer::answer(typed) {
+        rows.insert(0, Entry { kind: Kind::Answer, name: found.shown, detail: found.asked, icon: String::new(), target: found.copy, keywords: String::new() });
+    }
     rows.push(Entry {
         kind: Kind::Web,
         name: format!("Search the web for “{typed}”"),
@@ -220,6 +235,32 @@ pub fn search(apps: &[Entry], files: &[Entry], query: &str, engine: (&str, &str)
         keywords: String::new(),
     });
     rows
+}
+
+// ---------------------------------------------------------------- recently opened
+
+/// How many are shown before anything is typed
+pub const RECENT: usize = 6;
+
+/// Where the apps opened from this box are noted: on this computer, nowhere else
+pub fn recent_file() -> PathBuf {
+    std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")).join("umfa/search-recent")
+}
+
+/// Notes an app or settings page as just opened
+pub fn remember(file: &Path, target: &str) -> io::Result<()> {
+    let old = fs::read_to_string(file).unwrap_or_default();
+    let lines: Vec<&str> = std::iter::once(target).chain(old.lines().filter(|l| *l != target)).take(RECENT * 2).collect();
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    fs::write(file, lines.join("\n") + "\n")
+}
+
+/// Those opened lately that are still installed, newest first
+pub fn recent(file: &Path, apps: &[Entry]) -> Vec<Entry> {
+    let noted = fs::read_to_string(file).unwrap_or_default();
+    noted.lines().filter_map(|line| apps.iter().find(|a| a.target == line).cloned()).take(RECENT).collect()
 }
 
 pub fn encode(text: &str) -> String {
@@ -249,15 +290,18 @@ pub fn to_json(rows: &[Entry]) -> String {
     let rows: Vec<String> = rows
         .iter()
         .map(|e| {
-            let group = match e.kind {
-                Kind::App => "Apps",
-                Kind::Setting => "Settings",
-                Kind::Folder | Kind::File => "Files",
+            let kind = match e.kind {
+                Kind::App => "App",
+                Kind::Setting => "Setting",
+                Kind::Folder => "Folder",
+                Kind::File => "File",
                 Kind::Web => "Web",
+                Kind::Answer => "Answer",
             };
+            let copy = if e.kind == Kind::Answer { e.target.as_str() } else { "" };
             format!(
-                "{{\"group\":{},\"name\":{},\"detail\":{},\"icon\":{}}}",
-                quote(group), quote(&e.name), quote(&e.detail), quote(&e.icon)
+                "{{\"kind\":{},\"name\":{},\"detail\":{},\"icon\":{},\"copy\":{}}}",
+                quote(kind), quote(&e.name), quote(&e.detail), quote(&e.icon), quote(copy)
             )
         })
         .collect();
@@ -286,6 +330,8 @@ pub struct Preferences {
     pub dark: bool,
     pub level: String,
     pub engine: (String, String),
+    /// False when "Recent files" is switched off in Settings
+    pub remember: bool,
 }
 
 pub fn preferences() -> Preferences {
@@ -300,11 +346,53 @@ pub fn preferences() -> Preferences {
         dark: !read_key(&kde, "General", "ColorScheme").is_some_and(|s| s.contains("Light")),
         level: read_key(&umfa, "General", "VisualLevel").unwrap_or("Balanced").into(),
         engine,
+        remember: read_key(&read("kactivitymanagerd-pluginsrc"), "Plugin-org.kde.ActivityManager.Resources.Scoring", "what-to-remember") != Some("2"),
     }
+}
+
+/// The picture named in KDE's desktop settings
+pub fn wallpaper_named(config: &str) -> Option<&str> {
+    let mut inside = false;
+    for line in config.lines() {
+        if line.starts_with('[') {
+            inside = line.ends_with("[Wallpaper][org.kde.image][General]");
+        } else if let Some(value) = line.strip_prefix("Image=").filter(|_| inside) {
+            return Some(value.strip_prefix("file://").unwrap_or(value)).filter(|v| v.starts_with('/'));
+        }
+    }
+    None
+}
+
+/// The file itself: a KDE wallpaper is often a folder holding several sizes
+fn picture(path: &Path) -> Option<PathBuf> {
+    if path.is_file() {
+        return Some(path.into());
+    }
+    let images = fs::read_dir(path.join("contents/images")).ok()?;
+    images.flatten().map(|i| i.path()).max_by_key(|p| fs::metadata(p).map(|m| m.len()).unwrap_or(0))
+}
+
+/// The picture on the desktop, for the glass: the one chosen in KDE, else Umfa's
+/// own. `UMFA_WALLPAPER` names one outright, to see the glass outside Umfa.
+pub fn wallpaper() -> Option<PathBuf> {
+    let config = fs::read_to_string(config_home().join("plasma-org.kde.plasma.desktop-appletsrc")).unwrap_or_default();
+    std::env::var_os("UMFA_WALLPAPER")
+        .map(PathBuf::from)
+        .into_iter()
+        .chain(wallpaper_named(&config).map(PathBuf::from))
+        .chain([PathBuf::from("/usr/share/wallpapers/Umfa")])
+        .find_map(|p| picture(&p))
+}
+
+pub fn file_url(path: &Path) -> String {
+    let parts: Vec<String> = path.to_string_lossy().split('/').map(encode).collect();
+    format!("file://{}", parts.join("/"))
 }
 
 pub fn open(entry: &Entry) -> io::Result<Child> {
     match entry.kind {
+        // Copied by the screen, not opened
+        Kind::Answer => Err(io::Error::other("an answer is not opened")),
         // KDE's own launcher understands every kind of .desktop file
         Kind::App | Kind::Setting => Command::new("kioclient").args(["exec", &entry.target]).spawn(),
         Kind::Folder | Kind::File | Kind::Web => Command::new("xdg-open").arg(&entry.target).spawn(),
@@ -351,6 +439,38 @@ mod tests {
         assert_eq!(rows.last().unwrap().target, "https://duckduckgo.com/?q=Fil");
         assert!(search(&apps, &[], "  ", DEFAULT_ENGINE).is_empty());
         assert_eq!(encode("a b&c"), "a%20b%26c");
+    }
+
+    #[test]
+    fn the_best_is_first_and_a_sum_before_it() {
+        let apps: Vec<Entry> = ["Sound Recorder"].iter().map(|n| app("/a/r.desktop", &format!("Name={n}")).unwrap()).collect();
+        let file = Entry { kind: Kind::File, name: "sound".into(), detail: "Home".into(), icon: String::new(), target: "/x".into(), keywords: String::new() };
+        let rows = search(&apps, &[file], "sound", DEFAULT_ENGINE);
+        assert_eq!((rows[0].name.as_str(), rows[1].name.as_str()), ("sound", "Sound Recorder"));
+        let rows = search(&apps, &[], "2+2", DEFAULT_ENGINE);
+        assert_eq!((rows[0].kind, rows[0].name.as_str(), rows[0].target.as_str()), (Kind::Answer, "4", "4"));
+        assert!(to_json(&rows).contains(r#""kind":"Answer""#));
+    }
+
+    #[test]
+    fn notes_what_was_opened_newest_first() {
+        let file = std::env::temp_dir().join(format!("umfa-search-recent-{}/list", std::process::id()));
+        let apps: Vec<Entry> = ["A", "B"].iter().map(|n| app(&format!("/a/{n}.desktop"), &format!("Name={n}")).unwrap()).collect();
+        assert!(recent(&file, &apps).is_empty());
+        for target in ["/a/A.desktop", "/a/gone.desktop", "/a/B.desktop", "/a/A.desktop"] {
+            remember(&file, target).unwrap();
+        }
+        let names: Vec<String> = recent(&file, &apps).into_iter().map(|e| e.name).collect();
+        assert_eq!(names, ["A", "B"]);
+        fs::remove_dir_all(file.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn finds_the_desktop_picture() {
+        let config = "[Containments][1][Wallpaper][org.kde.image][General]\nImage=file:///usr/share/wallpapers/Next/\n[Other]\nImage=/no\n";
+        assert_eq!(wallpaper_named(config), Some("/usr/share/wallpapers/Next/"));
+        assert_eq!(wallpaper_named("[Other]\nImage=/no\n"), None);
+        assert_eq!(file_url(Path::new("/a b/c#d.jpg")), "file:///a%20b/c%23d.jpg");
     }
 
     #[test]
