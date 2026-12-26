@@ -11,7 +11,7 @@ on:
         description: "How long to watch"
         default: "10"
       diagnose:
-        description: "Also report on the deck from inside the desktop"
+        description: "Also report on the deck and private Wi-Fi from inside the desktop"
         type: boolean
         default: false
 

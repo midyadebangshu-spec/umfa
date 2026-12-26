@@ -7,6 +7,11 @@ them (`../umfa-quick`).
 
     ./preview.sh [light|dark] [--sample]
 
+Privacy has a **Private address** switch for each saved Wi-Fi network, off until
+someone turns it on: that network then sees a made-up address (the same on every
+visit) and is not told the computer's name. `scripts/boot-private.sh` checks it
+in the boot test.
+
 What has no page of its own yet opens KDE's page for it. Not here yet:
 snapshots, panel position, text size, transparency, location and microphone
 controls.

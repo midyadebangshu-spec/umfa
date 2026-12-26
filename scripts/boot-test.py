@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Boot an ISO in QEMU (UEFI, no disk) and save a screenshot every minute.
 After minute 3 it clicks "Try" on the welcome screen to reach the live desktop, and at the
-end it opens the app menu. With --diagnose it then runs two scripts inside the desktop and
+end it opens the app menu. With --diagnose it then runs three scripts inside the desktop and
 saves what they report as serial.log: boot-screens.sh, which opens the login and lock
-screens to be pictured, and boot-diagnose.sh.
+screens to be pictured, boot-private.sh, which checks private Wi-Fi addresses, and
+boot-diagnose.sh.
 Usage: boot-test.py ISO OUTDIR [MINUTES] [--diagnose]"""
 import json, os, shutil, socket, subprocess, sys, time
 
@@ -30,6 +31,7 @@ if diagnose:
     shutil.copytree(f"{here}/../overlay/usr/share/plasma/look-and-feel/org.umfa.dark/contents/layouts", f"{disk}/layouts")
     shutil.copy(f"{here}/boot-diagnose.sh", f"{disk}/d.sh")
     shutil.copy(f"{here}/boot-screens.sh", f"{disk}/s.sh")
+    shutil.copy(f"{here}/boot-private.sh", f"{disk}/p.sh")
     extra = ["-drive", f"file=fat:{disk},format=raw,if=virtio,readonly=on", "-serial", f"file:{out}/serial.log"]
 vm = subprocess.Popen([
     "qemu-system-x86_64", "-machine", "q35", "-m", "4096", "-smp", "2",
@@ -112,10 +114,10 @@ def run_diagnosis():
     press("ctrl", "alt", "t")  # Konsole
     time.sleep(30)
     shot("terminal")
-    type_line("sudo mount /dev/vda1 /mnt && sudo sh /mnt/s.sh && sudo sh /mnt/d.sh")
+    type_line("sudo mount /dev/vda1 /mnt && sudo sh /mnt/s.sh && sudo sh /mnt/p.sh && sudo sh /mnt/d.sh")
     report = f"{out}/serial.log"
     picture_screens(report)
-    for _ in range(96):
+    for _ in range(132):
         time.sleep(5)
         if os.path.exists(report) and "UMFA-DONE" in open(report, errors="replace").read():
             break

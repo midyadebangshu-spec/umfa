@@ -3,6 +3,8 @@
 //! Something this computer does not have is `null`, and its row is left out.
 //! Only the values listed here can be set.
 
+pub mod private;
+
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -174,6 +176,7 @@ pub fn state() -> Value {
             ("wallpapers", || json!(wallpapers_in(&wallpaper_folder()))),
             ("animations", animations),
             ("recent", recent),
+            ("addresses", private::state),
             ("lock", lock_after),
             ("power", power),
             ("about", about),
@@ -207,6 +210,8 @@ pub enum Change {
     LockAfter(u32),
     Power(&'static str),
     Wallpaper(String),
+    /// A made-up address on one saved Wi-Fi network, by its ID
+    PrivateAddress(String, bool),
 }
 
 impl Change {
@@ -229,7 +234,10 @@ impl Change {
                 wallpapers_in(&wallpaper_folder()).iter().any(|w| w["path"] == value).then(|| value.to_string())?,
             ),
             "wifi" | "bluetooth" | "mute" | "night" | "volume" | "brightness" => Change::Quick(umfa_quick::Change::parse(key, value)?),
-            _ => return None,
+            _ => {
+                let id = key.strip_prefix("addresses:").filter(|id| private::is_id(id))?;
+                Change::PrivateAddress(id.to_string(), switch()?)
+            }
         })
     }
 
@@ -244,6 +252,7 @@ impl Change {
             Change::LockAfter(_) => "lock",
             Change::Power(_) => "power",
             Change::Wallpaper(_) => "wallpaper",
+            Change::PrivateAddress(..) => "addresses",
         }
     }
 }
@@ -286,6 +295,7 @@ pub fn calls(change: &Change) -> Vec<Call> {
         }
         Change::Power(mode) => vec![call("powerprofilesctl", &["set", mode])],
         Change::Wallpaper(path) => vec![call("plasma-apply-wallpaperimage", &[path])],
+        Change::PrivateAddress(id, on) => vec![("nmcli", private::arguments(id, *on))],
     }
 }
 
@@ -357,6 +367,11 @@ pub fn sample() -> Value {
         ("recent", json!(true)),
         ("lock", json!(5)),
         ("power", json!({ "now": "balanced", "modes": MODES })),
+        ("addresses", json!([
+            { "id": "00000000-0000-0000-0000-000000000001", "name": "Home", "on": false },
+            { "id": "00000000-0000-0000-0000-000000000002", "name": "Hotel Guest", "on": true },
+            { "id": "00000000-0000-0000-0000-000000000003", "name": "Office", "on": false },
+        ])),
     ] {
         sample[name] = value;
     }
@@ -373,6 +388,13 @@ fn pretend(state: &mut Value, change: &Change) {
         Change::LockAfter(minutes) => state["lock"] = json!(minutes),
         Change::Power(mode) => state["power"]["now"] = json!(mode),
         Change::Wallpaper(path) => state["wallpaper"] = json!(path),
+        Change::PrivateAddress(id, on) => {
+            for network in state["addresses"].as_array_mut().into_iter().flatten() {
+                if network["id"] == id.as_str() {
+                    network["on"] = json!(on);
+                }
+            }
+        }
     }
 }
 

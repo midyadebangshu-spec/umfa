@@ -176,6 +176,8 @@ rm -rf "$ROOTFS/root/umfa" "$ROOTFS/usr/sbin/policy-rc.d" "$ROOTFS/var/lib/snapd
 rm -f "$ROOTFS/etc/resolv.conf"
 mv "$WORK/resolv.conf.orig" "$ROOTFS/etc/resolv.conf"
 truncate -s 0 "$ROOTFS/etc/machine-id"
+# Private Wi-Fi addresses are made from this; each computer must make its own
+rm -f "$ROOTFS/var/lib/NetworkManager/secret_key"
 cleanup
 # Never pack (or delete) host filesystems that are still mounted
 ! grep -q " $ROOTFS/" /proc/mounts || { echo "Something is still mounted under $ROOTFS" >&2; exit 1; }
