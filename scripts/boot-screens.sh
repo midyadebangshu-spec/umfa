@@ -1,8 +1,8 @@
 #!/bin/sh
 # Runs inside the booted image, as root, from the disk boot-test.py adds with --diagnose.
 # The live system logs in by itself and is never locked, so the login and lock screens are
-# opened here in their test modes, one after the other, for boot-test.py to picture. Also
-# reports what of them, and of Restore, ended up in the image.
+# opened here in their test modes, one after the other, for boot-test.py to picture, and then
+# Documents with a PDF. Also reports what of them, and of Restore, ended up in the image.
 exec > /dev/ttyS0 2>&1
 user=$(loginctl list-users --no-legend | awk '$2 != "root" { print $2; exit }')
 uid=$(id -u "$user")
@@ -35,4 +35,8 @@ show() { # name program...
 
 show login "$(command -v sddm-greeter-qt6 || command -v sddm-greeter)" --test-mode --theme /usr/share/sddm/themes/umfa
 show lock "$(find /usr/lib -name kscreenlocker_greet -type f | head -1)" --testing
+echo "== PDF files open in"
+sudo -u "$user" XDG_CURRENT_DESKTOP=KDE xdg-mime query default application/pdf
+install -m 0644 "$(dirname "$0")/sample.pdf" /tmp/sample.pdf
+show documents /usr/bin/umfa-documents /tmp/sample.pdf
 echo UMFA-SCREENS-DONE

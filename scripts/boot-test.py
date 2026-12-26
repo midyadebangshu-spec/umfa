@@ -3,7 +3,7 @@
 After minute 3 it clicks "Try" on the welcome screen to reach the live desktop, and at the
 end it opens the app menu. With --diagnose it plugs in an empty USB stick, runs four scripts
 inside the desktop and saves what they report as serial.log: boot-screens.sh, which opens the
-login and lock screens to be pictured, boot-private.sh, which checks Private DNS and private
+login and lock screens and Documents with a small PDF to be pictured, boot-private.sh, which checks Private DNS and private
 Wi-Fi addresses, boot-backup.sh, which backs up to the stick, and boot-diagnose.sh.
 Usage: boot-test.py ISO OUTDIR [MINUTES] [--diagnose]"""
 import json, os, shutil, socket, subprocess, sys, time
@@ -21,6 +21,27 @@ print("hardware acceleration:", "yes" if kvm else "NO (expect a very slow boot)"
 shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.fd", "/tmp/vars.fd")
 sock = "/tmp/qmp.sock"
 extra = []
+
+def sample_pdf(path):
+    """One page of words, for Documents to open"""
+    words = b"BT /F1 24 Tf 72 740 Td (Umfa Documents opens this file.) Tj ET"
+    objects = [b"<< /Type /Catalog /Pages 2 0 R >>",
+               b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+               b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R"
+               b" /Resources << /Font << /F1 5 0 R >> >> >>",
+               b"<< /Length %d >>\nstream\n%s\nendstream" % (len(words), words),
+               b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    pdf, starts = b"%PDF-1.7\n", []
+    for number, body in enumerate(objects, 1):
+        starts.append(len(pdf))
+        pdf += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    table = len(pdf)
+    pdf += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    pdf += b"".join(b"%010d 00000 n \n" % start for start in starts)
+    pdf += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, table)
+    with open(path, "wb") as file:
+        file.write(pdf)
+
 if diagnose:
     # A small FAT disk holding the script and this checkout's copy of the deck's widgets
     here = os.path.dirname(os.path.abspath(__file__))
@@ -33,6 +54,7 @@ if diagnose:
     shutil.copy(f"{here}/boot-screens.sh", f"{disk}/s.sh")
     shutil.copy(f"{here}/boot-private.sh", f"{disk}/p.sh")
     shutil.copy(f"{here}/boot-backup.sh", f"{disk}/b.sh")
+    sample_pdf(f"{disk}/sample.pdf")
     with open("/tmp/stick.img", "wb") as stick:
         stick.truncate(4 << 30)  # 4 GB, taking no room until written to
     extra = ["-drive", f"file=fat:{disk},format=raw,if=virtio,readonly=on", "-serial", f"file:{out}/serial.log",
@@ -114,6 +136,11 @@ def picture_screens(report):
         press("meta_l", "pgup")
         time.sleep(5)
         shot("lock-screen")
+    if reported(report, "UMFA-SHOW documents", 24):
+        time.sleep(15)
+        press("meta_l", "pgup")
+        time.sleep(5)
+        shot("documents")
     # A backup is made first, which a slow machine takes minutes over
     if reported(report, "UMFA-SHOW notice", 72):
         time.sleep(8)
