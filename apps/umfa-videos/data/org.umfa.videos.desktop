@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Videos
+Comment=Play films and clips
+Exec=/usr/bin/umfa-videos %f
+Icon=umfa-videos
+Categories=AudioVideo;Video;Player;
+MimeType=video/mp4;video/x-m4v;video/x-matroska;video/webm;video/x-msvideo;video/vnd.avi;video/quicktime;video/mpeg;video/x-flv;video/3gpp;video/3gpp2;video/mp2t;video/x-ms-wmv;video/ogg;video/x-ogm+ogg;
+StartupWMClass=org.umfa.videos

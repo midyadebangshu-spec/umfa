@@ -32,7 +32,7 @@ jobs:
           docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/apps:/src" -w /src \
             -v "$PWD/overlay/usr/share/plasma/plasmoids:/widgets" -e UMFA_WIDGETS=/widgets ubuntu:26.04 bash -ec '
             apt-get update -qq
-            apt-get install -y -qq cargo rustc g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker libflatpak-dev pkg-config >/dev/null
+            apt-get install -y -qq cargo rustc g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker libflatpak-dev libmpv-dev pkg-config >/dev/null
             for f in /widgets/*/contents/shaders/*.frag; do /usr/lib/qt6/bin/qsb --glsl "100 es,120,150" -o "$f.qsb" "$f"; done
             # One build folder for all the apps: Qt bindings compile once, not about 8 minutes for each
             export CARGO_TARGET_DIR=/src/target
@@ -44,6 +44,7 @@ jobs:
             (cd umfa-restore && cargo test --release --locked -p umfa-restore-core && cargo build --release --locked)
             (cd umfa-widgets && cargo test --release --locked -p umfa-widgets-core && cargo build --release --locked)
             (cd umfa-quicklook && cargo test --release --locked -p umfa-quicklook-core && cargo build --release --locked)
+            (cd umfa-videos && cargo test --release --locked -p umfa-videos-core && cargo build --release --locked)
             (cd umfa-quick && cargo test --release --locked && cargo build --release --locked)
             # build-iso.sh looks for each program in the folder of its own app
             for dir in umfa-*; do

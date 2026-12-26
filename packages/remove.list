@@ -12,5 +12,8 @@ popularity-contest
 ubuntu-report
 thunderbird
 
+# Umfa Videos plays films instead (apps/umfa-videos)
+haruna
+
 # ONLYOFFICE is the office suite (installed from Flathub by customize-chroot.sh)
 libreoffice*

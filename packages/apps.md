@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 1 | Office | ONLYOFFICE Desktop Editors | Flathub (`org.onlyoffice.desktopeditors`), preinstalled | Decided 2026-12-24 |
 | 2 | Email | Thunderbird | Flathub (`org.mozilla.thunderbird`), preinstalled (Ubuntu's deb is a snap shim) | Decided 2026-12-24 |
-| 3 | Video | Haruna | apt `haruna` 1.7.1 (universe) | Verified |
+| 3 | Video | Umfa Videos (`apps/umfa-videos`), our screen on mpv, in place of Haruna | apt `libmpv2` | Not yet tried in an image |
 | 4 | Images | Gwenview (own viewer later, if justified) | apt `gwenview` 25.12.3 | Verified |
 | 5 | Documents | Okular (own viewer later, if justified) | apt `okular` 25.12.3 | Verified |
 | 6 | Files | Dolphin with Umfa defaults | apt `dolphin` 25.12.3 | Verified |

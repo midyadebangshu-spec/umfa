@@ -38,6 +38,10 @@ unattended-upgrades
 # Phone integration (base for the later Umfa Phone app)
 kdeconnect
 
+# Umfa Videos (apps/umfa-videos) plays with mpv, and opens files with Qt's dialog
+libmpv2
+qml6-module-qtquick-dialogs
+
 # What Quick Look plays music and video with, and draws PDF pages with
 qml6-module-qtmultimedia
 poppler-utils
@@ -47,7 +51,6 @@ wine
 winetricks
 
 # Selected apps (see packages/apps.md)
-haruna
 gwenview
 okular
 dolphin

@@ -110,7 +110,7 @@ default_apps() { # our list, the mimeapps.list to merge it into
     return
   fi
   # Our lines replace any for the same types; everything else stays, as do the file's permissions
-  awk -F= 'NR == FNR { if (/^application\//) mine[$1] = $0; next }
+  awk -F= 'NR == FNR { if (/^[a-z-]+\//) mine[$1] = $0; next }
     /^\[/ { inside = ($0 == "[Default Applications]") }
     inside && ($1 in mine) { next }
     { print }
@@ -124,6 +124,12 @@ if [[ -x bin/umfa-quicklook ]]; then
   install -D -m 0755 bin/umfa-quicklook "$ROOT/usr/bin/umfa-quicklook"
   install -D -m 0644 -t "$ROOT/usr/share/applications" quicklook-data/org.umfa.quicklook.desktop
   install -D -m 0644 -t "$ROOT/usr/share/kio/servicemenus" quicklook-data/umfa-quicklook.desktop
+fi
+# Films open in our player. Music stays with the music player
+if [[ -x bin/umfa-videos ]]; then
+  install -D -m 0755 bin/umfa-videos "$ROOT/usr/bin/umfa-videos"
+  install -D -m 0644 -t "$ROOT/usr/share/applications" videos-data/org.umfa.videos.desktop
+  default_apps videos-data/mimeapps.list "$ROOT/etc/xdg/mimeapps.list"
 fi
 if [[ -x bin/umfa-winhelper ]]; then
   install -D -m 0755 bin/umfa-winhelper "$ROOT/usr/bin/umfa-winhelper"

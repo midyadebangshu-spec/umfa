@@ -1,0 +1,10 @@
+[package]
+name = "umfa-videos-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# For the files beside one, and the addresses a file manager hands over
+umfa-quicklook-core = { path = "../../umfa-quicklook/core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

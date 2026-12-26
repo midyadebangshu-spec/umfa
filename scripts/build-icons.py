@@ -84,7 +84,7 @@ def glyphs():
 # Which drawing each app uses
 NAMES = {
     "files": ["org.kde.dolphin", "system-file-manager"],
-    "videos": ["haruna", "org.kde.haruna"],
+    "videos": ["haruna", "org.kde.haruna", "umfa-videos"],
     "images": ["gwenview", "org.kde.gwenview"],
     "documents": ["okular", "org.kde.okular"],
     "calculator": ["kcalc", "org.kde.kcalc", "accessories-calculator"],
