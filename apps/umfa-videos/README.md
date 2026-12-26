@@ -11,6 +11,10 @@ uses. It takes Haruna's place in the image.
   (`~/.local/state/umfa-videos/places.json`); "Clear" on the start screen empties it.
 - Nothing is fetched from the network, and mpv's own settings and scripts are
   not read.
+- Media keys and the desktop's media controls see it and work it (MPRIS, as
+  `org.mpris.MediaPlayer2.umfa-videos`): title, length, where it has got to,
+  play, pause, stop, seeking, next and previous, volume and speed. A sound file
+  is named by its own title and artist. It gives no picture of the film.
 
 Keys: Space pause, ← → 5 s (with Shift 30 s), ↑ ↓ volume, M mute, F full
 screen, N / P next and previous, [ ] speed, Ctrl+O open.
@@ -19,7 +23,7 @@ screen, N / P next and previous, [ ] speed, Ctrl+O open.
 |---|---|
 | `core/` | Playlists, places left off, track names (tested) |
 | `gui/src/` | The Rust that drives mpv |
-| `gui/cpp/` | The one C++ file: the item mpv draws into, and the screen-saver hold |
+| `gui/cpp/` | The C++: the item mpv draws into, the screen-saver hold, and `mpris.cpp`, which talks D-Bus |
 | `gui/qml/` | The screen |
 
 ```bash
@@ -29,5 +33,7 @@ cargo build --release -j 2 -p umfa-videos
 
 `preview.sh [playing|start|problem]` shows the screen without mpv.
 
-Not done yet: media keys and the panel's player controls (MPRIS), picture
-settings (brightness, aspect), screenshots, opening web addresses.
+Media controls have not been tried in Plasma yet.
+
+Not done yet: picture settings (brightness, aspect), screenshots, opening web
+addresses.

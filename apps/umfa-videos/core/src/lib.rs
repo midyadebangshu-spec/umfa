@@ -13,6 +13,34 @@ const VIDEO: &[&str] = &[
 const AUDIO: &[&str] = &["mp3", "m4a", "flac", "ogg", "opus", "wav", "aac", "wma"];
 const SUBTITLES: &[&str] = &["srt", "ass", "ssa", "vtt", "sub"];
 
+/// Where a remote control's "seek by" leads
+#[derive(PartialEq, Debug)]
+pub enum Seek {
+    To(f64),
+    /// Past the end: on to the next file
+    Next,
+}
+
+/// `by` seconds from `position` in a film `duration` long (0 while not yet known)
+pub fn seek_by(position: f64, by: f64, duration: f64) -> Seek {
+    let to = (position + by).max(0.0);
+    if duration > 0.0 && to > duration {
+        Seek::Next
+    } else {
+        Seek::To(to)
+    }
+}
+
+/// A remote control may name any place; one outside the film is left alone
+pub fn seek_to(seconds: f64, duration: f64) -> Option<f64> {
+    (seconds >= 0.0 && seconds <= duration).then_some(seconds)
+}
+
+/// The volume a remote control asks for, 0 to 1, in percent
+pub fn percent(volume: f64) -> i32 {
+    (volume.clamp(0.0, 1.0) * 100.0).round() as i32
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Media {
     Video,
@@ -261,5 +289,18 @@ mod tests {
         let subtitles: Vec<String> = tracks(list, "sub").into_iter().map(|t| t.name).collect();
         assert_eq!(subtitles, ["Track 1", "Signs"]);
         assert!(tracks("not json", "audio").is_empty());
+    }
+
+    #[test]
+    fn a_remote_control_stays_inside_the_film() {
+        assert_eq!(seek_by(10.0, 5.0, 100.0), Seek::To(15.0));
+        assert_eq!(seek_by(10.0, -30.0, 100.0), Seek::To(0.0));
+        assert_eq!(seek_by(98.0, 5.0, 100.0), Seek::Next);
+        assert_eq!(seek_by(10.0, 5.0, 0.0), Seek::To(15.0)); // length not yet known
+        assert_eq!(seek_to(100.0, 100.0), Some(100.0));
+        assert_eq!(seek_to(-1.0, 100.0), None);
+        assert_eq!(seek_to(101.0, 100.0), None);
+        assert_eq!(seek_to(f64::NAN, 100.0), None);
+        assert_eq!((percent(0.5), percent(-1.0), percent(7.0), percent(0.004)), (50, 0, 100, 0));
     }
 }

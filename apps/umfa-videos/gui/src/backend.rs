@@ -87,10 +87,29 @@ use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
-use umfa_videos_core::{from_argument, media, on_lite, playlist, tracks, Media, Places};
+use std::ffi::{c_char, c_int, CString};
+use umfa_videos_core::{from_argument, media, on_lite, percent, playlist, seek_by, seek_to, tracks, Media, Places, Seek};
+
+/// What is playing, as cpp/mpris.cpp takes it; the two must match
+#[repr(C)]
+struct Now {
+    status: c_int, // 0 stopped, 1 playing, 2 paused
+    title: *const c_char,
+    artist: *const c_char,
+    url: *const c_char,
+    track: u32, // 0 when nothing is open
+    position: f64,
+    duration: f64,
+    rate: f64,
+    volume: f64, // 0 to 1
+    next: bool,
+    previous: bool,
+}
 
 extern "C" {
     fn umfa_videos_awake(on: bool);
+    fn umfa_videos_mpris_show(now: *const Now);
+    fn umfa_videos_mpris_take(value: *mut f64, track: *mut u32) -> c_int;
 }
 
 const GLASS: &str = "qrc:/umfa/widgets/org.umfa.home/contents/ui/LiquidGlass.qml";
@@ -120,6 +139,10 @@ pub struct BackendRust {
     places: Places,
     noted: Instant,
     loaded: bool,
+    /// A number for each file played, by which a remote control knows it
+    track: u32,
+    /// A remote control said "stop": paused at the start until played again
+    stopped: bool,
 }
 
 impl Default for BackendRust {
@@ -171,6 +194,8 @@ impl Default for BackendRust {
             places: Places::file().map(|f| Places::load(&f)).unwrap_or_default(),
             noted: Instant::now(),
             loaded: false,
+            track: 0,
+            stopped: false,
         }
     }
 }
@@ -227,6 +252,8 @@ impl qobject::Backend {
             rust.at = at;
             rust.loaded = false;
             rust.noted = Instant::now();
+            rust.track += 1;
+            rust.stopped = false;
         }
         let shown: Vec<_> = self.rust().files.iter().enumerate().map(|(i, f)| json!({ "name": name(f), "on": i == at })).collect();
         self.as_mut().set_queue(QString::from(&json!(shown).to_string()));
@@ -343,6 +370,102 @@ impl qobject::Backend {
     }
 
     pub fn poll(mut self: Pin<&mut Self>) {
+        self.as_mut().obey();
+        self.as_mut().look();
+        self.tell();
+    }
+
+    /// Does what a remote control has asked since the last look
+    fn obey(mut self: Pin<&mut Self>) {
+        loop {
+            let (mut value, mut track) = (0.0, 0);
+            // SAFETY: two places to write to, and the call is on the main thread
+            let asked = unsafe { umfa_videos_mpris_take(&mut value, &mut track) };
+            if asked == 0 {
+                return;
+            }
+            if !*self.open() {
+                continue;
+            }
+            // The numbers are those of `Ask` in cpp/mpris.cpp
+            match asked {
+                1 => self.as_mut().resume(),
+                2 => self.property("pause", "yes"),
+                3 => self.as_mut().toggle(),
+                4 => {
+                    self.property("pause", "yes");
+                    self.command(&[b"seek", b"0", b"absolute"]);
+                    self.as_mut().rust_mut().stopped = true;
+                }
+                5 => self.as_mut().step(1),
+                6 => self.as_mut().step(-1),
+                7 => match seek_by(*self.position(), value, *self.duration()) {
+                    Seek::To(to) => self.as_mut().seek(to),
+                    Seek::Next => self.as_mut().step(1),
+                },
+                // Meant for one file only: the next may have begun meanwhile
+                8 if track == self.rust().track => {
+                    if let Some(to) = seek_to(value, *self.duration()) {
+                        self.as_mut().seek(to);
+                    }
+                }
+                9 => self.as_mut().choose_volume(percent(value)),
+                10 if value > 0.0 => self.as_mut().choose_speed(value),
+                // A speed of nothing is a pause, as MPRIS has it
+                10 => self.property("pause", "yes"),
+                _ => {}
+            }
+        }
+    }
+
+    fn resume(mut self: Pin<&mut Self>) {
+        if self.rust().mpv.as_ref().is_some_and(|m| m.flag("eof-reached")) {
+            self.command(&[b"seek", b"0", b"absolute"]);
+        }
+        self.property("pause", "no");
+        self.as_mut().rust_mut().stopped = false;
+    }
+
+    /// Says what is playing to whoever listens
+    fn tell(mut self: Pin<&mut Self>) {
+        let rust = self.rust();
+        let path = rust.files.get(rust.at).filter(|_| rust.open);
+        // A song is named by its own tags; a film by its file, as on the screen
+        let tag = |key: &str| {
+            let mpv = rust.mpv.as_ref().filter(|_| rust.loaded && rust.sound_only)?;
+            mpv.get(&format!("metadata/by-key/{key}")).filter(|v| !v.is_empty())
+        };
+        let text = |s: String| CString::new(s).unwrap_or_default();
+        let title = text(tag("title").unwrap_or_else(|| rust.title.to_string()));
+        let artist = text(tag("artist").unwrap_or_default());
+        let url = text(path.map(|p| umfa_quicklook_core::address(p)).unwrap_or_default());
+        let now = Now {
+            status: match (rust.loaded, rust.playing) {
+                (false, _) => 0,
+                (true, true) => 1,
+                (true, false) if rust.stopped => 0,
+                (true, false) => 2,
+            },
+            title: title.as_ptr(),
+            artist: artist.as_ptr(),
+            url: url.as_ptr(),
+            track: if path.is_some() { rust.track } else { 0 },
+            position: rust.position,
+            duration: rust.duration,
+            rate: rust.speed,
+            volume: if rust.muted { 0.0 } else { f64::from(rust.volume) / 100.0 },
+            next: path.is_some() && rust.at + 1 < rust.files.len(),
+            previous: path.is_some() && rust.at > 0,
+        };
+        // SAFETY: the strings live until the call returns, and it copies them
+        unsafe { umfa_videos_mpris_show(&now) };
+        if self.rust().playing {
+            self.as_mut().rust_mut().stopped = false;
+        }
+    }
+
+    /// Takes in what mpv has to say
+    fn look(mut self: Pin<&mut Self>) {
         let happened = self.rust().mpv.as_ref().map(Mpv::events).unwrap_or_default();
         for event in happened {
             match event {

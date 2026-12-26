@@ -48,6 +48,7 @@ fn main() {
         .files(["src/backend.rs"])
         .cpp_file("cpp/mpvview.h")
         .cpp_file("cpp/mpvview.cpp")
+        .cpp_file("cpp/mpris.cpp")
         .qrc(glass())
         .build();
     // After the C++ above, which is what needs it
