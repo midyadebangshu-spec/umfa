@@ -1,6 +1,13 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Umfa-Widget": {
+        "title": "Search bar",
+        "about": "Search the web from your home screen",
+        "view": "HomeView.qml",
+        "order": 30,
+        "sizes": [["M", 560, 96]]
+    },
     "KPlugin": {
         "Id": "org.umfa.home",
         "Name": "Umfa Home",

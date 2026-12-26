@@ -1,6 +1,13 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Umfa-Widget": {
+        "title": "Clock",
+        "about": "Time and date",
+        "view": "ClockView.qml",
+        "order": 10,
+        "sizes": [["S", 120, 120], ["M", 252, 136], ["L", 252, 232]]
+    },
     "KPlugin": {
         "Id": "org.umfa.clock",
         "Name": "Umfa Clock",

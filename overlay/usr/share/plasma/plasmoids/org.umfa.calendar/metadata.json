@@ -1,6 +1,13 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Umfa-Widget": {
+        "title": "Calendar",
+        "about": "Your month at a glance",
+        "view": "CalendarView.qml",
+        "order": 20,
+        "sizes": [["M", 252, 136], ["L", 252, 232]]
+    },
     "KPlugin": {
         "Id": "org.umfa.calendar",
         "Name": "Umfa Calendar",
