@@ -152,6 +152,12 @@ pub mod tests {
         fs::write(folder.join(MENU), format!("menu {version}")).unwrap();
         fs::write(folder.join("grub/x86_64-efi/normal.mod"), format!("grub {version}")).unwrap();
         fs::write(folder.join("memtest86+x64.bin"), version).unwrap();
+        // Two kernels are installed days apart. Written by a test, the files of
+        // one length would share a time and be taken for the same
+        let written = std::time::UNIX_EPOCH + std::time::Duration::from_secs(version.bytes().map(u64::from).sum::<u64>() * 86_400);
+        for file in ["vmlinuz", "initrd.img", "System.map", "config"].map(|name| format!("{name}-{version}")).iter().map(String::as_str).chain([MENU]) {
+            fs::File::options().write(true).open(folder.join(file)).unwrap().set_modified(written).unwrap();
+        }
     }
 
     fn scratch(name: &str) -> PathBuf {
