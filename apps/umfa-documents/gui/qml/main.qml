@@ -53,6 +53,8 @@ Window {
     // The words selected, from where to where
     property var span: []
     property bool leaving: false
+    // The fields of a form, by page
+    property var fields: ({})
     signal remarked(int page)
     property int hitPage: -1
     property int hitIndex: -1
@@ -81,7 +83,8 @@ Window {
             window.reading = now
             if (news && now.said) note.show(now.said)
             if (!fresh) return
-            window.drawn = ({}); window.smalls = ({}); window.links = ({}); window.marks = ({}); window.asked = ({})
+            window.drawn = ({}); window.smalls = ({}); window.links = ({}); window.marks = ({}); window.fields = ({}); window.asked = ({})
+            view.editor.drop()
             window.clearSelection()
             window.forgetHits()
             window.pages = now.locked ? [] : now.pages
@@ -111,24 +114,35 @@ Window {
             const made = Object.assign({}, window.marks)
             made[page] = on.marks
             window.marks = made
+            const filled = Object.assign({}, window.fields)
+            filled[page] = on.fields
+            window.fields = filled
         }
-        function onRedrawn(page) {
+        // `all` when a field was filled, which may show on other pages too.
+        // `page` is -1 if there is no page to go to
+        function onRedrawn(page, all) {
+            if (all) window.asked = ({})
             delete window.asked["p" + page]
             delete window.asked["s" + page]
             window.clearSelection()
             const made = Object.assign({}, window.marks)
             delete made[page]
             window.marks = made
-            // Out of sight, its old drawing is let go of; in sight, it stays
-            // until the new one is there
-            if (page < view.first || page > view.last) {
-                const kept = Object.assign({}, window.drawn)
-                delete kept[page]
-                window.drawn = kept
-                view.go(page)
-            }
-            window.remarked(page)
+            // Out of sight, old drawings are let go of; in sight, they stay
+            // until the new ones are there
+            const kept = Object.assign({}, window.drawn)
+            for (const p of Object.keys(kept).map(Number))
+                if ((all || p === page) && (p < view.first || p > view.last)) delete kept[p]
+            window.drawn = kept
+            if (page >= 0 && (page < view.first || page > view.last)) view.go(page)
+            window.remarked(all ? -1 : page)
             Qt.callLater(view.ask)
+        }
+        function onFieldAt(page, field) {
+            const what = JSON.parse(field)
+            view.reveal(page, what.at)
+            view.editor.open(page, what)
+            view.editor.selectAll()
         }
         function onSaved(ok) {
             const then = save_.after
@@ -170,24 +184,40 @@ Window {
         if (kept.length > most) for (const old of kept.slice(0, kept.length - most)) delete asked[old]
         backend.want(page, width, small)
     }
-    // Unsaved marks are asked about before the file is left
+    // Filling in. `now` is what the field holds from here on, put in at once
+    // so that a second click reads it right
+    function fill(page, id, what, now) {
+        const list = (fields[page] || []).map(f => f.id === id ? Object.assign({}, f, now) : f)
+        const all = Object.assign({}, fields)
+        all[page] = list
+        fields = all
+        backend.fill(page, id, JSON.stringify(what))
+    }
+    function nextField(page, id, forward) { backend.tab(page, id, forward) }
+    // What is half typed goes in before anything is done with the file.
+    // True if there was something
+    function commitField() { return view.editor.commit() }
+
+    // Unsaved changes are asked about before the file is left
     function open(file) {
-        if (unsaved) save_.ask(() => backend.open(file))
+        if (commitField() || unsaved) save_.ask(() => backend.open(file))
         else backend.open(file)
     }
     function unlock(password) { backend.unlock(password) }
     function choose() { dialog.active = false; dialog.active = true }
-    function turn() { if (open_) backend.turn() }
+    function turn() { if (open_) { view.editor.close(); backend.turn() } }
     function select(page, x1, y1, x2, y2) { span = [page, x1, y1, x2, y2]; backend.select(page, x1, y1, x2, y2) }
     function clearSelection() { selection = []; selectionPage = -1; selected = ""; span = [] }
 
     function startMarking() {
         if (!open_) return
+        view.editor.close()
         marking = !marking
         tool = marking ? "highlight" : ""
     }
     // A pen is picked up, or put down. Words already selected are marked at once
     function pick(which) {
+        view.editor.close()
         const words = span.length && selected !== "" && (which === "highlight" || which === "underline" || which === "strike")
         tool = !words && tool === which ? "" : which
         if (words) markText(span[0], span[1], span[2], span[3], span[4])
@@ -204,9 +234,13 @@ Window {
     function addNote(page, x, y, words) { backend.note(page, x, y, words, paints.note) }
     function reword(page, number, words) { backend.reword(page, number, words) }
     function erase(page, number) { backend.erase(page, number) }
-    function undo() { if (unsaved) backend.undo() }
+    function undo() {
+        const sent = commitField()
+        view.editor.drop()
+        if (sent || unsaved) backend.undo()
+    }
     function save() {
-        if (!unsaved) return
+        if (!commitField() && !unsaved) return
         if (reading.askWhere) save_.ask()
         else write(true)
     }
@@ -218,7 +252,7 @@ Window {
         clip.copy()
     }
     function printFile(printer, copies, pages, both) { backend.printFile(printer, copies, pages, both) }
-    function askPrint() { if (!open_) return; backend.askPrinters(); print_.visible = true; print_.forceActiveFocus() }
+    function askPrint() { if (!open_) return; view.editor.close(); backend.askPrinters(); print_.visible = true; print_.forceActiveFocus() }
     function zoomBy(factor) {
         if (!open_) return
         const now = view.scale_ * 72 / 96
@@ -260,7 +294,7 @@ Window {
     Timer { id: still; interval: 700; onTriggered: backend.reading(window.page) }
     onPageChanged: if (open_) still.restart()
     onClosing: close => {
-        if (unsaved && !leaving) {
+        if ((commitField() || unsaved) && !leaving) {
             close.accepted = false
             save_.ask(() => { window.leaving = true; window.close() })
         } else if (open_) {
@@ -271,13 +305,13 @@ Window {
     Shortcut { sequences: [StandardKey.Open]; onActivated: window.choose() }
     Shortcut { sequences: [StandardKey.Find]; onActivated: window.startSearch() }
     Shortcut { sequences: [StandardKey.Print]; onActivated: window.askPrint() }
-    Shortcut { sequences: [StandardKey.Copy]; enabled: !words.activeFocus; onActivated: window.copy() }
+    Shortcut { sequences: [StandardKey.Copy]; enabled: !words.activeFocus && !view.editor.activeFocus; onActivated: window.copy() }
     Shortcut { sequences: [StandardKey.ZoomIn, "Ctrl+="]; onActivated: window.zoomBy(1.2) }
     Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: window.zoomBy(1 / 1.2) }
     Shortcut { sequence: "Ctrl+0"; onActivated: window.fit = "width" }
     Shortcut { sequences: [StandardKey.Close]; onActivated: window.close() }
     Shortcut { sequences: [StandardKey.Save]; enabled: !note_.visible; onActivated: window.save() }
-    Shortcut { sequences: [StandardKey.Undo]; enabled: !note_.visible && !words.activeFocus; onActivated: window.undo() }
+    Shortcut { sequences: [StandardKey.Undo]; enabled: !note_.visible && !words.activeFocus && !view.editor.activeFocus; onActivated: window.undo() }
 
     TextEdit { id: clip; visible: false }
     Loader { id: dialog; active: false; source: "OpenDialog.qml"; onLoaded: item.open() }
@@ -379,6 +413,11 @@ Window {
         focus: true
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape && window.tool !== "") { window.tool = ""; event.accepted = true; return }
+            if (window.reading.form && window.tool === "" && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                window.nextField(view.current, -1, event.key === Qt.Key_Tab)
+                event.accepted = true
+                return
+            }
             const by = { [Qt.Key_Down]: 60, [Qt.Key_Up]: -60, [Qt.Key_PageDown]: height * 0.9, [Qt.Key_PageUp]: -height * 0.9, [Qt.Key_Space]: height * 0.9 }[event.key]
             if (by !== undefined) scrollTo(contentY + by)
             else if (event.key === Qt.Key_Home) go(0)

@@ -120,18 +120,15 @@ To handle, and to verify when building:
 
 Another Linux is easier than Windows. Leave macOS out.
 
-## For the future: filling in forms (added 27 December 2026)
+## Filling in forms (added 27 December 2026)
 
-Umfa Documents (`apps/umfa-documents`) reads, marks up and prints PDF files. It
-cannot fill them in yet. Not started.
+Built in Umfa Documents (`docs/DOCUMENTS.md`, "Forms as built"), tried only with
+made-up forms. Left to do:
 
-1. Show a form's fields on the page: text boxes, tick boxes, choices.
-2. Type into them, move between them with Tab, and save without losing the
-   original.
-3. Try it with real forms (tax, bank, school) before saying it works. Some
-   government forms use XFA, which Poppler cannot fill; say so to the person.
+- Try it with real forms (tax, bank, school) before saying it works. Some
+  government forms use XFA, which Poppler cannot fill; the app says so.
 
-Until then Okular stays in the image, for forms.
+Until that is done Okular stays in the image, for forms.
 
 ## For the future: task cards for terminal tools (added 27 December 2026)
 

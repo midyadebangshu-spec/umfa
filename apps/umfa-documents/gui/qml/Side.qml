@@ -42,7 +42,7 @@ Item {
             Connections {
                 target: window
                 function onSerialChanged() { entry.ask() }
-                function onRemarked(page) { if (page === entry.index) entry.ask() }
+                function onRemarked(page) { if (page < 0 || page === entry.index) entry.ask() }
             }
             Rectangle {
                 id: paper

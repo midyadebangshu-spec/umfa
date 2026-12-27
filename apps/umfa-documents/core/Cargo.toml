@@ -5,6 +5,10 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 
 [dependencies]
+# For drawing the fields Poppler draws wrongly (Bengali, Hindi and the like)
+lopdf = { version = "0.48", default-features = false }
+pango = "0.22"
+pangocairo = "0.22"
 # v22_7 is what lets a drawing be kept as a stamp
 poppler-rs = { version = "0.26", features = ["v22_7"] }
 cairo-rs = { version = "0.22", features = ["pdf", "v1_16"] }

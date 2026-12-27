@@ -69,6 +69,16 @@ Flickable {
         heldPart = 0
     }
     function show(page, part) { scrollTo(tops[page] + part * (tops[page + 1] - tops[page]) - height / 3) }
+    // Brings a field into sight, with room under it
+    function reveal(page, at) {
+        const wide = Math.round(sizes[page][0] * scale_), high = Math.round(sizes[page][1] * scale_)
+        const top = tops[page] + at[1] * high, left = Math.round((contentWidth - wide) / 2) + at[0] * wide
+        if (top < contentY + 20 || top + at[3] * high > contentY + height - 60) scrollTo(top - height / 3)
+        if (left < contentX || left + at[2] * wide > contentX + width)
+            contentX = Math.max(0, Math.min(left - 20, contentWidth - width))
+    }
+    property alias editor: filling
+    FieldEditor { id: filling; scroller: view; z: 2 }
 
     // Asked for a moment after things settle, not at every step of a scroll
     Timer { id: later; interval: 40; onTriggered: view.ask() }
@@ -123,6 +133,18 @@ Flickable {
                 }
             }
 
+            // Where a form can be filled in
+            Repeater {
+                model: window.tool === "" ? window.fields[sheet.page] || [] : []
+                Rectangle {
+                    required property var modelData
+                    x: modelData.at[0] * sheet.width; y: modelData.at[1] * sheet.height
+                    width: modelData.at[2] * sheet.width; height: modelData.at[3] * sheet.height
+                    radius: modelData.kind === "radio" ? width / 2 : 2
+                    color: "#1F3D7DD9"
+                }
+            }
+
             // What was looked for, and what is selected
             Repeater {
                 model: window.hits[sheet.page] || []
@@ -159,9 +181,12 @@ Flickable {
                 // Of marks one over another, the last made is on top
                 function markAt(x, y) { return under((window.marks[sheet.page] || []).slice().reverse(), x, y) }
                 function linkAt(x, y) { return window.tool === "" ? under(window.links[sheet.page], x, y) : undefined }
+                function fieldAt(x, y) { return window.tool === "" ? under(window.fields[sheet.page], x, y) : undefined }
                 readonly property var over: markAt(mouseX, mouseY)
+                readonly property var field: fieldAt(mouseX, mouseY)
                 cursorShape: window.tool === "draw" || window.tool === "note" ? Qt.CrossCursor
                     : window.tool === "erase" ? (over ? Qt.PointingHandCursor : Qt.ArrowCursor)
+                    : field ? (field.kind === "line" || field.kind === "lines" || field.kind === "password" ? Qt.IBeamCursor : Qt.PointingHandCursor)
                     : linkAt(mouseX, mouseY) || (over && over.kind === "note") ? Qt.PointingHandCursor : Qt.IBeamCursor
                 onPressed: event => {
                     view.forceActiveFocus()
@@ -197,6 +222,13 @@ Flickable {
                         return
                     }
                     const mark = markAt(event.x, event.y)
+                    const field = fieldAt(event.x, event.y)
+                    if (field) {
+                        view.editor.open(sheet.page, field)
+                        view.editor.cursorAt(event.x - field.at[0] * width, event.y - field.at[1] * height)
+                        if (view.editor.boxed) view.editor.toggle()
+                        return
+                    }
                     if (window.tool === "erase") {
                         if (mark) window.erase(sheet.page, mark.number)
                     } else if (mark && mark.kind === "note") {

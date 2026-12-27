@@ -2,7 +2,7 @@
 //! PDF's own annotations, so other viewers show them too. No name is written
 //! into the file.
 
-use super::{Area, Pdf};
+use super::{Area, Fill, Pdf};
 use glib::translate::ToGlibPtr;
 use poppler::ffi;
 use std::f64::consts::PI;
@@ -35,12 +35,14 @@ pub enum Change {
     Reword { page: usize, mark: usize, words: String },
     Draw { page: usize, points: Vec<(f64, f64)>, colour: [u8; 3] },
     Erase { page: usize, mark: usize },
+    /// A form's field, by the file's number for it
+    Fill { page: usize, id: i32, fill: Fill },
 }
 
 impl Change {
     pub fn page(&self) -> usize {
         match self {
-            Change::Text { page, .. } | Change::Note { page, .. } | Change::Reword { page, .. } | Change::Draw { page, .. } | Change::Erase { page, .. } => *page,
+            Change::Text { page, .. } | Change::Note { page, .. } | Change::Reword { page, .. } | Change::Draw { page, .. } | Change::Erase { page, .. } | Change::Fill { page, .. } => *page,
         }
     }
 }
@@ -147,6 +149,7 @@ impl Pdf {
             // A drawing's picture, to attach once the stamp is on the page
             let mut drawing = None;
             let added = match change {
+                Change::Fill { id, fill, .. } => return self.fill(page, *id, fill),
                 Change::Text { shade, areas, colour, .. } => {
                     let Some(first) = areas.first() else { return false };
                     let mut round = self.upward(page, *first);
@@ -242,6 +245,7 @@ impl Pdf {
             std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&half)?;
             let address = glib::filename_to_uri(&half, None).map_err(io::Error::other)?;
             self.document.save(&address).map_err(io::Error::other)?;
+            self.redraw_fields(&half)?;
             let mode = std::fs::metadata(like)?.permissions().mode() & 0o777;
             std::fs::set_permissions(&half, std::fs::Permissions::from_mode(mode | 0o200))?;
             std::fs::File::open(&half)?.sync_all()?;
@@ -251,6 +255,29 @@ impl Pdf {
             let _ = std::fs::remove_file(&half);
         }
         written
+    }
+}
+
+impl Pdf {
+    /// Whether any field has been filled with writing Poppler draws wrongly
+    pub fn misdraws(&self) -> bool {
+        !self.misdrawn.borrow().is_empty()
+    }
+
+    /// Draws those fields properly in the file just saved at `at`. It is left
+    /// as Poppler wrote it if that cannot be done soundly
+    fn redraw_fields(&self, at: &Path) -> io::Result<()> {
+        if !self.misdraws() {
+            return Ok(());
+        }
+        let plain = std::fs::read(at)?;
+        let Some(better) = super::shaped::redraw(plain.clone(), self.password.as_deref(), &self.misdrawn.borrow()) else { return Ok(()) };
+        std::fs::write(at, better)?;
+        let sound = Pdf::open(at, self.password.as_deref()).is_ok_and(|p| p.pages() == self.pages());
+        if !sound {
+            std::fs::write(at, plain)?;
+        }
+        Ok(())
     }
 }
 

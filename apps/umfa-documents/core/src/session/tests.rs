@@ -66,3 +66,84 @@ fn keeps_only_a_few_drawn_pages() {
     assert_eq!(bitmaps, PAGES_KEPT);
     std::fs::remove_dir_all(at).unwrap();
 }
+
+#[test]
+fn a_form_is_filled_gone_through_undone_and_saved() {
+    use crate::pdf::tests::folder;
+    use crate::pdf::Fill;
+    let at = folder("filling");
+    let mut session = Session::new(None, at.clone());
+    session.open(crate::pdf::forms_sample(&at));
+    assert_eq!(session.view()["form"], true);
+
+    // Tab goes along the rows, on to the next page and round again
+    let mut from = None;
+    let mut seen = Vec::new();
+    for _ in 0..11 {
+        let (page, field) = session.next_field(from, true, 0).unwrap();
+        from = Some((page, field["id"].as_i64().unwrap() as i32));
+        seen.push((page, field["label"].as_str().unwrap().to_string()));
+    }
+    assert_eq!(seen[0], (0, "First name".into()));
+    assert_eq!((seen[9].clone(), seen[10].clone()), ((1, "more".into()), (0, "First name".into())));
+    let (page, field) = session.next_field(Some((0, field_id(&session, "First name"))), false, 0).unwrap();
+    assert_eq!((page, field["label"].as_str()), (1, Some("more")));
+
+    let drawn = session.picture(0, 100, false).unwrap();
+    let id = field_id(&session, "First name");
+    assert!(session.mark(0, Making::Fill { id, fill: Fill::Text("Priya".into()) }, ""));
+    assert!(!drawn.exists() && session.last_is_fill());
+    assert_eq!(session.view()["changed"], true);
+    assert!(!session.mark(0, Making::Fill { id, fill: Fill::Text("Priya".into()) }, ""));
+    assert!(session.mark(0, Making::Fill { id, fill: Fill::Text("Priya S".into()) }, ""));
+    assert_eq!(session.undo(), Some(0));
+    assert_eq!(session.fields(0)[0]["text"], "Priya");
+
+    assert!(session.save(false));
+    assert_eq!(session.view()["name"], "form (filled).pdf");
+    assert_eq!(session.view()["changed"], false);
+    assert_eq!(session.fields(0)[0]["text"], "Priya");
+
+    // Turned right, what was at the top is at the right
+    session.turn();
+    let place = session.fields(0)[0]["at"].clone();
+    assert!(place[0].as_f64().unwrap() > 0.8 && place[2].as_f64().unwrap() < 0.1, "{place}");
+    std::fs::remove_dir_all(at).unwrap();
+}
+
+fn field_id(session: &Session, label: &str) -> i32 {
+    session.fields(0).as_array().unwrap().iter().find(|f| f["label"] == label).unwrap()["id"].as_i64().unwrap() as i32
+}
+
+/// The screen is drawn from the file as it would be saved, while a field holds
+/// writing that Poppler would draw wrongly
+#[test]
+fn indian_writing_is_drawn_joined_before_and_after_saving() {
+    use crate::pdf::tests::folder;
+    use crate::pdf::Fill;
+    let at = folder("joined");
+    let mut session = Session::new(None, at.clone());
+    session.open(crate::pdf::forms_sample(&at));
+    let id = field_id(&session, "First name");
+    let drawn = |session: &mut Session| std::fs::read(session.picture(0, 400, false).unwrap()).unwrap();
+    let blank = drawn(&mut session);
+
+    assert!(session.mark(0, Making::Fill { id, fill: Fill::Text("প্রিয়া".into()) }, ""));
+    assert!(session.shown.is_some());
+    let joined = drawn(&mut session);
+    assert!(joined != blank);
+
+    assert_eq!(session.undo(), Some(0));
+    assert!(session.shown.is_none());
+    assert!(drawn(&mut session) == blank);
+
+    assert!(session.mark(0, Making::Fill { id, fill: Fill::Text("প্রিয়া".into()) }, ""));
+    assert!(session.save(false));
+    assert!(session.shown.is_none());
+    assert_eq!(session.fields(0)[0]["text"], "প্রিয়া");
+    // A new drawing, from the file, the same as before saving
+    session.turns = 0;
+    session.forget_pictures();
+    assert!(drawn(&mut session) == joined);
+    std::fs::remove_dir_all(at).unwrap();
+}

@@ -26,7 +26,7 @@ Rectangle {
             x: 20; y: 20
             width: parent.width - 40
             spacing: 12
-            Txt { text: "Save your marks?"; font.pixelSize: 22; font.weight: Font.DemiBold }
+            Txt { text: window.reading.form ? "Save your changes?" : "Save your marks?"; font.pixelSize: 22; font.weight: Font.DemiBold }
             Txt {
                 width: parent.width
                 wrapMode: Text.WordWrap

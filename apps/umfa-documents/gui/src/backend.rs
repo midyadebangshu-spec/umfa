@@ -26,9 +26,14 @@ pub mod qobject {
         fn selected(self: Pin<&mut Backend>, page: i32, areas: &QString, text: &QString);
         #[qsignal]
         fn printers(self: Pin<&mut Backend>, list: &QString);
-        /// The marks on a page have changed, so it is to be drawn again
+        /// A page has changed, so it is to be drawn again; with `all`, any may
+        /// have. `page` is -1 when there is none to go to
         #[qsignal]
-        fn redrawn(self: Pin<&mut Backend>, page: i32);
+        fn redrawn(self: Pin<&mut Backend>, page: i32, all: bool);
+        /// The field that was moved to
+        #[qsignal]
+        #[cxx_name = "fieldAt"]
+        fn field_at(self: Pin<&mut Backend>, page: i32, field: &QString);
         #[qsignal]
         fn saved(self: Pin<&mut Backend>, ok: bool);
 
@@ -67,6 +72,12 @@ pub mod qobject {
         fn draw(self: Pin<&mut Self>, page: i32, points: &QString, paint: &QString);
         #[qinvokable]
         fn erase(self: Pin<&mut Self>, page: i32, mark: i32);
+        /// `value` is JSON: {"text": …}, {"on": …} or {"choose": [0, …]}
+        #[qinvokable]
+        fn fill(self: Pin<&mut Self>, page: i32, id: i32, value: &QString);
+        /// Asks for the field after or before this one; `id` -1 for none yet
+        #[qinvokable]
+        fn tab(self: Pin<&mut Self>, page: i32, id: i32, forward: bool);
         #[qinvokable]
         fn undo(self: Pin<&mut Self>);
         /// Over the file itself, or else into a copy beside it
@@ -86,7 +97,7 @@ use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
-use umfa_documents_core::pdf::Shade;
+use umfa_documents_core::pdf::{Fill, Shade};
 use umfa_documents_core::session::{Making, Session};
 use umfa_documents_core::{from_argument, print, recent};
 
@@ -103,6 +114,7 @@ pub enum Ask {
     Mark(i32, Making, String),
     Undo,
     Save(bool),
+    Tab(i32, i32, bool),
 }
 
 pub enum Reply {
@@ -112,7 +124,8 @@ pub enum Reply {
     Searched,
     Selected(i32, String, String),
     Printers(String),
-    Redrawn(i32),
+    Redrawn(i32, bool),
+    Field(i32, String),
     Saved(bool),
 }
 
@@ -205,16 +218,26 @@ fn work(asks: Receiver<Ask>, replies: Sender<Reply>) {
                 changed = true;
             }
             Some(Ask::Mark(page, making, paint)) => {
+                let fill = matches!(making, Making::Fill { .. });
                 if session.mark(page.max(0) as usize, making, &paint) {
-                    let _ = replies.send(Reply::Redrawn(page));
+                    // Filled where one is already looking: the screen stays put
+                    let _ = replies.send(Reply::Redrawn(if fill { -1 } else { page }, fill));
                     tell = true;
                 }
             }
             Some(Ask::Undo) => {
+                let fill = session.last_is_fill();
                 if let Some(page) = session.undo() {
-                    let _ = replies.send(Reply::Redrawn(page as i32));
+                    let _ = replies.send(Reply::Redrawn(page as i32, fill));
                 }
                 tell = true;
+            }
+            Some(Ask::Tab(page, id, forward)) => {
+                let page = page.max(0) as usize;
+                let from = (id >= 0).then_some((page, id));
+                if let Some((page, field)) = session.next_field(from, forward, page) {
+                    let _ = replies.send(Reply::Field(page as i32, field.to_string()));
+                }
             }
             Some(Ask::Save(over)) => {
                 saved = Some(session.save(over));
@@ -226,7 +249,7 @@ fn work(asks: Receiver<Ask>, replies: Sender<Reply>) {
                 if let Some(((page, width), small)) = next {
                     let number = page.max(0) as usize;
                     if let Some(path) = session.picture(number, width, small) {
-                        let on = if small { json!({}) } else { json!({ "links": session.links(number), "marks": session.marks(number) }) };
+                        let on = if small { json!({}) } else { json!({ "links": session.links(number), "marks": session.marks(number), "fields": session.fields(number) }) };
                         let url = QUrl::from_local_file(&QString::from(&path.to_string_lossy().into_owned()));
                         let _ = replies.send(Reply::Drawn(page, small, url.to_qstring().to_string(), width, on.to_string()));
                     }
@@ -330,6 +353,24 @@ impl qobject::Backend {
         self.ask(Ask::Mark(page, Making::Erase { mark: mark.max(0) as usize }, String::new()));
     }
 
+    pub fn fill(self: Pin<&mut Self>, page: i32, id: i32, value: &QString) {
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(&value.to_string()) else { return };
+        let fill = if let Some(text) = value["text"].as_str() {
+            Fill::Text(text.to_string())
+        } else if let Some(on) = value["on"].as_bool() {
+            Fill::Tick(on)
+        } else if let Some(which) = value["choose"].as_array() {
+            Fill::Choose(which.iter().filter_map(|i| i.as_u64()).map(|i| i as usize).collect())
+        } else {
+            return;
+        };
+        self.ask(Ask::Mark(page, Making::Fill { id, fill }, String::new()));
+    }
+
+    pub fn tab(self: Pin<&mut Self>, page: i32, id: i32, forward: bool) {
+        self.ask(Ask::Tab(page, id, forward));
+    }
+
     pub fn undo(self: Pin<&mut Self>) {
         self.ask(Ask::Undo);
     }
@@ -350,7 +391,8 @@ impl qobject::Backend {
                 Reply::Searched => self.as_mut().searched(),
                 Reply::Selected(page, areas, text) => self.as_mut().selected(page, &QString::from(&areas), &QString::from(&text)),
                 Reply::Printers(list) => self.as_mut().printers(&QString::from(&list)),
-                Reply::Redrawn(page) => self.as_mut().redrawn(page),
+                Reply::Redrawn(page, all) => self.as_mut().redrawn(page, all),
+                Reply::Field(page, field) => self.as_mut().field_at(page, &QString::from(&field)),
                 Reply::Saved(ok) => self.as_mut().saved(ok),
             }
         }

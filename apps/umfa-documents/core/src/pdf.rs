@@ -1,11 +1,16 @@
 //! One open PDF. Places are in points from the top left of the page as it is
 //! stored; turning the view is worked out here, so the screens need not know.
 
+mod forms;
 mod marks;
+mod shaped;
+pub use forms::{Control, Field, Fill};
 pub use marks::{Change, Mark, Shade};
 
 use poppler::ffi;
 use glib::translate::ToGlibPtr;
+use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::ffi::CStr;
 use std::f64::consts::PI;
 use std::io::Write;
@@ -102,6 +107,11 @@ pub struct Pdf {
     sizes: Vec<(f64, f64)>,
     /// It took a password to open
     pub protected: bool,
+    /// It is a form with something to fill in
+    pub fillable: bool,
+    password: Option<String>,
+    /// Fields filled with writing that Poppler draws wrongly, by name
+    misdrawn: RefCell<BTreeSet<String>>,
 }
 
 impl Pdf {
@@ -119,7 +129,9 @@ impl Pdf {
         if sizes.is_empty() {
             return Err(Refused::Broken);
         }
-        Ok(Pdf { document, sizes, protected: password.is_some() })
+        let mut pdf = Pdf { document, sizes, protected: password.is_some(), fillable: false, password: password.map(String::from), misdrawn: Default::default() };
+        pdf.fillable = pdf.has_fields();
+        Ok(pdf)
     }
 
     pub fn pages(&self) -> usize {
@@ -315,5 +327,7 @@ impl Pdf {
     }
 }
 
+#[cfg(test)]
+pub(crate) use forms::tests::form as forms_sample;
 #[cfg(test)]
 pub(crate) mod tests;

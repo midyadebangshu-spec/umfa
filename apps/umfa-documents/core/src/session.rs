@@ -23,6 +23,9 @@ pub struct Session {
     pictures: PathBuf,
     path: Option<PathBuf>,
     pdf: Option<Pdf>,
+    /// The file as it would be saved, to draw pages from while a field holds
+    /// writing Poppler draws wrongly
+    shown: Option<Pdf>,
     /// What the file was opened with, to open it again when undoing
     password: Option<String>,
     /// Marks not yet saved
@@ -51,7 +54,7 @@ pub struct Session {
 impl Session {
     pub fn new(recent: Option<PathBuf>, pictures: PathBuf) -> Session {
         let spare = Path::new(&std::env::var_os("HOME").unwrap_or_default()).join("Documents");
-        Session { recent, pictures, spare, password: None, changes: Vec::new(), ours: false, path: None, pdf: None, locked: false, turns: 0, start: 0, said: String::new(), told: 0, file: 0, made: 0, serial: 0, drawn: Default::default(), search: None }
+        Session { recent, pictures, spare, password: None, changes: Vec::new(), ours: false, path: None, pdf: None, shown: None, locked: false, turns: 0, start: 0, said: String::new(), told: 0, file: 0, made: 0, serial: 0, drawn: Default::default(), search: None }
     }
 
     fn name(&self) -> String {
@@ -80,6 +83,7 @@ impl Session {
                 let left = self.recent.as_deref().map(|r| recent::note(r, &path, None)).unwrap_or(0);
                 self.start = left.min(pdf.pages() - 1);
                 self.pdf = Some(pdf);
+                self.shown = None;
                 self.password = password.map(String::from);
                 self.changes.clear();
                 self.ours = false;
@@ -88,9 +92,13 @@ impl Session {
                 self.path = Some(path);
                 self.file += 1;
                 self.forget_pictures();
+                if self.pdf.as_ref().is_some_and(Pdf::unfillable) {
+                    self.say("This kind of form (XFA) cannot be filled in here. Ask the sender for another copy.");
+                }
             }
             Err(Refused::Password) => {
                 self.pdf = None;
+                self.shown = None;
                 self.changes.clear();
                 self.locked = true;
                 self.path = Some(path);
@@ -159,7 +167,7 @@ impl Session {
         }
         self.made += 1;
         let path = self.pictures.join(format!("{}-{}.bmp", if small { "small" } else { "page" }, self.made));
-        pdf.draw(page, width, self.turns)?.save(&path).ok()?;
+        self.shown.as_ref().unwrap_or(pdf).draw(page, width, self.turns)?.save(&path).ok()?;
         list.push_back(((page, width), path.clone()));
         if list.len() > if small { SMALL_KEPT } else { PAGES_KEPT } {
             if let Some((_, old)) = list.pop_front() {
@@ -227,7 +235,7 @@ impl Session {
         let copy = self.pictures.join("print.pdf");
         let arguments = print::arguments(job, &self.name(), &copy, pdf.pages())?;
         let made = if pdf.protected {
-            pdf.copy_for_printing(&copy).map_err(|_| ())
+            self.shown.as_ref().unwrap_or(pdf).copy_for_printing(&copy).map_err(|_| ())
         } else {
             pdf.save(&copy, path).map_err(|_| ())
         };
@@ -261,6 +269,7 @@ impl Session {
             "file": self.file,
             "told": self.told,
             "changed": !self.changes.is_empty(),
+            "form": self.pdf.as_ref().is_some_and(|p| p.fillable),
             "askWhere": !self.ours,
             "pages": pages,
             "start": self.start,

@@ -1,4 +1,4 @@
-# Umfa Documents: plan (2026-12-27; step 1, the marking half of step 2, and most of step 3 built)
+# Umfa Documents: plan (2026-12-27; steps 1 and 2 and most of step 3 built)
 
 Our own viewer for PDF files, doing what Ubuntu's Document Viewer (Papers) does,
 in Umfa's look. It takes Okular's place. QML screens, Rust backend,
@@ -8,7 +8,7 @@ in Umfa's look. It takes Okular's place. QML screens, Rust backend,
 | Step | Holds |
 |---|---|
 | 1. Read and print (built) | Open from Files or a button; recent files; continuous scroll; go to page; zoom, fit width, fit page; rotate; pages and contents at the side; search; select and copy; links; password-protected files; opens where you left off; print |
-| 2. Fill in and mark | Mark (built): highlight, underline, strike through, note, draw, erase, undo, save. Still to do: fill in forms |
+| 2. Fill in and mark (built) | Mark: highlight, underline, strike through, note, draw, erase. Fill in forms. Undo and save |
 | 3. Into the image | Opens PDFs by default (built). Still to do: boot test; take Okular out |
 | Later | Sign, full-screen presentation, comic books and DjVu |
 
@@ -75,6 +75,38 @@ placement by test on turned and trimmed pages, and the saved marks drawn by
 Ghostscript. Not tried: Okular, Firefox or a phone opening a marked file; a
 signed or a scanned document; touch or a drawing tablet.
 
+## Forms as built
+- Text (one line or several, passwords), tick boxes, round one-of-a-group
+  buttons, drop-downs (also ones that may be typed in) and lists. Fields that
+  can be filled are tinted.
+- Click a field, or press Tab and Shift+Tab to go through them, across pages.
+  Space ticks. Arrows and Enter choose from a list. Enter or Esc leaves a field.
+- What is filled in is saved in the PDF's own fields, so it can be changed
+  later. A copy is named `name (filled).pdf`. Undo, saving and printing work as
+  for marks.
+- Not done on purpose: scripts are not run, so a form's totals are not worked
+  out; buttons that send or clear the form do nothing; signature fields are left
+  alone.
+- **Bengali, Hindi, Arabic and other joined writing is drawn by Umfa itself.**
+  Poppler 24.02 sets one letter at a time, which breaks them, and no Poppler
+  release note up to 26.12 says it has changed. So for a field filled here with
+  such writing, the text is shaped with Pango and put into the saved PDF as
+  outlines (`core/src/pdf/shaped.rs`, with `lopdf`). The screen and printouts
+  are drawn from that file, so they match. English is left to Poppler. Limits:
+  - A field someone else filled, in a form that asks each viewer to draw its
+    fields, shows Poppler's drawing until something is filled here.
+  - Some encrypted files cannot be read by `lopdf` (tried: ones made by
+    `mutool`). They keep Poppler's drawing; the saved text is still right.
+  - AES-encrypted forms have not been seen to be redrawn: only RC4 was tried.
+  - A box of several lines may set these letters a little smaller, so that the
+    last line fits.
+- A form that only Adobe's programs can show (XFA) is told apart by the words on
+  its "Please wait" page, and the person is told.
+
+Tried on the development PC, driving the built app, with made-up forms; a saved
+Bengali, Hindi and Arabic one was also drawn with MuPDF. Not tried: a real tax, bank or school form; a real XFA form; a form filled here and
+opened elsewhere (beyond Poppler's own tools); a password-protected form.
+
 ## Screens
 One window, about 900×640:
 
@@ -89,7 +121,8 @@ One window, about 900×640:
 
 ## In the image
 Since 27 December 2026 the image holds Documents and opens PDF files with it.
-Okular stays until ours fills in forms. No boot test of it yet.
+Okular stays until ours has filled in real forms (`ROADMAP.md`). No boot test of
+it yet.
 
 Step 3 added: `libpoppler-glib-dev` to the image build, the Poppler library
 to the image, the app to `build-iso.yml`, `build-iso.sh` and `rebrand.sh`.
