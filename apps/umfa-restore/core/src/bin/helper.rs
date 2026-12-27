@@ -4,6 +4,7 @@
 //!     umfa-restore-helper keep-boot      around each change apt makes (70umfa-restore-boot)
 //!     umfa-restore-helper restore <n>    with pkexec, from the Restore app
 //!     umfa-restore-helper undo           the same
+//!     umfa-restore-helper boot-menu <device>   from the boot menu, before the system starts
 //!
 //! If the desktop will not open, restore from a text screen (Ctrl+Alt+F3):
 //!     snapper list
@@ -12,7 +13,7 @@
 use std::fs;
 use std::path::Path;
 use std::process::{Command, ExitCode};
-use umfa_restore_core::{boot, disk, setup};
+use umfa_restore_core::{boot, disk, menu, setup};
 
 const TOP: &str = "/run/umfa-restore/top";
 
@@ -73,9 +74,66 @@ fn note_undo() -> Result<(), String> {
     done
 }
 
+/// What the startup script takes to mean: restart now
+const RESTORED: u8 = 10;
+const BOOT: &str = "/run/umfa-restore/boot";
+
+/// `/boot` of the installed system, mounted, where it is a partition of its own
+fn mount_boot(top: &Path) -> Result<Option<&'static Path>, String> {
+    let fstab = fs::read_to_string(top.join(disk::SYSTEM).join("etc/fstab")).unwrap_or_default();
+    let Some((what, kind)) = setup::listed_at(&fstab, "/boot") else { return Ok(None) };
+    let device = match what.strip_prefix("UUID=") {
+        Some(uuid) => {
+            let found = Command::new("blkid").args(["-U", uuid.trim_matches('"')]).output().map_err(|e| format!("blkid could not be started: {e}"))?;
+            String::from_utf8_lossy(&found.stdout).trim().to_string()
+        }
+        None => what,
+    };
+    fs::create_dir_all(BOOT).map_err(|e| e.to_string())?;
+    run("mount", &["-t", &kind, &device, BOOT]).map_err(|_| "The startup files cannot be reached".to_string())?;
+    Ok(Some(Path::new(BOOT)))
+}
+
+/// Asks on the text screen which day to go back to, and does it
+fn boot_menu(device: &str) -> ExitCode {
+    let work = || -> Result<bool, String> {
+        fs::create_dir_all(TOP).map_err(|e| e.to_string())?;
+        run("mount", &["-t", "btrfs", "-o", "subvolid=5", device, TOP])?;
+        let top = Path::new(TOP);
+        menu::use_zone(top);
+        let done = match menu::choose(&menu::entries(top, &menu::local), &mut std::io::stdin().lock(), &mut std::io::stdout()) {
+            None => Ok(false),
+            Some(number) => {
+                println!("Going back. Do not switch the computer off.");
+                let done = mount_boot(top).and_then(|live| disk::restore(top, number, &disk::Tool, live));
+                let _ = run("umount", &[BOOT]);
+                done.map(|()| true)
+            }
+        };
+        let _ = run("umount", &[TOP]);
+        done
+    };
+    match work() {
+        Ok(true) => {
+            println!("Done. The computer starts again in 5 seconds.");
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            ExitCode::from(RESTORED)
+        }
+        Ok(false) => ExitCode::SUCCESS,
+        Err(problem) => {
+            println!("\nIt could not go back: {problem}\nPress Enter to start the computer.");
+            let _ = std::io::stdin().read_line(&mut String::new());
+            ExitCode::SUCCESS
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if let ["boot-menu", device] = args[..] {
+        return boot_menu(device);
+    }
     let done = match args[..] {
         ["setup"] => setup::prepare().and_then(|()| note_undo()).and_then(|()| keep_boot()),
         ["keep-boot"] => keep_boot(),
@@ -84,7 +142,7 @@ fn main() -> ExitCode {
             Err(_) => Err("Not a restore point".into()),
         },
         ["undo"] => on_top(|top| disk::undo(top, own_boot())),
-        _ => Err("usage: umfa-restore-helper setup | keep-boot | restore <number> | undo".into()),
+        _ => Err("usage: umfa-restore-helper setup | keep-boot | restore <number> | undo | boot-menu <device>".into()),
     };
     match done {
         Ok(()) => ExitCode::SUCCESS,

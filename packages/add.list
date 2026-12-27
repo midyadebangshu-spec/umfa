@@ -14,10 +14,14 @@ packagekit
 # What Umfa Backup (apps/umfa-backup) copies files with
 restic
 
+# The memory test in the boot menu
+memtest86+
+
 # Btrfs + snapshots
 btrfs-progs
 snapper
-# grub-btrfs: NOT in the 26.04 archive (verified). Need a snapshot-boot alternative: package it ourselves or skip for v1.0.
+# grub-btrfs: NOT in the 26.04 archive (verified). Umfa has its own boot menu entry
+# instead (overlay/etc/grub.d/15_umfa_restore).
 btrfs-assistant
 
 # Codecs, fonts, firmware

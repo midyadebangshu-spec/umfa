@@ -959,6 +959,7 @@ dependencies = [
  "serde_json",
  "umfa-monitor-core",
  "umfa-quick",
+ "umfa-restore-core",
  "umfa-settings-core",
 ]
 
@@ -974,6 +975,14 @@ dependencies = [
 name = "umfa-quick"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "umfa-restore-core"
+version = "0.1.0"
+dependencies = [
+ "libc",
  "serde_json",
 ]
 

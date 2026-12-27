@@ -1,6 +1,6 @@
 //! One sitting with Help: look, fix, look again, and put back.
 
-use crate::{apps, bluetooth, camera, drivers, drives, finish, health, internet, line, media, microphone, open, printer, report, screen, slow, sound, space, updates, Check, Finding};
+use crate::{apps, bluetooth, camera, drivers, drives, finish, health, internet, line, media, microphone, open, printer, report, screen, slow, sound, space, startup, updates, Check, Finding};
 use serde_json::{json, Value};
 use std::time::Duration;
 
@@ -182,7 +182,7 @@ impl<C: Check> Part for Session<C> {
 }
 
 /// The checks, in the order they are looked at: the quick ones first
-pub const CHECKS: [&str; 15] = ["sound", "microphone", "camera", "bluetooth", "screen", "drives", "apps", "media", "printer", "updates", "health", "space", "slow", "drivers", "internet"];
+pub const CHECKS: [&str; 16] = ["sound", "microphone", "camera", "bluetooth", "screen", "drives", "apps", "media", "printer", "updates", "health", "startup", "space", "slow", "drivers", "internet"];
 
 pub struct Help {
     made_up: bool,
@@ -215,6 +215,7 @@ impl Help {
                 ("media", part::<media::Checks>(made_up)),
                 ("drivers", part::<drivers::Checks>(made_up)),
                 ("health", part::<health::Checks>(made_up)),
+                ("startup", part::<startup::Checks>(made_up)),
             ],
             space: space::Session::new(made_up),
             said: String::new(),

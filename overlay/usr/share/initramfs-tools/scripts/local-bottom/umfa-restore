@@ -1,0 +1,19 @@
+#!/bin/sh
+# "Go back to an earlier day", chosen in the boot menu. The system's disk is
+# unlocked and found by now, and nothing from it has started.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+grep -qw umfa.restore /proc/cmdline || exit 0
+[ -x /usr/bin/umfa-restore-helper ] || exit 0
+device=$(awk -v at="$rootmnt" '$2 == at { d = $1 } END { print d }' /proc/mounts)
+[ -n "$device" ] || exit 0
+
+/usr/bin/umfa-restore-helper boot-menu "$device" </dev/console >/dev/console 2>&1
+# 10: it went back, and this start is of the system that was left
+if [ $? -eq 10 ]; then
+    sync
+    reboot -f
+fi
+exit 0

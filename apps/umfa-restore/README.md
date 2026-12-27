@@ -19,8 +19,10 @@ as root. `gui/` is the screen. `preview.sh` shows it with made-up points.
 Limits:
 
 - **Not yet tried on an installed Btrfs system**, encrypted or not. The disk
-  and startup-file steps are tested with plain folders.
-- No entry in the boot menu (grub-btrfs is not in Ubuntu 26.04). If the desktop
-  will not open: Ctrl+Alt+F3, `snapper list`, then
-  `sudo umfa-restore-helper restore <number> && sudo reboot`.
+  and startup-file steps are tested with plain folders, and in the boot test on a
+  small Btrfs disk.
+- The boot menu has "Go back to an earlier day" (our own entry: grub-btrfs is not
+  in Ubuntu 26.04). It has not been chosen on a real start yet. With the desktop
+  up but broken, Ctrl+Alt+F3, `snapper list`, then
+  `sudo umfa-restore-helper restore <number> && sudo reboot` also works.
 - Installing from Flathub makes no restore point of its own.

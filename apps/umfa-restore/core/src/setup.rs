@@ -31,6 +31,15 @@ pub fn boot_listed(fstab: &str) -> bool {
     fstab.lines().filter(|line| !line.trim_start().starts_with('#')).any(|line| line.split_whitespace().nth(1) == Some("/boot"))
 }
 
+/// What /etc/fstab says is mounted at `at`: (what, its kind of file system)
+pub fn listed_at(fstab: &str, at: &str) -> Option<(String, String)> {
+    fstab.lines().filter(|line| !line.trim_start().starts_with('#')).find_map(|line| {
+        let mut words = line.split_whitespace();
+        let (what, point, kind) = (words.next()?, words.next()?, words.next()?);
+        (point == at).then(|| (what.to_string(), kind.to_string()))
+    })
+}
+
 /// Are the startup files on their own partition, so that a copy of them is needed
 pub fn boot_apart() -> bool {
     fs::read_to_string("/proc/self/mountinfo").is_ok_and(|mounts| mounted(&mounts, "/boot").is_some())
@@ -102,6 +111,7 @@ mod tests {
         // An encrypted install, with /boot apart
         assert_eq!(layout(&format!("{UMFA}50 29 8:3 / /boot rw - ext4 /dev/sda3 rw\n")), Some("/dev/sda2".into()));
         assert!(boot_listed("# /boot was here\nUUID=1 /boot ext4 defaults 0 2\n"));
+        assert_eq!(listed_at("# x\nUUID=1 /boot ext4 defaults 0 2\n", "/boot"), Some(("UUID=1".into(), "ext4".into())));
         assert!(!boot_listed("# UUID=1 /boot ext4\nUUID=2 /boot/efi vfat umask=0077 0 2\n"));
     }
 

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Puts what "Go back to an earlier day" needs into the startup image
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+. /usr/share/initramfs-tools/hook-functions
+
+[ -x /usr/bin/umfa-restore-helper ] || exit 0
+copy_exec /usr/bin/umfa-restore-helper /usr/bin
+copy_exec "$(command -v btrfs)" /usr/bin
+copy_exec "$(command -v blkid)" /usr/sbin

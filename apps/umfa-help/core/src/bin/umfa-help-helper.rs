@@ -1,12 +1,16 @@
-//! The part of Help that runs as administrator. It does these two things and
-//! nothing else: it never runs a command it is given.
+//! The part of Help that runs as administrator. It does the few things listed
+//! below and nothing else: it never runs a command it is given.
 //!
 //!     umfa-help-helper finish-update     (with pkexec)
 //!     umfa-help-helper clean-packages    the same
+//!
+//! `repair-startup` works only from the Umfa USB stick. It takes no disk or
+//! folder: it finds the one installed system itself.
 
 use std::fs::File;
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
+use umfa_help_core::startup;
 
 /// Keep the settings files already there, so nothing stops to ask a question
 const KEEP: [&str; 4] = ["-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"];
@@ -80,6 +84,82 @@ fn install_drivers() -> bool {
     run("/usr/bin/ubuntu-drivers", &["install"])
 }
 
+/// What a program prints
+fn said(program: &str, words: &[&str]) -> String {
+    Command::new(program)
+        .env_clear()
+        .env("PATH", "/usr/sbin:/usr/bin:/sbin:/bin")
+        .args(words)
+        .output()
+        .map(|done| String::from_utf8_lossy(&done.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+/// Where the installed system is put together, to work inside it
+const AT: &str = "/run/umfa-repair";
+
+/// The disk that the partition `what` (a path or "UUID=…") lies on
+fn disk_of(what: &str) -> Option<String> {
+    let partition = match what.strip_prefix("UUID=") {
+        Some(uuid) => said("/usr/sbin/blkid", &["-U", uuid.trim_matches('"')]),
+        None => what.to_string(),
+    };
+    let parent = said("/usr/bin/lsblk", &["-n", "-d", "-o", "PKNAME", &partition]);
+    (!parent.is_empty()).then(|| format!("/dev/{parent}"))
+}
+
+/// With the system mounted at `AT`: GRUB installed again, and its menu written
+fn mend(device: &str) -> Result<(), String> {
+    let fstab = std::fs::read_to_string(format!("{AT}/etc/fstab")).map_err(|_| "No installed system on this disk")?;
+    if !Path::new(&format!("{AT}/usr/sbin/grub-install")).exists() {
+        return Err("The installed system has no GRUB to put back".into());
+    }
+    let must = |done: bool, what: &str| done.then_some(()).ok_or_else(|| format!("{what} failed"));
+    let mounts = startup::mounts(&fstab);
+    for (what, at) in &mounts {
+        must(run("/usr/bin/mount", &[what, &format!("{AT}{at}")]), at)?;
+    }
+    for dir in ["/dev", "/proc", "/sys"] {
+        let inside = format!("{AT}{dir}");
+        must(run("/usr/bin/mount", &["--rbind", dir, &inside]) && run("/usr/bin/mount", &["--make-rslave", &inside]), dir)?;
+    }
+    must(run("/usr/bin/mount", &["-t", "tmpfs", "tmpfs", &format!("{AT}/run")]), "/run")?;
+    let folders: Vec<String> = std::fs::read_dir(format!("{AT}/boot/efi/EFI"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|folder| folder.path().join("grubx64.efi").exists())
+        .filter_map(|folder| folder.file_name().into_string().ok())
+        .collect();
+    let starts_from = mounts.iter().find(|m| m.1 == "/boot").map_or(device, |m| m.0.as_str());
+    let command = startup::reinstall(&fstab, &folders, Path::new("/sys/firmware/efi").exists(), disk_of(starts_from).as_deref())?;
+    let mut inside = vec![AT];
+    inside.extend(command.iter().map(String::as_str));
+    must(run("/usr/sbin/chroot", &inside), "grub-install")?;
+    must(run("/usr/sbin/chroot", &[AT, "update-grub"]), "update-grub")
+}
+
+fn repair_startup() -> Result<(), String> {
+    if !Path::new("/cdrom/casper").exists() {
+        return Err("This is done from the Umfa USB stick".into());
+    }
+    let startup::Disk::Found(device) = startup::disks(&said("/usr/bin/lsblk", &["--json", "-o", "PATH,FSTYPE,UUID"])) else {
+        return Err("Not exactly one installed system was found".into());
+    };
+    std::fs::create_dir_all(AT).map_err(|e| e.to_string())?;
+    if !run("/usr/bin/mount", &["-t", "btrfs", "-o", "subvol=@", &device, AT]) {
+        return Err("The disk could not be opened".into());
+    }
+    let done = mend(&device);
+    run("/usr/bin/umount", &["-R", AT]);
+    done
+}
+
+/// Writes the boot menu and what it starts, on the installed system
+fn update_menu() -> bool {
+    run("/usr/sbin/update-initramfs", &["-u"]) && run("/usr/sbin/update-grub", &[])
+}
+
 fn main() -> ExitCode {
     let words: Vec<String> = std::env::args().skip(1).collect();
     let done = match words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
@@ -90,8 +170,10 @@ fn main() -> ExitCode {
         ["camera-driver"] => run("/usr/sbin/modprobe", &["uvcvideo"]),
         ["reinstall", package] => reinstall(package),
         ["install-drivers"] => install_drivers(),
+        ["update-menu"] => update_menu(),
+        ["repair-startup"] => repair_startup().map_err(|problem| eprintln!("{problem}")).is_ok(),
         _ => {
-            eprintln!("Use: umfa-help-helper finish-update|clean-packages|start-bluetooth|start-printing|camera-driver|reinstall PACKAGE|install-drivers");
+            eprintln!("Use: umfa-help-helper finish-update|clean-packages|start-bluetooth|start-printing|camera-driver|reinstall PACKAGE|install-drivers|update-menu|repair-startup");
             false
         }
     };

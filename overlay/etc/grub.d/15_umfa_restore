@@ -1,0 +1,28 @@
+#!/bin/sh
+# Adds "Go back to an earlier day" to the boot menu, on a system laid out for
+# Umfa Restore. The work is done by umfa-restore-helper from the startup image.
+set -e
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+
+[ -x "${UMFA_RESTORE_HELPER:-/usr/bin/umfa-restore-helper}" ] || exit 0
+[ "x${GRUB_FS}" = "xbtrfs" ] || exit 0
+[ "$(make_system_path_relative_to_its_root /)" = "/@" ] || exit 0
+
+kernel=$(readlink -f /boot/vmlinuz)
+initrd=$(readlink -f /boot/initrd.img)
+[ -f "$kernel" ] && [ -f "$initrd" ] || exit 0
+
+# A text screen: the splash would cover the list
+words=$(echo "${GRUB_CMDLINE_LINUX} ${GRUB_CMDLINE_LINUX_DEFAULT}" | tr ' ' '\n' | grep -v -x -e quiet -e splash -e '' | tr '\n' ' ')
+# Keeps the kernel's own messages off the list
+words="${words}loglevel=3 "
+
+cat <<EOF
+menuentry 'Go back to an earlier day' --class recovery \$menuentry_id_option 'umfa-restore' {
+EOF
+prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | sed 's/^/\t/'
+cat <<EOF
+	linux $(make_system_path_relative_to_its_root "$kernel") root=UUID=${GRUB_DEVICE_UUID} ro rootflags=subvol=@ ${words}umfa.restore
+	initrd $(make_system_path_relative_to_its_root "$initrd")
+}
+EOF

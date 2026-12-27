@@ -115,7 +115,7 @@ chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
 
 step "Check the result"
 installed() { chroot "$ROOTFS" dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
-for p in plasma-desktop calamares firefox flatpak plasma-firewall plasma-vault kde-config-flatpak cryptsetup cryptsetup-initramfs restic; do
+for p in plasma-desktop calamares firefox flatpak plasma-firewall plasma-vault kde-config-flatpak cryptsetup cryptsetup-initramfs restic memtest86+; do
   installed "$p" || { echo "Missing package: $p" >&2; exit 1; }
 done
 chroot "$ROOTFS" flatpak info --system org.onlyoffice.desktopeditors >/dev/null ||
@@ -165,6 +165,20 @@ for p in wpctl pw-dump pw-play pw-record nmcli rfkill ping snapper dolphin xdg-o
          bluetoothctl lpstat lp cancel cupsenable cupsaccept udisksctl lsblk kscreen-doctor kcmshell6 modprobe \
          ffprobe xdg-mime ubuntu-drivers flatpak busctl fwupdmgr; do
   [[ -x "$ROOTFS/usr/bin/$p" || -x "$ROOTFS/usr/sbin/$p" ]] || { echo "$p is missing; Help needs it" >&2; exit 1; }
+done
+# Startup: the boot menu's restore and memory test, and what Help repairs it with
+[[ -x "$ROOTFS/etc/grub.d/15_umfa_restore" ]] || { echo "The boot menu has no earlier days" >&2; exit 1; }
+[[ -e "$ROOTFS/boot/memtest86+x64.efi" ]] || { echo "The memory test is missing" >&2; exit 1; }
+for p in usr/sbin/chroot usr/sbin/update-grub usr/sbin/update-initramfs usr/sbin/blkid usr/bin/lsblk usr/bin/mount usr/bin/umount; do
+  [[ -e "$ROOTFS/$p" || -L "$ROOTFS/$p" ]] || { echo "/$p is missing; Help needs it" >&2; exit 1; }
+done
+# An installed system makes its own startup image; make one to see that ours goes in
+kernel="$(ls "$ROOTFS/usr/lib/modules" | sort -V | tail -1)"
+chroot "$ROOTFS" mkinitramfs -o /tmp/umfa-initrd "$kernel"
+chroot "$ROOTFS" lsinitramfs /tmp/umfa-initrd > "$WORK/initrd.list"
+rm "$ROOTFS/tmp/umfa-initrd"
+for f in scripts/local-bottom/umfa-restore bin/umfa-restore-helper bin/btrfs bin/blkid; do
+  grep -q "$f\$" "$WORK/initrd.list" || { echo "The startup image lacks $f" >&2; exit 1; }
 done
 compgen -G "$ROOTFS/var/lib/flatpak/appstream/flathub/*/active/appstream.xml" >/dev/null ||
   { echo "Flathub's list of apps is missing; the Store would be empty" >&2; exit 1; }

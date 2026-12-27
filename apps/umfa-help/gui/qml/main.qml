@@ -32,7 +32,7 @@ Window {
     readonly property color accent: look.accent || "#FFCC00"
 
     // [page, picture, name]
-    readonly property var everyday: [["sound", "sound", "Sound"], ["internet", "internet", "Internet"], ["space", "space", "Disk space"], ["updates", "update", "Updates"], ["health", "shield", "Health"]]
+    readonly property var everyday: [["sound", "sound", "Sound"], ["internet", "internet", "Internet"], ["space", "space", "Disk space"], ["updates", "update", "Updates"], ["health", "shield", "Health"], ["startup", "power", "Startup"]]
     readonly property var devices: [["bluetooth", "bluetooth", "Bluetooth"], ["printer", "printer", "Printer"], ["microphone", "mic", "Microphone"],
                                     ["camera", "camera", "Camera"], ["drives", "drive", "USB drive"], ["screen", "screen", "Screen"]]
     readonly property var software: [["slow", "cpu", "Speed"], ["apps", "app", "Apps"], ["media", "note", "Playback"], ["drivers", "chip", "Drivers"]]
@@ -73,7 +73,7 @@ Window {
             id: entry
             property var check
             readonly property bool here: check[0] === window.page
-            width: 168; height: 33; radius: 6
+            width: 168; height: 31; radius: 6
             color: here ? window.tonal : "transparent"
             border.width: activeFocus ? 2 : 0
             border.color: window.ink

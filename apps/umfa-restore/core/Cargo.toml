@@ -8,4 +8,5 @@ name = "umfa-restore-helper"
 path = "src/bin/helper.rs"
 
 [dependencies]
+libc = "0.2"
 serde_json = "1"

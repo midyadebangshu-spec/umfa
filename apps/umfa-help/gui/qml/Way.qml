@@ -3,7 +3,7 @@ import QtQuick
 // What was looked at, a line each, in the order it travels: the reading and its state
 Panel {
     id: way
-    property var stops: []          // [picture, name, how it is, "ok", "bad" or "off"]
+    property var stops: []          // [picture, name, how it is, "ok", "bad", "off" or "no"]
     height: stops.length * 36 + 2
 
     Column {
@@ -23,7 +23,7 @@ Panel {
                 Txt { x: 196; width: parent.width - 196 - 112; anchors.verticalCenter: parent.verticalCenter; text: stop.modelData[2]
                       color: stop.kind === "bad" ? window.broken : window.muted; wrapMode: Text.NoWrap; elide: Text.ElideRight }
                 Tag { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                      label: stop.kind === "ok" ? "OK" : stop.kind === "bad" ? "Problem" : "Not checked"; bad: stop.kind === "bad" }
+                      label: stop.kind === "ok" ? "OK" : stop.kind === "bad" ? "Problem" : stop.kind === "no" ? "Not available" : "Not checked"; bad: stop.kind === "bad" }
             }
         }
     }

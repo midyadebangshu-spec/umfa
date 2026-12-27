@@ -20,6 +20,7 @@ pub mod session;
 pub mod slow;
 pub mod sound;
 pub mod space;
+pub mod startup;
 pub mod updates;
 
 use serde_json::{json, Value};

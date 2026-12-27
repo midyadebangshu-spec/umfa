@@ -60,7 +60,7 @@ pub fn read() -> Vec<Change> {
 }
 
 /// Seconds, good for comparing two times of the same clock
-fn seconds(date: &str) -> Option<i64> {
+pub(crate) fn seconds(date: &str) -> Option<i64> {
     let mut parts = date.split(|c: char| !c.is_ascii_digit()).filter(|p| !p.is_empty()).map(|p| p.parse::<i64>());
     let mut next = || parts.next()?.ok();
     let (y, m, d, h, min, s) = (next()?, next()?, next()?, next()?, next()?, next()?);

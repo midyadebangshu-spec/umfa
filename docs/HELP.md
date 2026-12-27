@@ -97,6 +97,21 @@ notice.
 Start an earlier restore point from the boot menu, repair the boot menu from the
 Umfa USB stick, and test the memory.
 
+- **Earlier days:** "Go back to an earlier day" in the boot menu
+  (`overlay/etc/grub.d/15_umfa_restore`). It runs from the startup image, before
+  the system: a numbered list of the newest twelve restore points, then "y" to
+  confirm. It does what the Restore app does, so Files stay and it can be undone
+  there. Only on a disk laid out by Umfa. An encrypted disk asks for its password
+  first, as at any start.
+- **The boot menu shows for 3 seconds at every start.** Without this, Ubuntu on
+  Btrfs with UEFI waits 30 seconds each time.
+- **Repair:** from the USB stick, Help's Startup page installs GRUB again and
+  writes its menu. It takes no disk from the screen: it goes ahead only when it
+  finds exactly one system. A locked disk is unlocked in Files first.
+- **Memory:** memtest86+, chosen from the boot menu. It does not start with
+  Secure Boot on. Help cannot start it for the person: on Btrfs, GRUB cannot
+  clear a "once only" choice, so the test would start every time.
+
 ### Later, each needs a decision first
 
 - Type the problem in your own words to find the right check (a search, not a
@@ -151,7 +166,9 @@ For 1.2 it asks Help about a damaged file and a whole one, an app whose program
 is gone and ONLYOFFICE, and switches a made-up startup entry off. It does not
 repair an app or install a driver. For 2.0 it runs the daily check and looks at
 the Health page; a virtual machine has no disk health, battery or firmware to
-update.
+update. For 2.1 it restores on a Btrfs disk made for the test, through the boot
+menu's own program. It does not start a computer from the boot menu entry, repair
+a real boot menu, or run the memory test: those need an installed system.
 A virtual machine cannot stand in for real Wi-Fi, Bluetooth, printers or
 batteries; those need real computers. The boot test stands in a printer that is
 not there and a USB stick, and mutes the microphone.

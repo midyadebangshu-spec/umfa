@@ -9,5 +9,6 @@
 pub mod boot;
 pub mod disk;
 pub mod history;
+pub mod menu;
 pub mod points;
 pub mod setup;

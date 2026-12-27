@@ -138,4 +138,4 @@ with), quality, output file, the command shown, one Convert button.
 
 The troubleshooting app: shows where sound, internet, disk space or updates go
 wrong, fixes it, and checks again. Designed (`design/help/`). Versions 1.0 to
-2.0 are written, not yet run on Umfa. Versions and what it reuses: `docs/HELP.md`.
+2.1 are written, not yet run on Umfa. Versions and what it reuses: `docs/HELP.md`.
