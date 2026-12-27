@@ -1,0 +1,9 @@
+// Umfa gives its own name in /etc/os-release, and Ubuntu's rule for automatic
+// updates asks for security fixes from whoever that name is, so it would take
+// none. Ask for Ubuntu's by name: the same four as Ubuntu's own rule.
+Unattended-Upgrade::Allowed-Origins {
+	"Ubuntu:${distro_codename}";
+	"Ubuntu:${distro_codename}-security";
+	"UbuntuESMApps:${distro_codename}-apps-security";
+	"UbuntuESM:${distro_codename}-infra-security";
+};

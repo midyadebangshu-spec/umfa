@@ -77,6 +77,8 @@ install -D -m 0644 -t "$ROOT/usr/share/kio/servicemenus" apps/umfa-quicklook/dat
 # What the setup script works with
 setup="$ROOT/usr/share/umfa/setup"
 install -D -m 0755 packaging/setup/apply.sh "$setup/apply"
+# For whoever tries an update on an installed computer (docs/UPDATES.md)
+install -D -m 0755 packaging/setup/check.sh "$setup/check.sh"
 install -D -m 0755 -t "$setup" scripts/apply-kde-defaults.sh scripts/pad-icon.sh
 install -D -m 0644 -t "$setup" branding/png/logo.png branding/png/splash-logo.png
 for app in videos documents photos winhelper; do

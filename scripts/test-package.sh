@@ -74,6 +74,21 @@ if keyring="$(ls "$1"/umfa-keyring_*.deb 2>/dev/null)"; then
   [[ -s /etc/apt/sources.list.d/umfa.sources && -s /usr/share/keyrings/umfa-archive-keyring.gpg ]] || die "the source is missing"
 fi
 
+# Asked of the updater itself: under Umfa's name it would take none (51umfa-security)
+step "Automatic updates still take Ubuntu's security fixes"
+apt-get install -y -qq --no-install-recommends unattended-upgrades >"$work/apt.log" 2>&1 ||
+  { tail -40 "$work/apt.log"; die "unattended-upgrades could not be installed"; }
+python3 - <<'PY' || die "Ubuntu's security updates would not be installed on Umfa"
+import importlib.machinery, importlib.util, sys, apt_pkg
+apt_pkg.init_config()
+loader = importlib.machinery.SourceFileLoader("uu", "/usr/bin/unattended-upgrade")
+uu = importlib.util.module_from_spec(importlib.util.spec_from_loader("uu", loader))
+loader.exec_module(uu)
+allowed = [a + "," for a in uu.get_allowed_origins()]
+print(*allowed, sep="\n")
+sys.exit(0 if any("o=Ubuntu," in a and f"a={uu.get_distro_codename()}-security," in a for a in allowed) else 1)
+PY
+
 step "Every program finds its libraries"
 for p in $(dpkg -L umfa-desktop | grep '^/usr/bin/umfa-'); do
   ! ldd "$p" | grep -q 'not found' || die "$p lacks $(ldd "$p" | grep 'not found' | tr -d '\t' | tr '\n' ' ')"

@@ -111,8 +111,26 @@ has no licence file.
    `scripts/publish-repo.sh` and the "Publish update" workflow. Tried here with
    throwaway keys and the real `apt`: it takes a signed update, and refuses a
    changed file or a stranger's key.
-4. On an installed system: the update shows in System Updates, installs by
-   itself, and can be undone with Restore.
+4. **Check written; needs an installed computer.** Install the ISO on a real
+   computer or a VM with its own disk, then:
+
+   ```bash
+   bash /usr/share/umfa/setup/check.sh before
+   ```
+
+   Change something first (wallpaper, a pinned app), so there is something to
+   keep. Publish a newer build to `testing`, set the computer's
+   `/etc/apt/sources.list.d/umfa.sources` suite to `testing`, update, restart, and:
+
+   ```bash
+   bash /usr/share/umfa/setup/check.sh after
+   ```
+
+   Look at "Starting the computer". Boot loader updates take their folder name
+   from the system's name (`EFI/umfa`), while Ubuntu's signed loader reads its
+   menu from `EFI/ubuntu`. Whether that can stop an installed Umfa from starting
+   is **not known**: find out before anyone else installs it.
+   Then decide about automatic installation.
 5. Update `PRIVACY.md`.
 
 Only computers installed from an ISO that has `umfa-keyring` get updates, so do
