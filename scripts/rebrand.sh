@@ -104,6 +104,10 @@ menu_entry umfa-help "Help" "Find out what is wrong and put it right" umfa-help 
 if [[ -x bin/umfa-backup-daily ]]; then
   install -D -m 0755 bin/umfa-backup-daily "$ROOT/usr/bin/umfa-backup-daily"
 fi
+# What Help's timer runs
+if [[ -x bin/umfa-help-watch ]]; then
+  install -D -m 0755 bin/umfa-help-watch "$ROOT/usr/bin/umfa-help-watch"
+fi
 if [[ -x bin/umfa-restore-helper ]]; then
   install -D -m 0755 bin/umfa-restore-helper "$ROOT/usr/bin/umfa-restore-helper"
 fi

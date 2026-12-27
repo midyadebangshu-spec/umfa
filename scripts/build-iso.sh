@@ -90,7 +90,7 @@ cp -a apps/umfa-photos/data "$ROOTFS/root/umfa/photos-data"
 cp -a apps/umfa-help/data "$ROOTFS/root/umfa/help-data"
 cp -a apps/umfa-metadata/data "$ROOTFS/root/umfa/metadata-data"
 # umfa-store-repo is the Store's helper that runs as administrator; the Store looks for it beside itself
-for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper backup:umfa-backup backup:umfa-backup-daily widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata documents:umfa-documents photos:umfa-photos help:umfa-help help:umfa-help-helper; do
+for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper backup:umfa-backup backup:umfa-backup-daily widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata documents:umfa-documents photos:umfa-photos help:umfa-help help:umfa-help-helper help:umfa-help-watch; do
   app="${pair%:*}" program="${pair#*:}"
   built="$REPO/apps/umfa-$app/target/release/$program"
   [[ -x "$built" ]] || { echo "Build apps/umfa-$app first: $built is missing" >&2; exit 1; }
@@ -133,6 +133,10 @@ chroot "$ROOTFS" ldd /usr/bin/umfa-search | grep 'not found' && { echo "umfa-sea
 # Backup's daily run, and its timer switched on for every person
 [[ -x "$ROOTFS/usr/bin/umfa-backup-daily" && -L "$ROOTFS/etc/systemd/user/timers.target.wants/umfa-backup.timer" ]] ||
   { echo "Backup's daily run is not set up" >&2; exit 1; }
+[[ -L "$ROOTFS/etc/systemd/user/timers.target.wants/umfa-help-watch.timer" ]] ||
+  { echo "Help's daily check is not set up" >&2; exit 1; }
+[[ "$(readlink "$ROOTFS/etc/systemd/system/fwupd-refresh.timer")" == /dev/null ]] ||
+  { echo "Firmware news would be fetched without being asked for" >&2; exit 1; }
 # Likewise the weather widget, which fetches with curl
 [[ -x "$ROOTFS/usr/bin/umfa-weather" ]] || { echo "umfa-weather is missing" >&2; exit 1; }
 [[ -s "$ROOTFS/usr/share/umfa/cities.tsv" ]] || { echo "The weather widget's list of cities is missing" >&2; exit 1; }
@@ -149,7 +153,7 @@ grep -qx 'application/pdf=org.umfa.documents.desktop' "$ROOTFS/etc/xdg/mimeapps.
   { echo "PDF files do not open in umfa-documents" >&2; exit 1; }
 grep -qx 'image/jpeg=org.umfa.photos.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
   { echo "Photos do not open in umfa-photos" >&2; exit 1; }
-for p in umfa-store umfa-store-repo umfa-settings umfa-settings-dns umfa-settings-disk umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper umfa-widgets umfa-quicklook umfa-videos umfa-metadata umfa-documents umfa-photos umfa-help umfa-help-helper; do
+for p in umfa-store umfa-store-repo umfa-settings umfa-settings-dns umfa-settings-disk umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper umfa-widgets umfa-quicklook umfa-videos umfa-metadata umfa-documents umfa-photos umfa-help umfa-help-helper umfa-help-watch; do
   [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing" >&2; exit 1; }
   chroot "$ROOTFS" ldd "/usr/bin/$p" | grep 'not found' && { echo "$p is missing libraries" >&2; exit 1; }
 done
@@ -159,7 +163,7 @@ for p in appstreamcli curl pkexec; do
 done
 for p in wpctl pw-dump pw-play pw-record nmcli rfkill ping snapper dolphin xdg-open xdg-user-dir \
          bluetoothctl lpstat lp cancel cupsenable cupsaccept udisksctl lsblk kscreen-doctor kcmshell6 modprobe \
-         ffprobe xdg-mime ubuntu-drivers flatpak; do
+         ffprobe xdg-mime ubuntu-drivers flatpak busctl fwupdmgr; do
   [[ -x "$ROOTFS/usr/bin/$p" || -x "$ROOTFS/usr/sbin/$p" ]] || { echo "$p is missing; Help needs it" >&2; exit 1; }
 done
 compgen -G "$ROOTFS/var/lib/flatpak/appstream/flathub/*/active/appstream.xml" >/dev/null ||

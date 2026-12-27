@@ -1,0 +1,10 @@
+[Unit]
+Description=Tell the person about a failing disk, a worn battery, heat or firmware
+ConditionPathExists=/usr/bin/umfa-help-watch
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/umfa-help-watch
+# Behind whatever the person is doing
+Nice=10
+IOSchedulingClass=idle

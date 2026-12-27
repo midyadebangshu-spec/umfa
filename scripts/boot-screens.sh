@@ -119,4 +119,11 @@ help_says "slow:umfa-test.desktop" slow
 grep Hidden "$home/.config/autostart/umfa-test.desktop"
 rm "$home/.config/autostart/umfa-test.desktop" "$home/.local/share/applications/umfa-test.desktop" "$home/Documents/damaged.mp4" "$home/Documents/tone.wav"
 ubuntu-drivers devices
+# Warnings before something breaks: a virtual machine has no disk health or battery
+echo "== Help's daily check"
+as_user env HOME="$home" umfa-help-watch; echo "daily check ended with $?"
+systemctl --global is-enabled umfa-help-watch.timer
+systemctl is-enabled fwupd-refresh.timer
+as_user env HOME="$home" umfa-help --pick=health: |
+    python3 -I -c 'import json,sys; v=json.load(sys.stdin)["health"]; print("health |", v["title"], "|", [(s[1], s[2]) for s in v["stops"]])'
 echo UMFA-SCREENS-DONE

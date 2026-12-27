@@ -51,6 +51,8 @@ echo "==> Zero telemetry"
 # Stop Ubuntu Pro/ESM news in apt output (VERIFY on the image)
 pro config set apt_news=false 2>/dev/null || true
 systemctl disable motd-news.timer 2>/dev/null || true
+# Firmware news is fetched only when the person asks, on Help's Health page
+systemctl mask fwupd-refresh.timer
 
 echo "==> KDE and Dolphin defaults"
 ./scripts/apply-kde-defaults.sh
@@ -75,6 +77,8 @@ echo "==> Btrfs install and restore points"
 systemctl enable umfa-restore-setup.service
 # For every person: looks each hour for a backup of Home that is due
 systemctl --global enable umfa-backup.timer
+# Likewise Help's quiet daily look at the disk, battery, heat and firmware
+systemctl --global enable umfa-help-watch.timer
 
 echo "==> Lock screen"
 # Plasma takes it from its own package. Ours takes that file's place, and the

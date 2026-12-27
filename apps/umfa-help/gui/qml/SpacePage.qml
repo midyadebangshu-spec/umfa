@@ -34,7 +34,8 @@ Item {
     Item {
         anchors.fill: parent
         visible: !!page.found.checked
-        Txt { width: parent.width; text: page.view === "biggest" ? "Your biggest files" : page.found.title || ""; font.pixelSize: 22; font.weight: Font.DemiBold }
+        Txt { width: parent.width - 130; text: page.view === "biggest" ? "Your biggest files" : page.found.title || ""; font.pixelSize: 22; font.weight: Font.DemiBold; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+        Button { anchors.right: parent.right; visible: page.view !== "biggest"; label: "Check again"; enabled: !page.busy; onChosen: page.asked("check:space") }
         Txt { y: 34; text: page.view === "biggest" ? "Hidden folders are left out. Nothing is removed from here." : page.found.head || ""; color: window.muted }
 
         Item {
@@ -46,8 +47,8 @@ Item {
                 readonly property real total: Math.max(1, page.found.total || 1)
                 readonly property real used: width * (total - (page.found.free || 0)) / total
                 readonly property real gone: Math.min(used, width * page.back / total)
-                Rectangle { width: parent.width; height: 10; radius: 5; color: window.tonal }
-                Rectangle { width: bar.used; height: 10; radius: 5; color: window.muted }
+                Rectangle { width: parent.width; height: 10; radius: 3; color: window.tonal }
+                Rectangle { width: bar.used; height: 10; radius: 3; color: window.muted }
                 Rectangle { x: bar.used - bar.gone; width: bar.gone; height: 10; color: window.accent }
                 Row {
                     y: 20; spacing: 20
@@ -57,19 +58,19 @@ Item {
                             id: key
                             required property var modelData
                             spacing: 6
-                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4
+                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 2
                                         color: key.modelData[0] === "used" ? window.muted : key.modelData[0] === "back" ? window.accent : window.tonal }
                             Txt { text: key.modelData[1]; font.pixelSize: 12; color: window.muted }
                         }
                     }
                 }
             }
-            Rectangle {
+            Panel {
                 id: list
-                y: 130; width: parent.width; height: Math.max(1, page.items.length) * 52 + 8; radius: 14; color: window.card
+                y: 130; width: parent.width; height: Math.max(1, page.items.length) * 44 + 2
                 Txt { visible: page.items.length === 0; anchors.centerIn: parent; text: "There is nothing here that could go."; color: window.muted }
                 Column {
-                    y: 4; width: parent.width
+                    y: 1; width: parent.width
                     Repeater {
                         model: page.items
                         delegate: Item {
@@ -77,20 +78,20 @@ Item {
                             required property var modelData
                             required property int index
                             readonly property bool on: page.chosen[modelData.key] === undefined ? modelData.ticked : page.chosen[modelData.key]
-                            width: parent.width; height: 52
+                            width: parent.width; height: 44
                             activeFocusOnTab: true
                             Keys.onSpacePressed: page.toggle(modelData)
-                            Rectangle { visible: row.index > 0; x: 52; width: parent.width - 52; height: 1; color: window.line }
+                            Rectangle { visible: row.index > 0; x: 1; width: parent.width - 2; height: 1; color: window.line }
                             Rectangle {
-                                x: 18; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; radius: 6
+                                x: 14; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 4
                                 color: row.on ? window.accent : "transparent"
                                 border.width: row.activeFocus ? 2 : row.on ? 0 : 2
                                 border.color: row.activeFocus ? window.ink : window.muted
                                 Glyph { visible: row.on; anchors.centerIn: parent; pic: "tick"; color: "#14151A" }
                             }
-                            Txt { x: 52; y: 8; text: row.modelData.name; font.weight: Font.DemiBold }
-                            Txt { x: 52; y: 28; width: parent.width - 52 - 100; text: row.modelData.about; font.pixelSize: 12; color: window.muted; wrapMode: Text.NoWrap; elide: Text.ElideRight }
-                            Txt { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; text: window.amount(row.modelData.bytes) }
+                            Txt { x: 44; y: 5; text: row.modelData.name; font.weight: Font.DemiBold }
+                            Txt { x: 44; y: 23; width: parent.width - 44 - 100; text: row.modelData.about; font.pixelSize: 12; color: window.muted; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+                            Txt { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: window.amount(row.modelData.bytes) }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.toggle(row.modelData) }
                         }
                     }
@@ -98,12 +99,11 @@ Item {
             }
             Row {
                 id: buttons
-                y: list.y + list.height + 16; spacing: 10
+                y: list.y + list.height + 14; spacing: 8
                 Button { label: page.back > 0 ? "Free up " + window.amount(page.back) : "Free up space"; main: true; enabled: page.picked.length > 0 && !page.busy; onChosen: page.view = "sure" }
                 Button { label: "Show my biggest files"; enabled: !page.busy; onChosen: { page.view = "biggest"; page.asked("biggest") } }
-                Button { label: "Check again"; enabled: !page.busy; onChosen: page.asked("check:space") }
             }
-            Txt { y: buttons.y + 48; text: page.busy ? "One moment…" : page.found.note || "What is removed here cannot be brought back."; font.pixelSize: 12; color: window.muted }
+            Txt { y: buttons.y + 42; text: page.busy ? "One moment…" : page.found.note || "What is removed here cannot be brought back."; font.pixelSize: 12; color: window.muted }
         }
 
         // Asked once more, as there is no taking it back
@@ -113,7 +113,7 @@ Item {
             Rectangle { anchors.fill: parent; anchors.margins: -32; color: window.paper; opacity: 0.85 }
             MouseArea { anchors.fill: parent; anchors.margins: -32 }
             Rectangle {
-                anchors.centerIn: parent; width: 440; height: sure.height + 44; radius: 16; color: window.card; border.color: window.line
+                anchors.centerIn: parent; width: 440; height: sure.height + 44; radius: 8; color: window.card; border.color: window.line
                 Column {
                     id: sure
                     x: 22; y: 22; width: parent.width - 44; spacing: 10
@@ -144,22 +144,22 @@ Item {
         Item {
             anchors.fill: parent
             visible: page.view === "biggest"
-            Rectangle {
+            Panel {
                 id: files
-                y: 68; width: parent.width; height: Math.max(1, (page.found.biggest || []).length) * 48 + 8; radius: 14; color: window.card
+                y: 68; width: parent.width; height: Math.max(1, (page.found.biggest || []).length) * 44 + 2
                 Txt { visible: (page.found.biggest || []).length === 0; anchors.centerIn: parent; text: page.busy ? "Looking…" : "No files found."; color: window.muted }
                 Column {
-                    y: 4; width: parent.width
+                    y: 1; width: parent.width
                     Repeater {
                         model: page.found.biggest || []
                         delegate: Item {
                             id: file
                             required property var modelData
                             required property int index
-                            width: parent.width; height: 48
-                            Rectangle { visible: file.index > 0; x: 18; width: parent.width - 18; height: 1; color: window.line }
-                            Txt { x: 18; y: 6; width: parent.width - 220; text: file.modelData.name; font.weight: Font.DemiBold; wrapMode: Text.NoWrap; elide: Text.ElideMiddle }
-                            Txt { x: 18; y: 26; text: "In " + file.modelData.folder; font.pixelSize: 12; color: window.muted }
+                            width: parent.width; height: 44
+                            Rectangle { visible: file.index > 0; x: 1; width: parent.width - 2; height: 1; color: window.line }
+                            Txt { x: 14; y: 5; width: parent.width - 220; text: file.modelData.name; font.weight: Font.DemiBold; wrapMode: Text.NoWrap; elide: Text.ElideMiddle }
+                            Txt { x: 14; y: 23; text: "In " + file.modelData.folder; font.pixelSize: 12; color: window.muted }
                             Txt { anchors.right: parent.right; anchors.rightMargin: 100; anchors.verticalCenter: parent.verticalCenter; text: window.amount(file.modelData.bytes) }
                             Button { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; label: "Show"; onChosen: page.asked("show:" + file.modelData.path) }
                         }

@@ -1,0 +1,9 @@
+[Unit]
+Description=Look once a day for something about to break
+
+[Timer]
+OnStartupSec=10min
+OnUnitInactiveSec=1d
+
+[Install]
+WantedBy=timers.target

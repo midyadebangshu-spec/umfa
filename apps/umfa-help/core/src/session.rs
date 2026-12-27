@@ -1,6 +1,6 @@
 //! One sitting with Help: look, fix, look again, and put back.
 
-use crate::{apps, bluetooth, camera, drivers, drives, finish, internet, line, media, microphone, open, printer, report, screen, slow, sound, space, updates, Check, Finding};
+use crate::{apps, bluetooth, camera, drivers, drives, finish, health, internet, line, media, microphone, open, printer, report, screen, slow, sound, space, updates, Check, Finding};
 use serde_json::{json, Value};
 use std::time::Duration;
 
@@ -51,7 +51,10 @@ impl<C: Check> Session<C> {
     /// Takes in what the person picked, and looks at that
     pub fn pick(&mut self, what: &str) {
         self.note = "";
-        self.undo.clear();
+        // A switch leaves the earlier fixes as they are; picking another app or file does not
+        if C::LIST.is_empty() {
+            self.undo.clear();
+        }
         C::pick(&mut self.state, what, !self.made_up);
         self.read();
     }
@@ -83,6 +86,9 @@ impl<C: Check> Session<C> {
         }
         let back = C::undone(&fix, &self.state);
         let ran = self.run(&fix);
+        if ran {
+            C::ran(&mut self.state, &fix);
+        }
         self.read();
         let after = self.finding();
         let still = !after.fine && after.action.as_ref().is_some_and(|a| a.1 == fix);
@@ -91,7 +97,7 @@ impl<C: Check> Session<C> {
         } else {
             self.undo.extend(back);
             match (aside, after.fine) {
-                (true, _) => "Done. See whether it works now.",
+                (true, _) => C::done(&fix).unwrap_or("Done. See whether it works now."),
                 (false, true) => "Fixed.",
                 (false, false) => "That part is fixed. There is one more thing.",
             }
@@ -123,6 +129,7 @@ impl<C: Check> Session<C> {
         let items = C::items(&self.state);
         if !items.is_empty() {
             found["items"] = json!(items);
+            found["list"] = json!(C::LIST);
         }
         let more: Vec<String> = C::more(&self.state).into_iter().map(|m| m.0).collect();
         if !more.is_empty() {
@@ -175,7 +182,7 @@ impl<C: Check> Part for Session<C> {
 }
 
 /// The checks, in the order they are looked at: the quick ones first
-pub const CHECKS: [&str; 14] = ["sound", "microphone", "camera", "bluetooth", "screen", "drives", "apps", "media", "printer", "updates", "space", "slow", "drivers", "internet"];
+pub const CHECKS: [&str; 15] = ["sound", "microphone", "camera", "bluetooth", "screen", "drives", "apps", "media", "printer", "updates", "health", "space", "slow", "drivers", "internet"];
 
 pub struct Help {
     made_up: bool,
@@ -207,6 +214,7 @@ impl Help {
                 ("apps", part::<apps::Checks>(made_up)),
                 ("media", part::<media::Checks>(made_up)),
                 ("drivers", part::<drivers::Checks>(made_up)),
+                ("health", part::<health::Checks>(made_up)),
             ],
             space: space::Session::new(made_up),
             said: String::new(),

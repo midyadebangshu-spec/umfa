@@ -1,8 +1,8 @@
 # Umfa Help: plan
 
 The troubleshooting app. Design: `design/help/`. Planned on 27 December 2026.
-**Versions 1.0, 1.1 and 1.2 are written** (`apps/umfa-help`), and have not run
-on Umfa. What was tried on the development PC:
+**Versions 1.0, 1.1, 1.2 and 2.0 are written** (`apps/umfa-help`), and have not
+run on Umfa. What was tried on the development PC:
 
 | Check | Tried | Not tried |
 |---|---|---|
@@ -18,6 +18,7 @@ on Umfa. What was tried on the development PC:
 | Apps | listing this PC's apps; opening a made-to-fail app; resetting a made-up settings folder | repair (deb or Flatpak), closing a running app, a Flatpak app |
 | Video and music | made-up whole, damaged, unfinished and empty files; the file chooser (GNOME's) | playing with Videos, changing which app opens a kind of file, the KDE chooser |
 | Drivers | reading this PC, which needs none | a computer that needs one, installing |
+| Health | reading this PC's disk and temperature; the daily check, with nothing to tell; screens and buttons with made-up faults | a failing disk, a battery, finding or installing firmware, the notice itself |
 | Report | saved for real, holds no names of networks, files or people | |
 
 ## To do better than Windows
@@ -80,6 +81,17 @@ A failing disk (then offer a backup), a worn battery, overheating, firmware
 updates (contacted only when asked). One quiet check a day and at most one
 notice.
 
+- **One Health page** holds all four, side by side.
+- **Disk:** what the disk reports of itself. Some USB and virtual disks report
+  nothing, and then Help says it cannot tell.
+- **Battery:** worn means it holds under 70% of what it held when new.
+- **Heat:** the processor at 90°C or more, read twice a second apart.
+- **Daily check:** `umfa-help-watch`, run by a user timer, on unless switched off
+  on the Health page. The same warning comes back after a day for a failing disk,
+  a week for heat, two for firmware and a month for the others.
+- **Firmware:** `fwupd`. Ubuntu's own timer that fetches firmware news is masked,
+  so nothing is fetched until "Look for firmware updates" is pressed.
+
 ### 2.1: when the computer will not start
 
 Start an earlier restore point from the boot menu, repair the boot menu from the
@@ -137,7 +149,9 @@ pause a printer, leave a drive unopened, and empty the Bin. It does not fill the
 disk yet.
 For 1.2 it asks Help about a damaged file and a whole one, an app whose program
 is gone and ONLYOFFICE, and switches a made-up startup entry off. It does not
-repair an app or install a driver.
+repair an app or install a driver. For 2.0 it runs the daily check and looks at
+the Health page; a virtual machine has no disk health, battery or firmware to
+update.
 A virtual machine cannot stand in for real Wi-Fi, Bluetooth, printers or
 batteries; those need real computers. The boot test stands in a printer that is
 not there and a USB stick, and mutes the microphone.

@@ -216,6 +216,8 @@ impl Check for Checks {
     type State = Slow;
     type Fix = Fix;
 
+    const LIST: &'static str = "Starts with the computer";
+
     fn sample(which: &str) -> Option<Slow> {
         sample(which)
     }

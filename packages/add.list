@@ -65,6 +65,8 @@ poppler-utils
 # What Umfa Help (apps/umfa-help) reads a video or song with, and finds drivers with
 ffmpeg
 ubuntu-drivers-common
+# And what it asks about firmware updates
+fwupd
 
 # Windows-app help
 wine

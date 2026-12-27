@@ -32,7 +32,7 @@ Window {
     readonly property color accent: look.accent || "#FFCC00"
 
     // [page, picture, name]
-    readonly property var everyday: [["sound", "sound", "Sound"], ["internet", "internet", "Internet"], ["space", "space", "Disk space"], ["updates", "update", "Updates"]]
+    readonly property var everyday: [["sound", "sound", "Sound"], ["internet", "internet", "Internet"], ["space", "space", "Disk space"], ["updates", "update", "Updates"], ["health", "shield", "Health"]]
     readonly property var devices: [["bluetooth", "bluetooth", "Bluetooth"], ["printer", "printer", "Printer"], ["microphone", "mic", "Microphone"],
                                     ["camera", "camera", "Camera"], ["drives", "drive", "USB drive"], ["screen", "screen", "Screen"]]
     readonly property var software: [["slow", "cpu", "Speed"], ["apps", "app", "Apps"], ["media", "note", "Playback"], ["drivers", "chip", "Drivers"]]
@@ -63,25 +63,26 @@ Window {
         width: 188
         height: parent.height
         color: window.card
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: window.line }
         component Heading: Item {
             property alias text: words.text
             width: 168; height: 22
-            Txt { id: words; x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; font.pixelSize: 12; color: window.muted }
+            Txt { id: words; x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; font.pixelSize: 12; font.weight: Font.DemiBold; color: window.muted }
         }
         component Entry: Rectangle {
             id: entry
             property var check
             readonly property bool here: check[0] === window.page
-            width: 168; height: 33; radius: 17
+            width: 168; height: 33; radius: 6
             color: here ? window.tonal : "transparent"
             border.width: activeFocus ? 2 : 0
             border.color: window.ink
             activeFocusOnTab: true
             Keys.onReturnPressed: window.page = check[0]
             Keys.onSpacePressed: window.page = check[0]
-            Glyph { x: 14; anchors.verticalCenter: parent.verticalCenter; pic: entry.check[1]; color: entry.here ? window.ink : window.muted }
-            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; text: entry.check[2]; font.weight: entry.here ? Font.DemiBold : Font.Normal }
-            Rectangle { visible: entry.check[0] !== "home" && window.surely(entry.check[0]); x: parent.width - 18; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: window.broken }
+            Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; pic: entry.check[1]; color: entry.here ? window.ink : window.muted }
+            Txt { x: 38; anchors.verticalCenter: parent.verticalCenter; text: entry.check[2]; font.weight: entry.here ? Font.DemiBold : Font.Normal }
+            Rectangle { visible: entry.check[0] !== "home" && window.surely(entry.check[0]); x: parent.width - 18; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 1; color: window.broken }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: window.page = entry.check[0] }
         }
         Flickable {
@@ -120,12 +121,12 @@ Window {
             }
             Txt { y: 34; text: backend.busy ? "Checking…" : "Checked just now."; color: window.muted }
             Button { anchors.right: parent.right; y: 4; label: "Check again"; enabled: !backend.busy; onChosen: backend.ask("check") }
-            Rectangle {
+            Panel {
                 id: rows
                 visible: window.troubled.length > 0
-                y: 70; width: parent.width; height: visible ? window.troubled.length * 52 + 8 : 0; radius: 14; color: window.card
+                y: 68; width: parent.width; height: visible ? window.troubled.length * 44 + 2 : 0
                 Column {
-                    y: 4; width: parent.width
+                    y: 1; width: parent.width
                     Repeater {
                         model: window.troubled
                         delegate: Item {
@@ -133,51 +134,58 @@ Window {
                             required property var modelData
                             required property int index
                             readonly property string which: modelData[0]
-                            readonly property color flag: window.surely(which) ? window.broken : window.ink
-                            width: parent.width; height: 52
-                            Rectangle { visible: row.index > 0; x: 62; width: parent.width - 62; height: 1; color: window.line }
-                            Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 34; height: 34; radius: 17; color: window.tonal
-                                        Glyph { anchors.centerIn: parent; across: 18; pic: row.modelData[1]; color: row.flag } }
-                            Txt { x: 62; y: 8; text: row.modelData[2]; font.weight: Font.DemiBold }
-                            Txt { x: 62; y: 28; width: parent.width - 62 - 130; text: window.of(row.which).head || ""; font.pixelSize: 12; color: row.flag; wrapMode: Text.NoWrap; elide: Text.ElideRight }
-                            Button { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; label: "See why"; main: row.index === 0; onChosen: window.page = row.which }
+                            readonly property bool surely: window.surely(which)
+                            width: parent.width; height: 44
+                            Rectangle { visible: row.index > 0; x: 1; width: parent.width - 2; height: 1; color: window.line }
+                            Glyph { x: 14; anchors.verticalCenter: parent.verticalCenter; pic: row.modelData[1]; color: row.surely ? window.broken : window.ink }
+                            Txt { x: 40; width: 100; anchors.verticalCenter: parent.verticalCenter; text: row.modelData[2]; font.weight: Font.DemiBold; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+                            Txt { x: 146; width: parent.width - 146 - 176; anchors.verticalCenter: parent.verticalCenter; text: window.of(row.which).head || ""
+                                  color: row.surely ? window.broken : window.muted; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+                            Tag { anchors.right: see.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; label: row.surely ? "Problem" : "Check"; bad: row.surely }
+                            Button { id: see; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; label: "See why"; main: row.index === 0; onChosen: window.page = row.which }
                         }
                     }
                 }
             }
-            Grid {
+            Txt { id: restHead; y: rows.visible ? rows.y + rows.height + 16 : 68; text: window.troubled.length > 0 ? "Everything else" : "All checks"
+                  font.pixelSize: 12; font.weight: Font.DemiBold; color: window.muted }
+            Panel {
                 id: rest
-                y: rows.visible ? rows.y + rows.height + 12 : 70
-                width: parent.width; columns: 4; spacing: 8
-                Repeater {
-                    model: window.others
-                    delegate: Rectangle {
-                        id: tile
-                        required property var modelData
-                        readonly property var found: window.of(modelData[0])
-                        width: (rest.width - 24) / 4; height: 36; radius: 12
-                        color: over.containsMouse ? window.tonal : window.card
-                        border.width: activeFocus ? 2 : 0
-                        border.color: window.ink
-                        activeFocusOnTab: true
-                        Keys.onReturnPressed: window.page = modelData[0]
-                        Keys.onSpacePressed: window.page = modelData[0]
-                        Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; pic: tile.modelData[1]; color: tile.found.absent ? window.muted : window.ink }
-                        Txt { x: 36; anchors.verticalCenter: parent.verticalCenter; text: tile.modelData[2]; color: tile.found.absent ? window.muted : window.ink }
-                        Glyph { visible: tile.found.checked === true && !tile.found.absent; x: parent.width - 26; anchors.verticalCenter: parent.verticalCenter; pic: "tick"; color: window.muted }
-                        Txt { visible: tile.found.checked !== true || !!tile.found.absent; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                              // An app or a file is picked on its page
-                              text: tile.found.checked !== true ? "…" : ["apps", "media"].indexOf(tile.modelData[0]) >= 0 ? "›" : "–"; font.pixelSize: 12; color: window.muted }
-                        MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.page = tile.modelData[0] }
+                y: restHead.y + restHead.height + 6; width: parent.width; height: lines * 34 + 2
+                readonly property int lines: Math.ceil(window.others.length / 3)
+                Grid {
+                    x: 1; y: 1; columns: 3
+                    Repeater {
+                        model: window.others
+                        delegate: Item {
+                            id: tile
+                            required property var modelData
+                            required property int index
+                            readonly property var found: window.of(modelData[0])
+                            // An app or a file is picked on its page
+                            readonly property string state: found.checked !== true ? "…" : !found.absent ? "OK" : ["apps", "media"].indexOf(modelData[0]) >= 0 ? "Choose" : "None"
+                            width: (rest.width - 2) / 3; height: 34
+                            activeFocusOnTab: true
+                            Keys.onReturnPressed: window.page = modelData[0]
+                            Keys.onSpacePressed: window.page = modelData[0]
+                            Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 6; visible: over.containsMouse || tile.activeFocus; color: window.tonal
+                                        border.width: tile.activeFocus ? 2 : 0; border.color: window.ink }
+                            Rectangle { visible: tile.index % 3 < 2; anchors.right: parent.right; width: 1; height: parent.height; color: window.line }
+                            Rectangle { visible: Math.floor(tile.index / 3) < rest.lines - 1; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: window.line }
+                            Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; pic: tile.modelData[1]; color: window.muted }
+                            Txt { x: 38; anchors.verticalCenter: parent.verticalCenter; text: tile.modelData[2]; color: tile.found.absent ? window.muted : window.ink }
+                            Tag { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; label: tile.state }
+                            MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.page = tile.modelData[0] }
+                        }
                     }
                 }
             }
-            Rectangle {
+            Panel {
                 id: restore
-                y: rest.y + rest.height + 14; width: parent.width; height: 52; radius: 14; color: "transparent"; border.color: window.line
-                Txt { x: 18; y: 7; text: "Something else is wrong?"; font.weight: Font.DemiBold }
-                Txt { x: 18; y: 28; width: parent.width - 18 - 150; text: "Go back to how this computer was on an earlier day."; font.pixelSize: 12; color: window.muted; wrapMode: Text.NoWrap; elide: Text.ElideRight }
-                Button { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; label: "Open Restore"; onChosen: backend.ask("restore") }
+                y: rest.y + rest.height + 16; width: parent.width; height: 48
+                Txt { x: 14; y: 6; text: "Something else is wrong?"; font.weight: Font.DemiBold }
+                Txt { x: 14; y: 25; width: parent.width - 14 - 150; text: "Go back to how this computer was on an earlier day."; font.pixelSize: 12; color: window.muted; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+                Button { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; label: "Open Restore"; onChosen: backend.ask("restore") }
             }
             Button { id: save; y: restore.y + restore.height + 12; label: "Save a report"; enabled: !backend.busy; onChosen: backend.ask("report") }
             Txt { anchors.verticalCenter: save.verticalCenter; x: save.width + 14; width: parent.width - x; text: window.found.said || "A text file to show someone who can help."; font.pixelSize: 12; color: window.muted }

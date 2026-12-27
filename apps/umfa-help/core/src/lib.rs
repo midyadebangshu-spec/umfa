@@ -9,6 +9,7 @@ pub mod bluetooth;
 pub mod camera;
 pub mod drivers;
 pub mod drives;
+pub mod health;
 pub mod internet;
 pub mod media;
 pub mod microphone;
@@ -154,6 +155,14 @@ pub trait Check {
     /// Other things that can be done, offered beside the main one
     fn more(_: &Self::State) -> Vec<(String, Self::Fix)> {
         Vec::new()
+    }
+    /// The heading over that list
+    const LIST: &'static str = "";
+    /// Notes in the state that a fix was carried out, where looking again cannot tell
+    fn ran(_: &mut Self::State, _: &Self::Fix) {}
+    /// What to say after one of the other things, when "see whether it works" does not fit
+    fn done(_: &Self::Fix) -> Option<&'static str> {
+        None
     }
     /// Whether a file is chosen with the system's file window
     fn browses() -> bool {
