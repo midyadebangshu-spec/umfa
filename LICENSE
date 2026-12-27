@@ -1,0 +1,70 @@
+Umfa licence
+
+Copyright (C) 2026 Midya. All rights reserved.
+
+This licence covers Umfa's own code, pictures, designs and documents: everything
+of Umfa that sections 4 and 5 do not name.
+
+1. Free of charge
+
+Umfa is free of charge and will stay so. Donations are welcome, are never
+required, and buy no extra rights.
+
+2. What you may do
+
+You may download Umfa, and install and use it on as many computers as you like,
+at home or at work. You may make the copies that this needs, such as an
+installation stick and backups.
+
+3. What you may not do
+
+Without Midya's written permission you may not share, publish, sell or rent Umfa
+or any part of it, change it, or make something else from it. You may not take
+its programs apart to recover their source code, except where the law or section
+5 allows it.
+
+4. The parts under the GPL
+
+These parts are free software. You may use, change and share them under the GNU
+General Public License, and nothing in this licence limits that:
+
+  Umfa Welcome      GPL version 3 only      apps/umfa-welcome/LICENSE
+  Umfa Documents    GPL version 3 or later  apps/umfa-documents/LICENSE
+  Umfa Videos       GPL version 3 or later  apps/umfa-videos/LICENSE
+  Dolphin's toolbar layout (dolphinui.rc)   GPL version 2 or later
+
+Some of Umfa's own code is built into these programs: parts of Quick Look and
+System Monitor, and the deck's glass and water drop in Videos. As part of those
+programs it is under their licence.
+
+The source code of these programs is available from the place you got Umfa.
+
+5. Other people's work
+
+Umfa is built on Ubuntu, KDE Plasma, Qt and many other programs and libraries.
+Each keeps its own licence, and nothing here limits the rights those give you.
+You may replace a library under the GNU Lesser General Public License, such as
+Qt, with your own version of it, and take Umfa's programs apart as far as needed
+to find faults in that change.
+
+The Rust libraries built into Umfa's programs are listed, with their licences, in
+THIRD-PARTY-NOTICES.txt.
+
+Also used:
+  City list: GeoNames, CC BY 4.0, https://www.geonames.org
+  Weather: data by Open-Meteo.com, CC BY 4.0
+  Search engine drawings: Simple Icons, CC0. The logos remain their owners'.
+  Wallpaper: a free-licensed picture that is not Midya's.
+
+Anything else that names another licence, or comes from another project, keeps
+that licence.
+
+6. Name and logo
+
+The name Umfa and its logo are Midya's. This licence gives no right to use them
+for another product.
+
+7. No warranty
+
+Umfa comes as it is, without any warranty. As far as the law allows, Midya is not
+liable for any loss or damage from using it, including lost files.

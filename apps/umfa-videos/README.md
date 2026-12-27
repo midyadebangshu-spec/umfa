@@ -37,3 +37,8 @@ Media controls have not been tried in Plasma yet.
 
 Not done yet: picture settings (brightness, aspect), screenshots, opening web
 addresses.
+
+## Licence
+
+Copyright (C) 2026 Midya. GPL version 3 or later; see `LICENSE`. The rest of Umfa
+is under other terms (`LICENSE` at the top of the project).

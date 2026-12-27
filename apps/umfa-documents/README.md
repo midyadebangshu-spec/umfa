@@ -17,3 +17,8 @@ too.
     cargo test -p umfa-documents-core -- --include-ignored
 
 The ignored tests need Ghostscript (`gs`), which makes their locked file.
+
+## Licence
+
+Copyright (C) 2026 Midya. GPL version 3 or later; see `LICENSE`. The rest of Umfa
+is under other terms (`LICENSE` at the top of the project).

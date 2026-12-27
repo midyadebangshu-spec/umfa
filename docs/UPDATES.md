@@ -92,12 +92,15 @@ Looking for updates is plain apt fetching files: no identifier, no counting. The
 host sees the IP address, and GitHub logs it, for a time we cannot set.
 `PRIVACY.md` says so.
 
-## Before anything is public: licences
+## Licences
 
-Umfa Documents uses Poppler (GPL 2 or 3) and Umfa Videos uses libmpv (Ubuntu's
-build is GPL 3+). Giving those programs to people, in a package or an ISO, means
-offering their source under a compatible licence. The source is private and Umfa
-has no licence file.
+Decided 27 December 2026: Umfa's own code is closed and free of charge
+(`LICENSE`). Welcome, Documents and Videos are GPL: Documents uses Poppler,
+Videos uses libmpv, and Welcome started from Lubuntu's and Kubuntu's code.
+
+**Still to build, before anything is public:** an archive of those three apps'
+source (with the Rust libraries and the parts of Umfa they build in), made by the
+build, and offered wherever the ISO and the packages are downloaded.
 
 ## Steps
 

@@ -27,8 +27,8 @@ Turned down:
   cannot select, fill or mark.
 
 To know:
-- Poppler is under the GPL, so this app must be too. The repository has no
-  licence file yet.
+- Poppler is under the GPL, so this app is GPL 3 or later (`LICENSE` in its
+  folder).
 - `poppler-rs` 0.26 needs Rust 1.92. This PC has it; the image build is to be
   checked.
 - Building needs `libpoppler-glib-dev` on this PC and in the image build, and

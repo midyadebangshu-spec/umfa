@@ -2,6 +2,7 @@
 name = "umfa-documents-core"
 version = "0.1.0"
 edition = "2021"
+license = "GPL-3.0-or-later"
 
 [dependencies]
 # v22_7 is what lets a drawing be kept as a stamp

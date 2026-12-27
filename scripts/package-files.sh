@@ -74,6 +74,12 @@ install -D -m 0755 -t "$ROOT/usr/share/kio/servicemenus" \
   apps/umfa-help/data/umfa-help-media.desktop apps/umfa-metadata/data/umfa-metadata.desktop
 install -D -m 0644 -t "$ROOT/usr/share/kio/servicemenus" apps/umfa-quicklook/data/umfa-quicklook.desktop
 
+# The terms, and those of the libraries built into the programs
+doc="$ROOT/usr/share/doc/umfa-desktop"
+install -D -m 0644 LICENSE "$doc/copyright"
+printf '\nOn this computer the GPL is in /usr/share/common-licenses/GPL-2 and GPL-3.\n' >>"$doc/copyright"
+install -D -m 0644 THIRD-PARTY-NOTICES.txt "$doc/THIRD-PARTY-NOTICES.txt"
+
 # What the setup script works with
 setup="$ROOT/usr/share/umfa/setup"
 install -D -m 0755 packaging/setup/apply.sh "$setup/apply"
