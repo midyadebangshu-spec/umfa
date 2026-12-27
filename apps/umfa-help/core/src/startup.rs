@@ -119,8 +119,9 @@ pub fn read() -> Startup {
         if missing { Days::Missing } else { Days::Ready }
     };
     let uefi = Path::new("/sys/firmware/efi").exists();
-    let test = if uefi { "/boot/memtest86+x64.efi" } else { "/boot/memtest86+x64.bin" };
-    let memory = match Path::new(test).exists() {
+    // memtest86+ 8 has one file for both ways of starting; before it there was one each
+    let old = if uefi { "/boot/memtest86+x64.efi" } else { "/boot/memtest86+x64.bin" };
+    let memory = match ["/boot/mt86+x64", old].iter().any(|test| Path::new(test).exists()) {
         false => Memory::Missing,
         true if uefi && secure_boot() => Memory::SecureBoot,
         true => Memory::Ready,

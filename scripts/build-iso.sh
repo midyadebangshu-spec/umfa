@@ -187,7 +187,9 @@ if grep -qs '^Exec=umfa-uninstall' "$ROOTFS"/var/lib/umfa/deck/applications/{org
 fi
 # Startup: the boot menu's restore and memory test, and what Help repairs it with
 [[ -x "$ROOTFS/etc/grub.d/15_umfa_restore" ]] || { echo "The boot menu has no earlier days" >&2; exit 1; }
-[[ -e "$ROOTFS/boot/memtest86+x64.efi" ]] || { echo "The memory test is missing" >&2; exit 1; }
+# Called mt86+x64 since memtest86+ 8, as apps/umfa-help looks for it
+[[ -e "$ROOTFS/boot/mt86+x64" || -e "$ROOTFS/boot/memtest86+x64.efi" ]] ||
+  { echo "The memory test is missing" >&2; chroot "$ROOTFS" dpkg -L memtest86+ >&2; exit 1; }
 for p in usr/sbin/chroot usr/sbin/update-grub usr/sbin/update-initramfs usr/sbin/blkid usr/bin/lsblk usr/bin/mount usr/bin/umount; do
   [[ -e "$ROOTFS/$p" || -L "$ROOTFS/$p" ]] || { echo "/$p is missing; Help needs it" >&2; exit 1; }
 done
