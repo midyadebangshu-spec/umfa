@@ -2,3 +2,7 @@
 name = "umfa-first-run-core"
 version = "0.1.0"
 edition = "2021"
+
+[dependencies]
+# For seeing whether there is a Windows drive
+umfa-bring-core = { path = "../../umfa-bring/core" }

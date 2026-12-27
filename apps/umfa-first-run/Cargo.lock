@@ -942,6 +942,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "umfa-bring-core"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "umfa-first-run"
 version = "0.1.0"
 dependencies = [
@@ -955,6 +962,9 @@ dependencies = [
 [[package]]
 name = "umfa-first-run-core"
 version = "0.1.0"
+dependencies = [
+ "umfa-bring-core",
+]
 
 [[package]]
 name = "unicode-ident"

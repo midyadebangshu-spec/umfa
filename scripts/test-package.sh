@@ -100,7 +100,7 @@ export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software XDG_RUNTIME_DIR="$wor
 mkdir -p -m 0700 "$XDG_RUNTIME_DIR" "$HOME"
 failed=""
 for p in welcome first-run search winhelper store settings monitor calculator restore backup widgets \
-    quicklook videos metadata documents photos help; do
+    quicklook videos metadata documents photos help bring; do
   status=0
   timeout 8 "umfa-$p" >"$work/screen.log" 2>&1 || status=$?
   # 124: still running when the time was up, as a screen should be

@@ -646,9 +646,11 @@ Window {
                 width: parent.width
                 spacing: 8
                 Repeater {
-                    model: [["Files", "Your documents, pictures and downloads.", "files"],
+                    // Bringing files over comes first, where there is a drive to bring them from
+                    model: (backend.windowsDrive ? [["Bring my files", "Copy your files from the Windows drive.", "bring"]] : []).concat(
+                           [["Files", "Your documents, pictures and downloads.", "files"],
                             ["Software Store", "Find more apps for work and play.", "store"],
-                            ["Settings", "Display, sound, network and more.", "settings"]]
+                            ["Settings", "Display, sound, network and more.", "settings"]])
                     Line {
                         required property var modelData
                         required property int index

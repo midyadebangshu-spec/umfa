@@ -9,6 +9,7 @@ QtObject {
     property bool autoUpdates: true
     property string message: ""
     property bool busy: false
+    property bool windowsDrive: true
 
     function start() {}
     function chooseTheme(value) { dark = value }

@@ -3,7 +3,12 @@
 //!
 //! The drive is only ever read, and nothing in Home is written over.
 
+pub mod browsers;
 mod copy;
+mod db;
+pub mod drives;
+pub mod sample;
+pub mod session;
 #[cfg(test)]
 mod tests;
 

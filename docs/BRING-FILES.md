@@ -1,4 +1,4 @@
-# Bring my files: plan (2026-12-27; step 1 built)
+# Bring my files: plan (2026-12-27; steps 1 to 3 built)
 
 Someone installs Umfa beside Windows, or plugs in the drive of an old computer,
 and gets their own files into Umfa. QML screen, Rust backend,
@@ -25,7 +25,7 @@ Wi-Fi and other saved passwords, another computer over the network.
 | Photos | `Pictures` | Pictures |
 | Music, videos | `Music`, `Videos` | Music, Videos |
 | Desktop, downloads | `Desktop`, `Downloads` | the same |
-| Browser bookmarks | Firefox, Chrome, Edge | see below |
+| Browser bookmarks | Firefox, Chrome, Edge, Brave | see below |
 | Firefox passwords | the Firefox profile | Firefox |
 
 With OneDrive, Desktop, Documents and Pictures may be inside `OneDrive\`
@@ -54,9 +54,16 @@ offered, with its size. None is ticked to begin with: they can be very large.
 - **Firefox:** into an unused profile only, copy `places.sqlite` and
   `favicons.sqlite` (bookmarks, history), and `key4.db` with `logins.json`
   (passwords; [Mozilla says both are needed](https://support.mozilla.org/en-US/kb/recovering-important-data-from-an-old-profile)).
-  If Umfa's Firefox already holds anything, give bookmarks as a file instead.
-- **Chrome, Edge:** turn their bookmarks into a file and show how to import it
-  in Firefox. Their saved passwords cannot be read: export them in Windows first.
+  Unused means Umfa's Firefox has no saved passwords, no bookmarks but
+  Mozilla's own and at most 20 visits. What was there is kept in
+  `before-bring` in the profile. Firefox must be closed.
+- **Firefox here already in use:** its bookmarks go into a file in Documents,
+  and the screen says to export the passwords on the old computer.
+- **Firefox here never opened:** there is no profile yet. The tick screen says
+  to open it once and close it, for the passwords.
+- **Chrome, Edge, Brave:** their bookmarks go into the same file, with how to
+  import it in Firefox. Their saved passwords cannot be read: export them in
+  Windows first.
 
 Firefox itself is not changed (`ROADMAP.md`, decisions).
 
@@ -85,23 +92,37 @@ with Umfa. To be checked on a real machine, and said in the installer:
 ## Screens
 | Screen | Holds |
 |---|---|
-| Found | The Windows drive and its people, or **Choose a drive** |
-| Unlock | Only if encrypted: the recovery key |
+| Found | The Windows drives, and **Look inside**, which opens them all |
+| Who | Only if several people have files |
+| Unlock | Only if encrypted: the recovery key (step 4) |
 | Choose | A tick and size for each kind and each other drive's folder, free space, **Copy** |
 | Copying | How far, what it is on, **Stop** |
 | Done | What came, what did not, how to import bookmarks |
 
-Reached from the first-run welcome (a step that shows only when a Windows drive
-is seen) and from the apps menu at any time.
+Reached from the apps menu at any time, and from the last screen of the
+first-run welcome, which gets a **Bring my files** row when a Windows drive is
+seen. (A row, not a step of its own.)
 
 ## How it works
-- `lsblk` finds NTFS and BitLocker drives without a password; reuse the drive
-  code in `apps/umfa-backup/core/src/drives.rs`.
+- `lsblk` finds NTFS and BitLocker drives without a password. Windows' own
+  start-up and repair partitions are passed over.
 - `udisksctl` unlocks and opens the drive read-only. The system asks for the
   administrator password for an internal drive.
 - Each file is copied under a temporary name, then renamed, so a stopped copy
   leaves no half files.
 - Nothing is sent anywhere.
+
+## Tried so far
+On the development PC (Ubuntu 24.04), with the built app and two small NTFS
+images holding made-up files: the drives appear when attached, open read-only
+(with the kernel's `ntfs3` driver), copy with their dates, and close again.
+Bengali names over 255 bytes can be read, and are shortened. No real Windows
+drive has been used, and no password was asked for, as the images are the
+person's own.
+
+The Firefox copy was tried with a real Firefox 151 and throwaway profiles: a
+made-up bookmark and password, brought into an unused profile, showed up and
+read back. Both profiles were made on Linux.
 
 ## Steps
 | Step | What | Can be tested with |
@@ -118,9 +139,13 @@ time.
 
 ## Not yet known
 - Folders made directly on `C:`, outside `Users`, are not offered or listed.
-- Whether a name over 255 bytes can be read from NTFS at all.
+- Two long names that shorten to the same one and hold the same bytes come
+  across as one file.
 - Whether `udisksctl` on Ubuntu 26.04 unlocks BitLocker, and a drive encrypted
   but not yet locked (Windows with a local account).
-- Which of the two NTFS drivers to use for reading.
-- Whether Umfa's Firefox takes a Windows profile's files cleanly.
+- Which NTFS driver Ubuntu 26.04 picks, and whether it opens a sleeping
+  Windows.
+- Whether Umfa's Firefox takes a profile made by Windows' Firefox.
+- Firefox 151 also writes `logins.db`, a copy of the passwords that it does not
+  read. If a later Firefox reads that instead, this step must bring it.
 - How OneDrive's online-only files look from Linux, so they can be counted.

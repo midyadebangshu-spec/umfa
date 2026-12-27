@@ -17,6 +17,7 @@ pub mod qobject {
         #[qproperty(bool, auto_updates, cxx_name = "autoUpdates")]
         #[qproperty(QString, message)]
         #[qproperty(bool, busy)]
+        #[qproperty(bool, windows_drive, cxx_name = "windowsDrive")]
         type Backend = super::BackendRust;
 
         #[qinvokable]
@@ -60,6 +61,7 @@ pub struct BackendRust {
     auto_updates: bool,
     message: QString,
     busy: bool,
+    windows_drive: bool,
     task: Option<(Task, Child)>,
 }
 
@@ -74,6 +76,7 @@ impl qobject::Backend {
         self.as_mut().set_dark(true);
         self.as_mut().set_engine(QString::from(system::ENGINES[0].0));
         self.as_mut().set_auto_updates(system::auto_updates());
+        self.as_mut().set_windows_drive(system::windows_drive());
         self.choose_level(&QString::from("Automatic"));
     }
 

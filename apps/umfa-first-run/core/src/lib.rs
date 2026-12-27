@@ -150,9 +150,15 @@ pub fn open(what: &str) -> io::Result<Child> {
         "files" => "dolphin",
         "store" => "plasma-discover",
         "settings" => "systemsettings",
+        "bring" => "umfa-bring",
         _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown place")),
     };
     Command::new(command).spawn()
+}
+
+/// Whether there is a drive to bring files over from
+pub fn windows_drive() -> bool {
+    !umfa_bring_core::drives::list().is_empty()
 }
 
 fn done_marker() -> PathBuf {

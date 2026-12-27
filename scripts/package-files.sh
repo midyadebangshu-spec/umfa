@@ -19,7 +19,7 @@ for pair in welcome:umfa-welcome first-run:umfa-first-run search:umfa-search qui
     settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator \
     apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper backup:umfa-backup backup:umfa-backup-daily \
     widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata documents:umfa-documents \
-    photos:umfa-photos help:umfa-help help:umfa-help-helper help:umfa-help-watch; do
+    photos:umfa-photos help:umfa-help help:umfa-help-helper help:umfa-help-watch bring:umfa-bring; do
   program "${pair%:*}" "${pair#*:}"
 done
 
@@ -61,6 +61,7 @@ menu_entry umfa-calculator "Calculator" "Sums and unit changes" accessories-calc
 menu_entry umfa-widgets "Widgets" "Put widgets on your home screen" preferences-desktop-plasma "Utility;"
 menu_entry umfa-restore "Restore" "Take the system back to how it was" document-revert "System;"
 menu_entry umfa-backup "Backup" "Keep a copy of your files on another drive" drive-harddisk "System;"
+menu_entry umfa-bring "Bring my files" "Copy your files from a Windows drive" document-import "System;"
 menu_entry umfa-help "Help" "Find out what is wrong and put it right" umfa-help "System;"
 
 for app in quicklook videos documents photos winhelper metadata; do
