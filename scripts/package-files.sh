@@ -23,9 +23,9 @@ for pair in welcome:umfa-welcome first-run:umfa-first-run search:umfa-search qui
   program "${pair%:*}" "${pair#*:}"
 done
 
-# Default user picture and distributor logo
-install -D -m 0644 branding/png/avatar.png "$ROOT/etc/skel/.face"
-install -D -m 0644 branding/png/avatar.png "$ROOT/etc/skel/.face.icon"
+# Default user picture and distributor logo. The setup puts the picture in /etc/skel:
+# Kubuntu's settings package has files of its own there
+install -D -m 0644 branding/png/avatar.png "$ROOT/usr/share/umfa/avatar.png"
 install -D -m 0644 branding/png/logo.png "$ROOT/usr/share/pixmaps/umfa-logo.png"
 
 # Our "Try or Install" screen for the live session, with Kubuntu's as a fallback

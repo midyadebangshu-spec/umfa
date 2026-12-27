@@ -42,6 +42,12 @@ for theme in spinner kubuntu-logo; do
   take "/usr/share/plymouth/themes/$theme/watermark.png" "$SETUP/splash-logo.png"
 done
 
+# The picture a new account starts with, over Kubuntu's. Copied, not diverted: these
+# are settings files, which dpkg-divert does not handle
+for f in .face .face.icon; do
+  install -D -m 0644 "$ROOT/usr/share/umfa/avatar.png" "$ROOT/etc/skel/$f" || warn "the user picture was not set"
+done
+
 # Plasma takes the lock screen from its own package: ours takes that file's place
 shell=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen
 if take "$shell/LockScreen.qml" "$ROOT/usr/share/umfa/lockscreen/LockScreen.qml"; then
