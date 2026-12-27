@@ -99,6 +99,7 @@ menu_entry umfa-calculator "Calculator" "Sums and unit changes" accessories-calc
 menu_entry umfa-widgets "Widgets" "Put widgets on your home screen" preferences-desktop-plasma "Utility;"
 menu_entry umfa-restore "Restore" "Take the system back to how it was" document-revert "System;"
 menu_entry umfa-backup "Backup" "Keep a copy of your files on another drive" drive-harddisk "System;"
+menu_entry umfa-help "Help" "Find out what is wrong and put it right" umfa-help "System;"
 # What Backup's timer runs
 if [[ -x bin/umfa-backup-daily ]]; then
   install -D -m 0755 bin/umfa-backup-daily "$ROOT/usr/bin/umfa-backup-daily"
@@ -113,6 +114,11 @@ fi
 if [[ -x bin/umfa-settings-dns ]]; then
   install -D -m 0755 bin/umfa-settings-dns "$ROOT/usr/bin/umfa-settings-dns"
   install -D -m 0644 -t "$ROOT/usr/share/polkit-1/actions" settings-data/org.umfa.settings.policy
+fi
+# What Help does as administrator, and what the password box says for it
+if [[ -x bin/umfa-help-helper ]]; then
+  install -D -m 0755 bin/umfa-help-helper "$ROOT/usr/bin/umfa-help-helper"
+  install -D -m 0644 -t "$ROOT/usr/share/polkit-1/actions" help-data/org.umfa.help.policy
 fi
 if [[ -x bin/umfa-store-repo ]]; then
   install -D -m 0755 bin/umfa-store-repo "$ROOT/usr/bin/umfa-store-repo"

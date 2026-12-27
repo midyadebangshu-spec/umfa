@@ -1,0 +1,12 @@
+[package]
+name = "umfa-help-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Running programs with a time limit, and reading KDE's settings, as the rest of Umfa does
+umfa-quick = { path = "../../umfa-quick" }
+umfa-monitor-core = { path = "../../umfa-monitor/core" }
+# Private DNS: the same file, the same helper
+umfa-settings-core = { path = "../../umfa-settings/core" }
+serde_json = "1"

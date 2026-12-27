@@ -39,10 +39,11 @@ jobs:
             # First, so a fault in it shows before the long builds
             (cd umfa-documents && cargo test --release --locked -p umfa-documents-core && cargo build --release --locked -p umfa-documents)
             (cd umfa-photos && cargo test --release --locked -p umfa-photos-core && cargo build --release --locked -p umfa-photos)
-            for app in umfa-welcome umfa-first-run umfa-search umfa-winhelper umfa-settings umfa-monitor umfa-calculator umfa-metadata; do
+            for app in umfa-welcome umfa-first-run umfa-search umfa-winhelper umfa-settings umfa-monitor umfa-calculator umfa-metadata umfa-help; do
               (cd $app && cargo test --release --locked -p $app-core && cargo build --release --locked -p $app)
             done
             (cd umfa-settings && cargo build --release --locked -p umfa-settings-core --bins)
+            (cd umfa-help && cargo build --release --locked -p umfa-help-core --bins)
             (cd umfa-store && cargo test --release --locked -p umfa-store-core -p umfa-store-repo && cargo build --release --locked -p umfa-store -p umfa-store-repo)
             (cd umfa-apps && cargo test --release --locked && cargo build --release --locked)
             (cd umfa-restore && cargo test --release --locked -p umfa-restore-core && cargo build --release --locked)

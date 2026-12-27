@@ -67,6 +67,7 @@ vm = subprocess.Popen([
     "-drive", "if=pflash,format=raw,file=/tmp/vars.fd",
     "-cdrom", iso, "-vga", "virtio", "-display", "none",
     "-device", "qemu-xhci", "-device", "usb-tablet",  # absolute pointer for clicking
+    "-audiodev", "none,id=sound", "-device", "intel-hda", "-device", "hda-duplex,audiodev=sound",
     "-qmp", f"unix:{sock},server=on,wait=off", *extra,
 ])
 for _ in range(60):
@@ -149,6 +150,14 @@ def picture_screens(report):
         press("e")
         time.sleep(8)
         shot("photos-edit")
+    if reported(report, "UMFA-SHOW files", 24):
+        time.sleep(15)
+        press("meta_l", "pgup")
+        time.sleep(5)
+        shot("files")
+    if reported(report, "UMFA-SHOW help", 24):
+        time.sleep(10)
+        shot("help")
     # A backup is made first, which a slow machine takes minutes over
     if reported(report, "UMFA-SHOW notice", 72):
         time.sleep(8)

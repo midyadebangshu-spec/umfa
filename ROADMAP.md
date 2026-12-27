@@ -133,3 +133,9 @@ with), quality, output file, the command shown, one Convert button.
 - If the output file exists, `ffmpeg` waits for a typed answer: ask on the
   screen first, or the card hangs.
 - Show progress and a Cancel button.
+
+## For the future: Umfa Help (added 27 December 2026)
+
+The troubleshooting app: shows where sound, internet, disk space or updates go
+wrong, fixes it, and checks again. Designed (`design/help/`). Version 1.0 is
+written, not yet run on Umfa. Versions and what it reuses: `docs/HELP.md`.

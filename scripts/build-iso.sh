@@ -87,9 +87,10 @@ cp -a apps/umfa-quicklook/data "$ROOTFS/root/umfa/quicklook-data"
 cp -a apps/umfa-videos/data "$ROOTFS/root/umfa/videos-data"
 cp -a apps/umfa-documents/data "$ROOTFS/root/umfa/documents-data"
 cp -a apps/umfa-photos/data "$ROOTFS/root/umfa/photos-data"
+cp -a apps/umfa-help/data "$ROOTFS/root/umfa/help-data"
 cp -a apps/umfa-metadata/data "$ROOTFS/root/umfa/metadata-data"
 # umfa-store-repo is the Store's helper that runs as administrator; the Store looks for it beside itself
-for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper backup:umfa-backup backup:umfa-backup-daily widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata documents:umfa-documents photos:umfa-photos; do
+for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper backup:umfa-backup backup:umfa-backup-daily widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata documents:umfa-documents photos:umfa-photos help:umfa-help help:umfa-help-helper; do
   app="${pair%:*}" program="${pair#*:}"
   built="$REPO/apps/umfa-$app/target/release/$program"
   [[ -x "$built" ]] || { echo "Build apps/umfa-$app first: $built is missing" >&2; exit 1; }
@@ -148,13 +149,16 @@ grep -qx 'application/pdf=org.umfa.documents.desktop' "$ROOTFS/etc/xdg/mimeapps.
   { echo "PDF files do not open in umfa-documents" >&2; exit 1; }
 grep -qx 'image/jpeg=org.umfa.photos.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
   { echo "Photos do not open in umfa-photos" >&2; exit 1; }
-for p in umfa-store umfa-store-repo umfa-settings umfa-settings-dns umfa-settings-disk umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper umfa-widgets umfa-quicklook umfa-videos umfa-metadata umfa-documents umfa-photos; do
+for p in umfa-store umfa-store-repo umfa-settings umfa-settings-dns umfa-settings-disk umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper umfa-widgets umfa-quicklook umfa-videos umfa-metadata umfa-documents umfa-photos umfa-help umfa-help-helper; do
   [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing" >&2; exit 1; }
   chroot "$ROOTFS" ldd "/usr/bin/$p" | grep 'not found' && { echo "$p is missing libraries" >&2; exit 1; }
 done
 # Programs the Store runs, and the list of apps it shows
 for p in appstreamcli curl pkexec; do
   [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing; the Store needs it" >&2; exit 1; }
+done
+for p in wpctl pw-dump pw-play nmcli rfkill ping snapper dolphin xdg-open xdg-user-dir; do
+  [[ -x "$ROOTFS/usr/bin/$p" || -x "$ROOTFS/usr/sbin/$p" ]] || { echo "$p is missing; Help needs it" >&2; exit 1; }
 done
 compgen -G "$ROOTFS/var/lib/flatpak/appstream/flathub/*/active/appstream.xml" >/dev/null ||
   { echo "Flathub's list of apps is missing; the Store would be empty" >&2; exit 1; }

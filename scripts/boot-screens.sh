@@ -2,7 +2,8 @@
 # Runs inside the booted image, as root, from the disk boot-test.py adds with --diagnose.
 # The live system logs in by itself and is never locked, so the login and lock screens are
 # opened here in their test modes, one after the other, for boot-test.py to picture, and then
-# Documents with a PDF. Also reports what of them, and of Restore, ended up in the image.
+# Documents with a PDF, Photos, Dolphin
+# and Help with sound, internet and updates broken on purpose. Also reports what of them, and of Restore, ended up in the image.
 exec > /dev/ttyS0 2>&1
 user=$(loginctl list-users --no-legend | awk '$2 != "root" { print $2; exit }')
 uid=$(id -u "$user")
@@ -46,4 +47,44 @@ install -d -m 0755 /tmp/photos
 find /usr/share/backgrounds /usr/share/wallpapers -type f \( -name '*.jpg' -o -name '*.png' \) -size +200k 2>/dev/null |
     head -6 | { n=0; while read -r f; do n=$((n + 1)); install -m 0644 "$f" "/tmp/photos/$n.${f##*.}"; done; }
 show photos /usr/bin/umfa-photos "/tmp/photos/$(ls /tmp/photos | head -1)"
+echo "== Dolphin's settings"
+ls -l /usr/share/kxmlgui5/dolphin
+grep -H . /etc/xdg/dolphinrc /usr/share/kubuntu-default-settings/*-settings/dolphinrc
+# A few made-up files, as Dolphin first shows someone's Documents
+files="$(getent passwd "$user" | cut -d: -f6)/Documents"
+sudo -u "$user" mkdir -p "$files/Bills" "$files/School"
+sudo -u "$user" cp "$(dirname "$0")/sample.pdf" "$files/Electricity bill.pdf"
+sudo -u "$user" sh -c 'echo "A letter" > "$1/Letter to the school.txt"' sh "$files"
+show files /usr/bin/dolphin "$files"
+# Break three things, then expect Help to say so and to mend them
+as_user() {
+    sudo -u "$user" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
+}
+echo "== Help, as the computer is"
+as_user umfa-help --report
+as_user wpctl set-mute @DEFAULT_AUDIO_SINK@ 1
+as_user nmcli networking off
+# A package unpacked and never set up, as when the power goes during an update
+mkdir -p /tmp/half/DEBIAN
+printf 'Package: umfa-test-half\nVersion: 1\nArchitecture: all\nMaintainer: Umfa test <test@example.invalid>\nDescription: left half installed on purpose\n' > /tmp/half/DEBIAN/control
+dpkg-deb -b /tmp/half /tmp/half.deb && dpkg --unpack /tmp/half.deb
+echo "== Help, with sound, internet and updates broken"
+as_user umfa-help --report
+show help /usr/bin/umfa-help
+echo "== Help mends them"
+as_user umfa-help --fix=sound --fix=internet
+/usr/bin/umfa-help-helper finish-update # what Help asks pkexec to run
+echo "helper ended with $?"
+as_user umfa-help --report
+as_user wpctl get-volume @DEFAULT_AUDIO_SINK@
+as_user nmcli networking
+dpkg --audit
+as_user nmcli networking on
+# Disk space: the Bin is ticked, the person's own file is not
+home="$(getent passwd "$user" | cut -d: -f6)"
+sudo -u "$user" mkdir -p "$home/.local/share/Trash/files" "$home/Downloads"
+sudo -u "$user" sh -c 'head -c 3000000 /dev/zero > "$1/.local/share/Trash/files/thrown"; head -c 3000000 /dev/zero > "$1/Downloads/setup.exe"' sh "$home"
+echo "== Help empties the Bin"
+as_user umfa-help --free=bin
+ls -l "$home/.local/share/Trash/files" "$home/Downloads"
 echo UMFA-SCREENS-DONE

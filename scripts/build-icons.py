@@ -69,6 +69,7 @@ def glyphs():
         "calculator": body(box(30, 20, 68, 88, 12)) + paint(box(40, 30, 48, 20, 5))
                       + paint("".join(dot(x, y, 6) for y in (64, 80, 96) for x in (46, 64, 82)), MID),
         "clock": body(dot(64, 64, 42)) + paint("M59 36h10v25l17 12-6 9-21-15Z"),
+        "help": body(dot(64, 64, 42)) + arc("M51 53a13 12 0 1 1 18 11c-4 2-5 4-5 9", 10) + paint(dot(64, 87, 7)),
         "monitor": body(box(20, 26, 88, 64, 10) + box(56, 86, 16, 16, 0) + box(40, 96, 48, 12, 6))
                    + paint(box(36, 58, 14, 20, 3) + box(78, 50, 14, 28, 3), MID) + paint(box(57, 40, 14, 38, 3)),
         "settings": body(gear(64, 64, 45, 34)) + paint(dot(64, 64, 17)),
@@ -94,6 +95,7 @@ NAMES = {
     "store": ["plasmadiscover", "kubuntu-manage-software"],
     "terminal": ["konsole", "utilities-terminal"],
     "phone": ["kdeconnect"],
+    "help": ["umfa-help"],
 }
 
 for theme, (BODY, MID) in LOOKS.items():
