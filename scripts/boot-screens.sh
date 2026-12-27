@@ -2,8 +2,8 @@
 # Runs inside the booted image, as root, from the disk boot-test.py adds with --diagnose.
 # The live system logs in by itself and is never locked, so the login and lock screens are
 # opened here in their test modes, one after the other, for boot-test.py to picture, and then
-# Documents with a PDF, Photos, Dolphin
-# and Help with sound, microphone, internet, updates, a printer and a drive broken on purpose. Also reports what of them, and of Restore, ended up in the image.
+# Documents with a PDF, Photos, Dolphin,
+# Bring my files with a made-up Windows drive on the USB stick, and Help with sound, microphone, internet, updates, a printer and a drive broken on purpose. Also reports what of them, and of Restore, ended up in the image.
 exec > /dev/ttyS0 2>&1
 user=$(loginctl list-users --no-legend | awk '$2 != "root" { print $2; exit }')
 uid=$(id -u "$user")
@@ -28,7 +28,7 @@ show() { # name program...
     shift
     echo "UMFA-SHOW $name"
     sudo -u "$user" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-        systemd-run --user --wait --collect --unit="umfa-$name" --property=RuntimeMaxSec=60 \
+        systemd-run --user --wait --collect --unit="umfa-$name" --property=RuntimeMaxSec="${limit:-60}" \
         --setenv=QT_FORCE_STDERR_LOGGING=1 "$@"
     echo "== what the $name screen logged"
     journalctl -b -o cat --no-pager "_SYSTEMD_USER_UNIT=umfa-$name.service" | head -80
@@ -56,10 +56,56 @@ sudo -u "$user" mkdir -p "$files/Bills" "$files/School"
 sudo -u "$user" cp "$(dirname "$0")/sample.pdf" "$files/Electricity bill.pdf"
 sudo -u "$user" sh -c 'echo "A letter" > "$1/Letter to the school.txt"' sh "$files"
 show files /usr/bin/dolphin "$files"
-# Break things, then expect Help to say so and to mend them
 as_user() {
     sudo -u "$user" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
 }
+home="$(getent passwd "$user" | cut -d: -f6)"
+
+# The title bar is in the pictures; this says which theme the desktop read
+echo "== Title bar"
+for key in library theme ButtonsOnRight BorderSize; do
+    echo "$key: $(as_user env HOME="$home" kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key $key)"
+done
+
+# Bring my files: the USB stick stands for the drive of an old Windows computer.
+# boot-test.py presses the screen's yellow button to look inside, then to copy
+echo "== Bring my files"
+stick=$(lsblk -dnpo NAME,TRAN | awk '$2 == "usb" { print $1; exit }')
+windows=/tmp/windows
+mkdir -p "$windows"
+# The image's own Firefox, opened once: there is then a profile here that holds nothing
+as_user env HOME="$home" timeout 40 firefox --headless about:blank
+here=$(find "$home/.config/mozilla" "$home/.mozilla" -name places.sqlite 2>/dev/null | head -1)
+echo "Firefox keeps its profile at: ${here:-not found}"
+if mkfs.ntfs -Q -F -L Windows "$stick" && mount "$stick" "$windows"; then
+    asha="$windows/Users/Asha"
+    chrome="$asha/AppData/Local/Google/Chrome/User Data/Default"
+    mkdir -p "$asha/Documents" "$asha/Pictures" "$chrome"
+    cp "$(dirname "$0")/sample.pdf" "$asha/Documents/Tax return.pdf"
+    echo "A made-up address" > "$asha/Documents/ঠিকানা.txt"
+    cp /tmp/photos/* "$asha/Pictures/"
+    echo '{"roots":{"bookmark_bar":{"type":"folder","name":"Bookmarks bar","children":[{"type":"url","name":"Bank","url":"https://example.org/"}]}}}' > "$chrome/Bookmarks"
+    # A copy of the profile just made stands for Windows' own
+    if [ -n "$here" ]; then
+        theirs="$asha/AppData/Roaming/Mozilla/Firefox/Profiles/made.default-release"
+        mkdir -p "$theirs"
+        cp "$here"* "$theirs/"
+    fi
+    umount "$windows"
+    udevadm settle
+    limit=120
+    show bring /usr/bin/umfa-bring
+    limit=60
+    echo "== what Bring my files brought"
+    ls -l "$home/Documents" "$home/Pictures"
+    [ -n "$here" ] && ls "$(dirname "$here")/before-bring"
+    findmnt -n -o TARGET,FSTYPE,OPTIONS -S "$stick"
+    umount "$stick"
+else
+    echo "no Windows drive could be made"
+fi
+
+# Break things, then expect Help to say so and to mend them
 echo "== Help, as the computer is"
 as_user umfa-help --report
 as_user wpctl set-mute @DEFAULT_AUDIO_SINK@ 1
@@ -95,7 +141,6 @@ lpadmin -x umfa-test
 lsblk -o PATH,FSTYPE,LABEL,MOUNTPOINT "$stick"
 as_user udisksctl unmount --no-user-interaction -b "$stick"
 # Disk space: the Bin is ticked, the person's own file is not
-home="$(getent passwd "$user" | cut -d: -f6)"
 sudo -u "$user" mkdir -p "$home/.local/share/Trash/files" "$home/Downloads"
 sudo -u "$user" sh -c 'head -c 3000000 /dev/zero > "$1/.local/share/Trash/files/thrown"; head -c 3000000 /dev/zero > "$1/Downloads/setup.exe"' sh "$home"
 echo "== Help empties the Bin"

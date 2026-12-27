@@ -3,8 +3,8 @@
 After minute 3 it clicks "Try" on the welcome screen to reach the live desktop, and at the
 end it opens the app menu. With --diagnose it plugs in an empty USB stick, runs four scripts
 inside the desktop and saves what they report as serial.log: boot-screens.sh, which opens the
-login and lock screens, Documents with a small PDF and Photos with a few wallpapers to be
-pictured, boot-private.sh, which checks Private DNS and private Wi-Fi addresses, boot-backup.sh, which backs up to the stick, and boot-diagnose.sh.
+login and lock screens, Documents with a small PDF, Photos with a few wallpapers and Bring my
+files with a made-up Windows drive to be pictured, boot-private.sh, which checks Private DNS and private Wi-Fi addresses, boot-backup.sh, which backs up to the stick, and boot-diagnose.sh.
 Usage: boot-test.py ISO OUTDIR [MINUTES] [--diagnose]"""
 import json, os, shutil, socket, subprocess, sys, time
 
@@ -104,6 +104,28 @@ def click(x, y):
 def shot(name):
     print(name, qmp("screendump", filename=f"{out}/{name}.png", format="png"), flush=True)
 
+def yellow_button():
+    """The middle of the lowest wide patch of Umfa's yellow above the deck: the main button"""
+    qmp("screendump", filename="/tmp/screen.ppm")
+    with open("/tmp/screen.ppm", "rb") as file:
+        file.readline()  # P6
+        width, height = map(int, file.readline().split())
+        file.readline()
+        pixels = file.read()
+    found = []  # (row, first, last) of each run at least 60 long
+    for y in range(height - 70):
+        run = 0
+        for x in range(width):
+            r, g, b = pixels[3 * (y * width + x):3 * (y * width + x) + 3]
+            run = run + 1 if r > 230 and 180 < g < 230 and b < 80 else 0
+            if run >= 60:
+                found.append((y, x - run + 1, x))
+    if not found:
+        return None
+    button = [f for f in found if f[0] > found[-1][0] - 36]
+    return ((min(f[1] for f in button) + max(f[2] for f in button)) // 2,
+            (button[0][0] + button[-1][0]) // 2)
+
 def press(*keys):
     qmp("send-key", keys=[{"type": "qcode", "data": k} for k in keys])
     time.sleep(0.15)
@@ -155,7 +177,21 @@ def picture_screens(report):
         press("meta_l", "pgup")
         time.sleep(5)
         shot("files")
-    if reported(report, "UMFA-SHOW help", 24):
+    # Firefox is opened once first, to make its profile
+    if reported(report, "UMFA-SHOW bring", 36):
+        time.sleep(15)
+        press("meta_l", "pgup")
+        time.sleep(5)
+        shot("bring-found")
+        for name in ("bring-choose", "bring-done"):
+            where = yellow_button()
+            if not where:
+                print(f"no button to press before {name}", flush=True)
+                break
+            click(*where)
+            time.sleep(12)
+            shot(name)
+    if reported(report, "UMFA-SHOW help", 60):
         time.sleep(10)
         shot("help")
     # A backup is made first, which a slow machine takes minutes over

@@ -65,6 +65,9 @@ apt-get install -y -qq --no-install-recommends "$work/new.deb" >"$work/apt.log" 
 grep '^umfa-desktop:' "$work/apt.log" || true
 [[ "$(dpkg-query -W -f='${Version}' umfa-desktop)" == "$new" ]] || die "still on the old version"
 check
+grep -qx 'theme=__aurorae__svg__UmfaDark' /etc/xdg/kwinrc && [[ -f /usr/share/aurorae/themes/UmfaDark/decoration.svg ]] ||
+  die "the title bar is not set"
+ls /usr/lib/*/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so >/dev/null || die "nothing draws the title bar"
 
 if keyring="$(ls "$1"/umfa-keyring_*.deb 2>/dev/null)"; then
   step "The update source and its keys"
@@ -102,7 +105,10 @@ failed=""
 for p in welcome first-run search winhelper store settings monitor calculator restore backup widgets \
     quicklook videos metadata documents photos help bring; do
   status=0
-  timeout 8 "umfa-$p" >"$work/screen.log" 2>&1 || status=$?
+  # first-run stays away from a live system, which it knows by an overlay disk, as
+  # a container's is
+  force=(); [[ $p == first-run ]] && force=(--force)
+  timeout 8 "umfa-$p" "${force[@]}" >"$work/screen.log" 2>&1 || status=$?
   # 124: still running when the time was up, as a screen should be
   if [[ $status != 124 ]] || grep -qE 'is not installed|is not a type|failed to load|Type .* unavailable' "$work/screen.log"; then
     echo "umfa-$p (exit $status):"; head -15 "$work/screen.log"; failed="$failed umfa-$p"
