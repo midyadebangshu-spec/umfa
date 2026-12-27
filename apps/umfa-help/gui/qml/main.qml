@@ -32,13 +32,19 @@ Window {
     readonly property color accent: look.accent || "#FFCC00"
 
     // [page, picture, name]
-    readonly property var checks: [["sound", "sound", "Sound"], ["internet", "internet", "Internet"], ["space", "space", "Disk space"], ["updates", "update", "Updates"]]
+    readonly property var everyday: [["sound", "sound", "Sound"], ["internet", "internet", "Internet"], ["space", "space", "Disk space"], ["updates", "update", "Updates"]]
+    readonly property var devices: [["bluetooth", "bluetooth", "Bluetooth"], ["printer", "printer", "Printer"], ["microphone", "mic", "Microphone"],
+                                    ["camera", "camera", "Camera"], ["drives", "drive", "USB drive"], ["screen", "screen", "Screen"]]
+    readonly property var checks: everyday.concat(devices)
     function of(which) { return found[which] || ({}) }
     function wrong(which) { return of(which).checked === true && !of(which).fine }
     // Red only for what is surely wrong
     function surely(which) { return wrong(which) && of(which).certain !== false }
     readonly property bool checking: checks.some(check => of(check[0]).checked !== true)
-    readonly property var troubles: checks.filter(check => wrong(check[0])).map(check => check[0])
+    // What is surely wrong before what may be on purpose
+    readonly property var troubled: checks.filter(check => surely(check[0])).concat(checks.filter(check => wrong(check[0]) && !surely(check[0])))
+    readonly property var troubles: troubled.map(check => check[0])
+    readonly property var others: checks.filter(check => !wrong(check[0]))
 
     function amount(bytes) {
         if (bytes >= 1e10) return Math.round(bytes / 1e9) + " GB"
@@ -56,27 +62,28 @@ Window {
         width: 188
         height: parent.height
         color: window.card
+        component Entry: Rectangle {
+            id: entry
+            property var check
+            readonly property bool here: check[0] === window.page
+            width: 168; height: 36; radius: 18
+            color: here ? window.tonal : "transparent"
+            border.width: activeFocus ? 2 : 0
+            border.color: window.ink
+            activeFocusOnTab: true
+            Keys.onReturnPressed: window.page = check[0]
+            Keys.onSpacePressed: window.page = check[0]
+            Glyph { x: 14; anchors.verticalCenter: parent.verticalCenter; pic: entry.check[1]; color: entry.here ? window.ink : window.muted }
+            Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; text: entry.check[2]; font.weight: entry.here ? Font.DemiBold : Font.Normal }
+            Rectangle { visible: entry.check[0] !== "home" && window.surely(entry.check[0]); x: parent.width - 18; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: window.broken }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: window.page = entry.check[0] }
+        }
         Column {
             x: 10; y: 12; width: 168; spacing: 2
-            Repeater {
-                model: [["home", "overview", "Overview"]].concat(window.checks)
-                delegate: Rectangle {
-                    id: entry
-                    required property var modelData
-                    readonly property bool here: modelData[0] === window.page
-                    width: 168; height: 36; radius: 18
-                    color: here ? window.tonal : "transparent"
-                    border.width: activeFocus ? 2 : 0
-                    border.color: window.ink
-                    activeFocusOnTab: true
-                    Keys.onReturnPressed: window.page = modelData[0]
-                    Keys.onSpacePressed: window.page = modelData[0]
-                    Glyph { x: 14; anchors.verticalCenter: parent.verticalCenter; pic: entry.modelData[1]; color: entry.here ? window.ink : window.muted }
-                    Txt { x: 40; anchors.verticalCenter: parent.verticalCenter; text: entry.modelData[2]; font.weight: entry.here ? Font.DemiBold : Font.Normal }
-                    Rectangle { visible: entry.modelData[0] !== "home" && window.surely(entry.modelData[0]); x: parent.width - 18; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: window.broken }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: window.page = entry.modelData[0] }
-                }
-            }
+            Entry { check: ["home", "overview", "Overview"] }
+            Repeater { model: window.everyday; delegate: Entry { required property var modelData; check: modelData } }
+            Item { width: 1; height: 26; Txt { x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; text: "Devices"; font.pixelSize: 12; color: window.muted } }
+            Repeater { model: window.devices; delegate: Entry { required property var modelData; check: modelData } }
         }
         Txt { x: 20; width: 150; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; text: "Nothing about you is sent."; font.pixelSize: 12; color: window.muted }
     }
@@ -84,10 +91,13 @@ Window {
     Item {
         x: side.width + 32; y: 28; width: parent.width - side.width - 64; height: parent.height - 56
 
-        // Everything at a glance
-        Item {
+        // Everything at a glance: what needs a look in rows, the rest small
+        Flickable {
             anchors.fill: parent
             visible: window.page === "home"
+            contentHeight: save.y + save.height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
             Txt {
                 text: window.troubles.length === 1 ? "One thing needs a look" : window.troubles.length > 1 ? window.troubles.length + " things need a look"
                     : window.checking ? "Checking…" : "Everything looks fine"
@@ -97,44 +107,68 @@ Window {
             Button { anchors.right: parent.right; y: 4; label: "Check again"; enabled: !backend.busy; onChosen: backend.ask("check") }
             Rectangle {
                 id: rows
-                y: 70; width: parent.width; height: 4 * 64 + 8; radius: 14; color: window.card
+                visible: window.troubled.length > 0
+                y: 70; width: parent.width; height: visible ? window.troubled.length * 52 + 8 : 0; radius: 14; color: window.card
                 Column {
                     y: 4; width: parent.width
                     Repeater {
-                        model: window.checks
+                        model: window.troubled
                         delegate: Item {
                             id: row
                             required property var modelData
                             required property int index
                             readonly property string which: modelData[0]
-                            readonly property bool wrong: window.found[which] !== undefined && window.wrong(which)
-                            readonly property bool known: window.found[which] !== undefined && window.of(which).checked === true
-                            readonly property color flag: window.of(which).certain === false ? window.ink : window.broken
-                            width: parent.width; height: 64
+                            readonly property color flag: window.surely(which) ? window.broken : window.ink
+                            width: parent.width; height: 52
                             Rectangle { visible: row.index > 0; x: 62; width: parent.width - 62; height: 1; color: window.line }
-                            Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 36; radius: 18; color: window.tonal
-                                        Glyph { anchors.centerIn: parent; across: 18; pic: row.modelData[1]; color: row.wrong ? row.flag : window.ink } }
-                            Txt { x: 62; y: 13; text: row.modelData[2]; font.weight: Font.DemiBold }
-                            Txt { x: 62; y: 34; width: parent.width - 62 - 130; text: row.known ? window.of(row.which).head : "Checking…"; font.pixelSize: 12; color: row.wrong ? row.flag : window.muted; wrapMode: Text.NoWrap; elide: Text.ElideRight }
-                            Button { visible: row.wrong; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; label: "See why"; main: window.troubles[0] === row.which; onChosen: window.page = row.which }
-                            Glyph { visible: row.known && !row.wrong; anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; across: 18; pic: "tick"; color: window.muted }
+                            Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 34; height: 34; radius: 17; color: window.tonal
+                                        Glyph { anchors.centerIn: parent; across: 18; pic: row.modelData[1]; color: row.flag } }
+                            Txt { x: 62; y: 8; text: row.modelData[2]; font.weight: Font.DemiBold }
+                            Txt { x: 62; y: 28; width: parent.width - 62 - 130; text: window.of(row.which).head || ""; font.pixelSize: 12; color: row.flag; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+                            Button { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; label: "See why"; main: row.index === 0; onChosen: window.page = row.which }
                         }
+                    }
+                }
+            }
+            Grid {
+                id: rest
+                y: rows.visible ? rows.y + rows.height + 12 : 70
+                width: parent.width; columns: 4; spacing: 8
+                Repeater {
+                    model: window.others
+                    delegate: Rectangle {
+                        id: tile
+                        required property var modelData
+                        readonly property var found: window.of(modelData[0])
+                        width: (rest.width - 24) / 4; height: 36; radius: 12
+                        color: over.containsMouse ? window.tonal : window.card
+                        border.width: activeFocus ? 2 : 0
+                        border.color: window.ink
+                        activeFocusOnTab: true
+                        Keys.onReturnPressed: window.page = modelData[0]
+                        Keys.onSpacePressed: window.page = modelData[0]
+                        Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; pic: tile.modelData[1]; color: tile.found.absent ? window.muted : window.ink }
+                        Txt { x: 36; anchors.verticalCenter: parent.verticalCenter; text: tile.modelData[2]; color: tile.found.absent ? window.muted : window.ink }
+                        Glyph { visible: tile.found.checked === true && !tile.found.absent; x: parent.width - 26; anchors.verticalCenter: parent.verticalCenter; pic: "tick"; color: window.muted }
+                        Txt { visible: tile.found.checked !== true || !!tile.found.absent; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                              text: tile.found.checked === true ? "–" : "…"; font.pixelSize: 12; color: window.muted }
+                        MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.page = tile.modelData[0] }
                     }
                 }
             }
             Rectangle {
                 id: restore
-                y: rows.y + rows.height + 16; width: parent.width; height: 68; radius: 14; color: "transparent"; border.color: window.line
-                Txt { x: 18; y: 15; text: "Something else is wrong?"; font.weight: Font.DemiBold }
-                Txt { x: 18; y: 37; width: parent.width - 18 - 150; text: "Go back to how this computer was on an earlier day."; font.pixelSize: 12; color: window.muted; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+                y: rest.y + rest.height + 14; width: parent.width; height: 52; radius: 14; color: "transparent"; border.color: window.line
+                Txt { x: 18; y: 7; text: "Something else is wrong?"; font.weight: Font.DemiBold }
+                Txt { x: 18; y: 28; width: parent.width - 18 - 150; text: "Go back to how this computer was on an earlier day."; font.pixelSize: 12; color: window.muted; wrapMode: Text.NoWrap; elide: Text.ElideRight }
                 Button { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; label: "Open Restore"; onChosen: backend.ask("restore") }
             }
-            Button { id: save; y: restore.y + restore.height + 16; label: "Save a report"; enabled: !backend.busy; onChosen: backend.ask("report") }
+            Button { id: save; y: restore.y + restore.height + 12; label: "Save a report"; enabled: !backend.busy; onChosen: backend.ask("report") }
             Txt { anchors.verticalCenter: save.verticalCenter; x: save.width + 14; width: parent.width - x; text: window.found.said || "A text file to show someone who can help."; font.pixelSize: 12; color: window.muted }
         }
 
         Repeater {
-            model: ["sound", "internet", "updates"]
+            model: ["sound", "internet", "updates", "bluetooth", "printer", "microphone", "camera", "drives", "screen"]
             delegate: FindingPage {
                 required property string modelData
                 anchors.fill: parent

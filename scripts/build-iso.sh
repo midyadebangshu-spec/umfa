@@ -157,7 +157,8 @@ done
 for p in appstreamcli curl pkexec; do
   [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing; the Store needs it" >&2; exit 1; }
 done
-for p in wpctl pw-dump pw-play nmcli rfkill ping snapper dolphin xdg-open xdg-user-dir; do
+for p in wpctl pw-dump pw-play pw-record nmcli rfkill ping snapper dolphin xdg-open xdg-user-dir \
+         bluetoothctl lpstat lp cancel cupsenable cupsaccept udisksctl lsblk kscreen-doctor kcmshell6 modprobe; do
   [[ -x "$ROOTFS/usr/bin/$p" || -x "$ROOTFS/usr/sbin/$p" ]] || { echo "$p is missing; Help needs it" >&2; exit 1; }
 done
 compgen -G "$ROOTFS/var/lib/flatpak/appstream/flathub/*/active/appstream.xml" >/dev/null ||

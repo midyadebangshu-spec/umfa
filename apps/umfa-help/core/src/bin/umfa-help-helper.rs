@@ -52,8 +52,11 @@ fn main() -> ExitCode {
     let done = match words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["finish-update"] => finish_update(),
         ["clean-packages"] => run("/usr/bin/apt-get", &["clean"]),
+        ["start-bluetooth"] => run("/usr/bin/systemctl", &["restart", "bluetooth.service"]),
+        ["start-printing"] => run("/usr/bin/systemctl", &["restart", "cups.service"]),
+        ["camera-driver"] => run("/usr/sbin/modprobe", &["uvcvideo"]),
         _ => {
-            eprintln!("Use: umfa-help-helper finish-update|clean-packages");
+            eprintln!("Use: umfa-help-helper finish-update|clean-packages|start-bluetooth|start-printing|camera-driver");
             false
         }
     };

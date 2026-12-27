@@ -149,6 +149,10 @@ impl Check for Checks {
         *fix == Fix::MakeRoom
     }
 
+    fn goto(fix: &Fix) -> Option<&'static str> {
+        (*fix == Fix::MakeRoom).then_some("space")
+    }
+
     fn pretend(now: &mut Updates, fix: &Fix) {
         if *fix == Fix::Finish {
             *now = Self::well();

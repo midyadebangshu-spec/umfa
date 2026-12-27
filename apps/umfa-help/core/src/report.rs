@@ -30,14 +30,14 @@ fn part(name: &str, found: &Value) -> String {
 
 pub fn text(when: &str, system: &str, state: &Value) -> String {
     let disk = &state["space"];
-    format!(
-        "Umfa Help report, {when}\nSystem: {system}\n\n{}{}Disk space: {} ({})\n{}",
-        part("Sound", &state["sound"]),
-        part("Internet", &state["internet"]),
-        disk["title"].as_str().unwrap_or(""),
-        disk["head"].as_str().unwrap_or(""),
-        part("Updates", &state["updates"]),
-    )
+    let mut text = format!("Umfa Help report, {when}\nSystem: {system}\n\n");
+    text += &part("Sound", &state["sound"]);
+    text += &part("Internet", &state["internet"]);
+    text += &format!("Disk space: {} ({})\n", disk["title"].as_str().unwrap_or(""), disk["head"].as_str().unwrap_or(""));
+    for (name, key) in [("Updates", "updates"), ("Bluetooth", "bluetooth"), ("Printer", "printer"), ("Microphone", "microphone"), ("Camera", "camera"), ("USB drive", "drives"), ("Screen", "screen")] {
+        text += &part(name, &state[key]);
+    }
+    text
 }
 
 #[cfg(test)]

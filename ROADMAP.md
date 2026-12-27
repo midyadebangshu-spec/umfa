@@ -137,5 +137,5 @@ with), quality, output file, the command shown, one Convert button.
 ## For the future: Umfa Help (added 27 December 2026)
 
 The troubleshooting app: shows where sound, internet, disk space or updates go
-wrong, fixes it, and checks again. Designed (`design/help/`). Version 1.0 is
-written, not yet run on Umfa. Versions and what it reuses: `docs/HELP.md`.
+wrong, fixes it, and checks again. Designed (`design/help/`). Versions 1.0 and
+1.1 are written, not yet run on Umfa. Versions and what it reuses: `docs/HELP.md`.

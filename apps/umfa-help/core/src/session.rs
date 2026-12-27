@@ -1,6 +1,6 @@
 //! One sitting with Help: look, fix, look again, and put back.
 
-use crate::{finish, internet, line, open, report, sound, space, updates, Check, Finding};
+use crate::{bluetooth, camera, drives, finish, internet, line, microphone, open, printer, report, screen, sound, space, updates, Check, Finding};
 use serde_json::{json, Value};
 use std::time::Duration;
 
@@ -79,38 +79,62 @@ impl<C: Check> Session<C> {
         }
     }
 
+    /// Tries it, for the person to see or hear
+    pub fn try_out(&mut self) {
+        self.note = if self.made_up { "" } else { C::try_out(&self.state) };
+    }
+
     pub fn json(&self) -> Value {
-        let mut found = self.finding().json();
+        let finding = self.finding();
+        let mut found = finding.json();
         found["checked"] = json!(self.checked);
         found["note"] = json!(self.note);
         found["undo"] = json!(!self.undo.is_empty());
+        if let Some(page) = finding.action.as_ref().and_then(|a| C::goto(&a.1)) {
+            found["goto"] = json!(page);
+        }
+        if let Some((label, saying)) = C::trial(&self.state) {
+            found["test"] = json!(label);
+            found["testing"] = json!(saying);
+        }
         found
     }
 }
 
-impl Session<sound::Checks> {
-    pub fn can_test(&self) -> bool {
-        self.state.running && self.state.output().is_some()
-    }
+/// A `Session` of any check
+trait Part {
+    fn check(&mut self);
+    fn fix(&mut self);
+    fn undo(&mut self);
+    fn try_out(&mut self);
+    fn json(&self) -> Value;
+}
 
-    pub fn test(&mut self) {
-        self.note = match self.made_up {
-            true => "",
-            false if sound::play_test() => "Did you hear it?",
-            false => "The test sound could not be played.",
-        };
+impl<C: Check> Part for Session<C> {
+    fn check(&mut self) {
+        Session::check(self)
+    }
+    fn fix(&mut self) {
+        Session::fix(self)
+    }
+    fn undo(&mut self) {
+        Session::undo(self)
+    }
+    fn try_out(&mut self) {
+        Session::try_out(self)
+    }
+    fn json(&self) -> Value {
+        Session::json(self)
     }
 }
 
 /// The checks, in the order they are looked at: the quick ones first
-pub const CHECKS: [&str; 4] = ["sound", "updates", "space", "internet"];
+pub const CHECKS: [&str; 10] = ["sound", "microphone", "camera", "bluetooth", "screen", "drives", "printer", "updates", "space", "internet"];
 
 pub struct Help {
     made_up: bool,
-    pub sound: Session<sound::Checks>,
-    pub internet: Session<internet::Checks>,
-    pub updates: Session<updates::Checks>,
-    pub space: space::Session,
+    parts: Vec<(&'static str, Box<dyn Part>)>,
+    space: space::Session,
     /// About the whole app, such as where a report was saved
     said: String,
 }
@@ -118,33 +142,45 @@ pub struct Help {
 impl Help {
     /// `made_up` names made-up states, "muted,router,full,half"; None looks at this computer
     pub fn new(made_up: Option<&str>) -> Help {
+        fn part<C: Check + 'static>(made_up: Option<&str>) -> Box<dyn Part> {
+            Box::new(Session::<C>::new(made_up))
+        }
         Help {
             made_up: made_up.is_some(),
-            sound: Session::new(made_up),
-            internet: Session::new(made_up),
-            updates: Session::new(made_up),
+            parts: vec![
+                ("sound", part::<sound::Checks>(made_up)),
+                ("internet", part::<internet::Checks>(made_up)),
+                ("updates", part::<updates::Checks>(made_up)),
+                ("bluetooth", part::<bluetooth::Checks>(made_up)),
+                ("printer", part::<printer::Checks>(made_up)),
+                ("microphone", part::<microphone::Checks>(made_up)),
+                ("camera", part::<camera::Checks>(made_up)),
+                ("drives", part::<drives::Checks>(made_up)),
+                ("screen", part::<screen::Checks>(made_up)),
+            ],
             space: space::Session::new(made_up),
             said: String::new(),
         }
     }
 
-    /// "check:sound", "fix:internet", "undo:sound", "test", "free:bin,cache",
-    /// "biggest", "show:<file>", "report" or "restore"
+    /// "check", "check:sound", "fix:internet", "undo:sound", "test:printer",
+    /// "free:bin,cache", "biggest", "show:<file>", "report" or "restore"
     pub fn ask(&mut self, what: &str) {
         self.said.clear();
         let (word, about) = what.split_once(':').unwrap_or((what, ""));
         match (word, about) {
-            ("check", "sound") => self.sound.check(),
-            ("check", "internet") => self.internet.check(),
-            ("check", "updates") => self.updates.check(),
             ("check", "space") => self.space.check(),
             ("check", "") => CHECKS.iter().for_each(|which| self.ask(&format!("check:{which}"))),
-            ("fix", "sound") => self.sound.fix(),
-            ("fix", "internet") => self.internet.fix(),
-            ("fix", "updates") => self.updates.fix(),
-            ("undo", "sound") => self.sound.undo(),
-            ("undo", "internet") => self.internet.undo(),
-            ("test", _) => self.sound.test(),
+            ("check" | "fix" | "undo" | "test", which) => {
+                if let Some((_, part)) = self.parts.iter_mut().find(|p| p.0 == which) {
+                    match word {
+                        "check" => part.check(),
+                        "fix" => part.fix(),
+                        "undo" => part.undo(),
+                        _ => part.try_out(),
+                    }
+                }
+            }
             ("free", keys) => self.space.free(&keys.split(',').collect::<Vec<_>>()),
             ("biggest", _) => self.space.find_biggest(),
             ("show", path) => self.space.show(path),
@@ -178,14 +214,11 @@ impl Help {
     }
 
     pub fn state(&self) -> Value {
-        let mut sound = self.sound.json();
-        sound["test"] = json!(self.sound.can_test());
-        let mut updates = self.updates.json();
-        // The one button that leads to another page
-        if self.updates.finding().action.is_some_and(|a| a.1 == updates::Fix::MakeRoom) {
-            updates["goto"] = json!("space");
+        let mut state = json!({ "space": self.space.json(), "said": self.said });
+        for (name, part) in &self.parts {
+            state[*name] = part.json();
         }
-        json!({ "sound": sound, "internet": self.internet.json(), "updates": updates, "space": self.space.json(), "said": self.said })
+        state
     }
 }
 
@@ -232,5 +265,40 @@ mod tests {
         }
         let state = help.state();
         assert!(["sound", "internet", "updates"].iter().all(|c| state[c]["fine"] == true && state[c]["note"] == "Fixed."));
+    }
+
+    #[test]
+    fn every_check_is_looked_at_and_well_unless_named() {
+        let mut help = Help::new(Some(""));
+        help.ask("check");
+        let state = help.state();
+        for name in CHECKS {
+            assert!(!state[name].is_null(), "{name}");
+            assert!(name == "space" || (state[name]["checked"] == true && state[name]["fine"] == true), "{name}");
+        }
+        assert_eq!(state["updates"]["goto"], Value::Null);
+    }
+
+    #[test]
+    fn mends_the_things_that_are_plugged_in() {
+        let mut help = Help::new(Some("bt-off,paused,mic-muted,camera-driver,unopened,second-off,no-room"));
+        help.ask("check");
+        assert_eq!(help.state()["updates"]["goto"], "space");
+        for name in ["bluetooth", "printer", "microphone", "camera", "drives", "screen"] {
+            help.ask(&format!("fix:{name}"));
+            assert_eq!(help.state()[name]["note"], "Fixed.", "{name}");
+        }
+    }
+
+    #[test]
+    fn no_device_name_reaches_the_report() {
+        for words in ["paused,bt-away,unopened,camera-busy,second-off,no-mic", "offline,bt-ok,drive-ok,camera-ok,mic-ok"] {
+            let mut help = Help::new(Some(words));
+            help.ask("check");
+            let text = report::text("today", "Umfa", &help.state());
+            for name in ["Office", "Headphones,", "Photos", "Web camera"] {
+                assert!(!text.contains(name), "{name} in {text}");
+            }
+        }
     }
 }

@@ -3,7 +3,7 @@
 # The live system logs in by itself and is never locked, so the login and lock screens are
 # opened here in their test modes, one after the other, for boot-test.py to picture, and then
 # Documents with a PDF, Photos, Dolphin
-# and Help with sound, internet and updates broken on purpose. Also reports what of them, and of Restore, ended up in the image.
+# and Help with sound, microphone, internet, updates, a printer and a drive broken on purpose. Also reports what of them, and of Restore, ended up in the image.
 exec > /dev/ttyS0 2>&1
 user=$(loginctl list-users --no-legend | awk '$2 != "root" { print $2; exit }')
 uid=$(id -u "$user")
@@ -56,23 +56,32 @@ sudo -u "$user" mkdir -p "$files/Bills" "$files/School"
 sudo -u "$user" cp "$(dirname "$0")/sample.pdf" "$files/Electricity bill.pdf"
 sudo -u "$user" sh -c 'echo "A letter" > "$1/Letter to the school.txt"' sh "$files"
 show files /usr/bin/dolphin "$files"
-# Break three things, then expect Help to say so and to mend them
+# Break things, then expect Help to say so and to mend them
 as_user() {
     sudo -u "$user" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
 }
 echo "== Help, as the computer is"
 as_user umfa-help --report
 as_user wpctl set-mute @DEFAULT_AUDIO_SINK@ 1
+as_user wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1
 as_user nmcli networking off
+# A printer that is not there, paused
+id -nG "$user"
+lpadmin -p umfa-test -E -v socket://127.0.0.1:9 && cupsdisable umfa-test
+# The USB stick, with something on it and not opened (boot-backup.sh formats it again after)
+stick=$(lsblk -dnpo NAME,TRAN | awk '$2 == "usb" { print $1; exit }')
+mkfs.vfat -I -n UMFATEST "$stick"
+udevadm settle
 # A package unpacked and never set up, as when the power goes during an update
 mkdir -p /tmp/half/DEBIAN
 printf 'Package: umfa-test-half\nVersion: 1\nArchitecture: all\nMaintainer: Umfa test <test@example.invalid>\nDescription: left half installed on purpose\n' > /tmp/half/DEBIAN/control
 dpkg-deb -b /tmp/half /tmp/half.deb && dpkg --unpack /tmp/half.deb
-echo "== Help, with sound, internet and updates broken"
-as_user umfa-help --report
+echo "== Help, with six things broken"
+# In the session's own environment, so that the screens can be asked about
+as_user systemd-run --user --pipe --wait --collect --quiet umfa-help --report
 show help /usr/bin/umfa-help
 echo "== Help mends them"
-as_user umfa-help --fix=sound --fix=internet
+as_user umfa-help --fix=sound --fix=microphone --fix=internet --fix=printer --fix=drives
 /usr/bin/umfa-help-helper finish-update # what Help asks pkexec to run
 echo "helper ended with $?"
 as_user umfa-help --report
@@ -80,6 +89,11 @@ as_user wpctl get-volume @DEFAULT_AUDIO_SINK@
 as_user nmcli networking
 dpkg --audit
 as_user nmcli networking on
+as_user wpctl get-volume @DEFAULT_AUDIO_SOURCE@
+lpstat -p umfa-test
+lpadmin -x umfa-test
+lsblk -o PATH,FSTYPE,LABEL,MOUNTPOINT "$stick"
+as_user udisksctl unmount --no-user-interaction -b "$stick"
 # Disk space: the Bin is ticked, the person's own file is not
 home="$(getent passwd "$user" | cut -d: -f6)"
 sudo -u "$user" mkdir -p "$home/.local/share/Trash/files" "$home/Downloads"

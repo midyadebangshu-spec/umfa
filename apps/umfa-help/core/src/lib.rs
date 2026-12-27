@@ -1,11 +1,17 @@
 //! Umfa Help's checks. Each one looks (changing nothing), says what is wrong in
 //! plain words, and can fix it.
 //!
-//! Sound, internet and updates work the same way (`Check`): one thing is in the
-//! way, shown as a path, with one button. Disk space is a list to tick (`space`).
+//! All but one work the same way (`Check`): one thing is in the way, shown as a
+//! path, with one button. Disk space is a list to tick (`space`).
 
+pub mod bluetooth;
+pub mod camera;
+pub mod drives;
 pub mod internet;
+pub mod microphone;
+pub mod printer;
 pub mod report;
+pub mod screen;
 pub mod session;
 pub mod sound;
 pub mod space;
@@ -47,6 +53,8 @@ pub struct Finding<F> {
     pub fine: bool,
     /// False when it may well be how the person wants it
     pub certain: bool,
+    /// There is no such thing here to look at: no printer, no camera
+    pub absent: bool,
     pub title: String,
     pub head: String,
     pub detail: String,
@@ -58,11 +66,16 @@ pub struct Finding<F> {
 
 impl<F> Finding<F> {
     pub fn wrong(title: &str, head: &str, detail: &str, stops: Vec<Value>) -> Finding<F> {
-        Finding { fine: false, certain: true, title: title.into(), head: head.into(), detail: detail.into(), stops, action: None, steps: &[] }
+        Finding { fine: false, certain: true, absent: false, title: title.into(), head: head.into(), detail: detail.into(), stops, action: None, steps: &[] }
     }
 
     pub fn fine(title: &str, head: &str, detail: &str, stops: Vec<Value>) -> Finding<F> {
         Finding { fine: true, ..Finding::wrong(title, head, detail, stops) }
+    }
+
+    /// Nothing is wrong, because there is nothing here
+    pub fn absent(title: &str, head: &str, detail: &str) -> Finding<F> {
+        Finding { absent: true, ..Finding::fine(title, head, detail, Vec::new()) }
     }
 
     pub fn with(mut self, label: impl Into<String>, fix: F) -> Finding<F> {
@@ -82,7 +95,7 @@ impl<F> Finding<F> {
     }
 
     pub fn json(&self) -> Value {
-        json!({ "fine": self.fine, "certain": self.certain, "title": self.title, "head": self.head, "detail": self.detail,
+        json!({ "fine": self.fine, "certain": self.certain, "absent": self.absent, "title": self.title, "head": self.head, "detail": self.detail,
                 "stops": self.stops, "action": self.action.as_ref().map_or("", |a| a.0.as_str()), "steps": self.steps })
     }
 }
@@ -110,6 +123,23 @@ pub trait Check {
     fn opens(_: &Self::Fix) -> bool {
         false
     }
+    /// The page a button leads to, instead of doing anything
+    fn goto(_: &Self::Fix) -> Option<&'static str> {
+        None
+    }
+    /// A button to try it for oneself, and what to say while it runs
+    fn trial(_: &Self::State) -> Option<(&'static str, &'static str)> {
+        None
+    }
+    /// Does the trial, and says how it went
+    fn try_out(_: &Self::State) -> &'static str {
+        ""
+    }
+}
+
+/// Starts KDE's own page for something
+pub fn settings(page: &str) -> bool {
+    open(&["kcmshell6", page])
 }
 
 /// A program's words

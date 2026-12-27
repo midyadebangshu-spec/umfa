@@ -102,20 +102,20 @@ impl Sound {
     }
 }
 
-fn text<'a>(value: &'a Value, key: &str) -> &'a str {
+pub(crate) fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or("")
 }
 
-fn number(value: &Value) -> Option<u32> {
+pub(crate) fn number(value: &Value) -> Option<u32> {
     value.as_u64().or_else(|| value.as_str()?.parse().ok()).and_then(|n| u32::try_from(n).ok())
 }
 
-fn list(value: &Value) -> &[Value] {
+pub(crate) fn list(value: &Value) -> &[Value] {
     value.as_array().map_or(&[], Vec::as_slice)
 }
 
 /// One app's stream. None for the system's own beeps, which are often off on purpose
-fn app(object: &Value) -> Option<App> {
+pub(crate) fn app(object: &Value) -> Option<App> {
     let info = &object["info"];
     let props = &info["props"];
     if matches!(text(props, "media.role"), "event" | "Notification") {
@@ -212,7 +212,7 @@ pub fn parse(dump: &str) -> Option<Sound> {
 }
 
 /// Is a sound service stopped or failed. A socket that will start it counts as running
-fn stopped() -> bool {
+pub(crate) fn stopped() -> bool {
     let is = |what: &str, unit: &str| Command::new("systemctl").args(["--user", "--quiet", what, unit]).stdin(Stdio::null()).status().map(|s| s.success());
     SERVICES.iter().any(|unit| {
         let failed = is("is-failed", unit).unwrap_or(false);
@@ -416,6 +416,14 @@ impl Check for Checks {
 
     fn undone(fix: &Fix, before: &Sound) -> Option<Fix> {
         fix.undone(before)
+    }
+
+    fn trial(sound: &Sound) -> Option<(&'static str, &'static str)> {
+        (sound.running && sound.output().is_some()).then_some(("Play a test sound", "Playing a test sound…"))
+    }
+
+    fn try_out(_: &Sound) -> &'static str {
+        if play_test() { "Did you hear it?" } else { "The test sound could not be played." }
     }
 
     fn pretend(sound: &mut Sound, fix: &Fix) {

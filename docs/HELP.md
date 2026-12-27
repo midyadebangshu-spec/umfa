@@ -1,15 +1,19 @@
 # Umfa Help: plan
 
 The troubleshooting app. Design: `design/help/`. Planned on 27 December 2026.
-**Version 1.0 is written** (`apps/umfa-help`), and has not run on Umfa. What was
-tried on the development PC:
+**Versions 1.0 and 1.1 are written** (`apps/umfa-help`), and have not run on
+Umfa. What was tried on the development PC:
 
 | Check | Tried | Not tried |
 |---|---|---|
 | Sound | fixes on a private copy of the sound system, pretend speakers | restarting the service, a real sound card |
+| Microphone | mute, level, one app's mute and record-and-play on a private copy, pretend microphone | a real microphone, switching a card on |
 | Internet | reading this PC; screens with pretend faults | every fix, real Wi-Fi |
 | Disk space | removing from a made-up home folder | clearing update files, unused Flatpak parts |
 | Updates | reading this PC; screens with pretend faults | finishing an update, the password box |
+| Printer | reading this PC's two printers; screens with pretend faults | every fix, a test page |
+| Bluetooth, camera, USB drive | screens with pretend faults | reading real hardware, every fix |
+| Screen | screens with pretend faults | reading or changing a real screen |
 | Report | saved for real, holds no names | |
 
 ## To do better than Windows
@@ -115,10 +119,12 @@ GPL code.
 ## Testing
 
 The boot test breaks each thing on purpose, then expects Help to find it and fix
-it: mute the sound, switch off the network, stop an update halfway, and empty the
-Bin. It does not fill the disk yet.
+it: mute the sound and microphone, switch off the network, stop an update halfway,
+pause a printer, leave a drive unopened, and empty the Bin. It does not fill the
+disk yet.
 A virtual machine cannot stand in for real Wi-Fi, Bluetooth, printers or
-batteries; those need real computers.
+batteries; those need real computers. The boot test stands in a printer that is
+not there and a USB stick, and mutes the microphone.
 
 Updates and restore points can only be proven on an installed system, so that
 comes first.
