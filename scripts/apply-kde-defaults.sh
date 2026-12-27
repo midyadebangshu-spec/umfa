@@ -27,15 +27,23 @@ shortcut_ org.umfa.search.desktop $'Alt+Space\tSearch'
 shortcut_ org.kde.krunner.desktop "Alt+F2"
 
 # ---- Dolphin (file manager) -------------------------------------------------
-# Key names below are from Dolphin's settings; VERIFY each on the real image
-# (open Dolphin, change the option, and diff ~/.config/dolphinrc).
-set_ dolphinrc General ShowFullPath bool true            # full path in the title bar
-set_ dolphinrc General BrowseThroughArchives bool true   # open zip/tar like folders
-set_ dolphinrc General RememberOpenedTabs bool false     # always start clean
-set_ dolphinrc General ShowSpaceInfo bool true           # free space in the status bar
-set_ dolphinrc General ShowZoomSlider bool true          # easy icon-size control
-set_ dolphinrc General ShowToolTips bool true            # file info on hover
-set_ dolphinrc General GlobalViewProps bool true         # one view style everywhere
+# Key names are from Dolphin 25.12.3's own .kcfg files. Its toolbar is in
+# overlay/usr/share/kxmlgui5/dolphin/dolphinui.rc. Kubuntu ships a dolphinrc that
+# can take priority over /etc/xdg, so these are written to both, as the look is.
+for XDG in "$ROOT/etc/xdg" "$ROOT"/usr/share/kubuntu-default-settings/*-settings; do
+  [[ -d "$XDG" ]] || continue
+  set_ dolphinrc General BrowseThroughArchives bool true   # open zip/tar like folders
+  set_ dolphinrc General RememberOpenedTabs bool false     # always start clean
+  set_ dolphinrc General ShowStatusBar string FullWidth    # a bar with the room left
+  set_ dolphinrc General ShowZoomSlider bool true          # easy icon-size control
+  set_ dolphinrc General ShowToolTips bool true            # file info on hover
+  set_ dolphinrc General GlobalViewProps bool true         # one view style everywhere
+  # Rows are the icon and 4 px: 36 px
+  set_ dolphinrc DetailsMode IconSize int 32
+  set_ dolphinrc DetailsMode PreviewSize int 32
+  set_ dolphinrc DetailsMode ExpandableFolders bool false  # no arrows beside folders
+done
+XDG="$ROOT/etc/xdg"
 
 # ---- Umfa look (dark on first boot) ----------------------------------------
 # Kubuntu ships its own settings directory that can take priority over /etc/xdg,
