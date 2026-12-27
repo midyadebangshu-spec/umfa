@@ -8,8 +8,8 @@ const SERVICE: &str = "org.kde.kdeconnect";
 const ROOT: &str = "/modules/kdeconnect";
 const DAEMON: &str = "org.kde.kdeconnect.daemon";
 const DEVICE: &str = "org.kde.kdeconnect.device";
-/// What is read of each device, in this order
-const PROPERTIES: [&str; 3] = ["isPairRequested", "isPairRequestedByPeer", "verificationKey"];
+/// Whether we have asked to pair, and whether the other has
+const PAIRING: [&str; 2] = ["isPairRequested", "isPairRequestedByPeer"];
 
 /// An id goes into a D-Bus path, so nothing else is let through
 pub fn is_id(id: &str) -> bool {
@@ -28,6 +28,42 @@ fn names(said: &str) -> Option<Map<String, Value>> {
 /// `busctl --json=short get-property` writes one value to a line
 fn values(said: &str) -> Vec<Value> {
     said.lines().filter_map(|line| Some(serde_json::from_str::<Value>(line).ok()?["data"].clone())).collect()
+}
+
+/// The pairing code, written as text or, by older KDE Connect, as bytes
+fn code(said: &Value) -> String {
+    let text = match said {
+        Value::Array(bytes) => bytes.iter().filter_map(|b| Some(u8::try_from(b.as_u64()?).ok()? as char)).collect(),
+        other => other.as_str().unwrap_or_default().to_string(),
+    };
+    if text.len() <= 64 && text.chars().all(|c| c.is_ascii_alphanumeric()) {
+        text
+    } else {
+        String::new()
+    }
+}
+
+/// The code both screens show. A property in newer KDE Connect, only a method before
+fn key(device: &str) -> String {
+    let get = ["--user", "--timeout=2", "--json=short", "get-property", SERVICE, device, DEVICE, "verificationKey"];
+    let call = ["--user", "--timeout=2", "--json=short", "call", SERVICE, device, DEVICE, "verificationKey"];
+    ask("busctl", &get)
+        .and_then(|said| values(&said).into_iter().next())
+        .or_else(|| Some(serde_json::from_str::<Value>(&ask("busctl", &call)?).ok()?["data"][0].clone()))
+        .map(|said| code(&said))
+        .unwrap_or_default()
+}
+
+/// Asked, asking and, while either is so, the code
+fn pairing(id: &str) -> Vec<Value> {
+    let device = path(id);
+    let mut arguments = vec!["--user", "--timeout=2", "--json=short", "get-property", SERVICE, device.as_str(), DEVICE];
+    arguments.extend(PAIRING);
+    let mut found = ask("busctl", &arguments).map(|said| values(&said)).unwrap_or_default();
+    if found.iter().any(|flag| flag.as_bool() == Some(true)) {
+        found.push(json!(key(&device)));
+    }
+    found
 }
 
 fn known(only_reachable: bool, only_paired: bool) -> Option<Map<String, Value>> {
@@ -70,12 +106,7 @@ pub fn state() -> Value {
     let Some((all, paired, reachable)) = known(false, false).and_then(|all| Some((all, known(false, true)?, known(true, false)?))) else {
         return Value::Null;
     };
-    json!(list(&all, &paired, &reachable, |id| {
-        let device = path(id);
-        let mut arguments = vec!["--user", "--timeout=2", "--json=short", "get-property", SERVICE, device.as_str(), DEVICE];
-        arguments.extend(PROPERTIES);
-        ask("busctl", &arguments).map(|said| values(&said)).unwrap_or_default()
-    }))
+    json!(list(&all, &paired, &reachable, pairing))
 }
 
 type Call = (&'static str, Vec<String>);
@@ -172,6 +203,14 @@ mod tests {
         assert_eq!(found[0]["name"], "Asha's phone");
         assert_eq!((&found[0]["paired"], &found[0]["reachable"], &found[0]["asking"]), (&json!(true), &json!(false), &json!(false)));
         assert_eq!((&found[1]["asked"], &found[1]["asking"], &found[1]["key"]), (&json!(false), &json!(true), &json!("4F2A")));
+    }
+
+    #[test]
+    fn takes_the_code_as_text_or_bytes() {
+        assert_eq!(code(&json!("4F2A91C7")), "4F2A91C7");
+        assert_eq!(code(&json!([52, 70, 50, 65])), "4F2A");
+        assert_eq!(code(&json!([0, 1, 2])), "");
+        assert_eq!(code(&Value::Null), "");
     }
 
     #[test]
