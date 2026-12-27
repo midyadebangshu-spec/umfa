@@ -10,6 +10,7 @@ removed once a boot test shows Photos working.
 - One photo large: arrows, strip, zoom and drag, turning the view (the file is
   not changed), slideshow (F5), favourite, move to Bin, wallpaper, print.
 - Details: date, size, camera, settings, folder.
+- "Send to phone", to a phone paired through KDE Connect.
 - Remove the location from a JPEG. It asks twice, keeps the date and camera, and
   checks the result before replacing the file.
 
@@ -31,6 +32,7 @@ F5, Ctrl+O, Ctrl+W, Esc.
 
 ## Not tried
 
+- "Send to phone" with a real phone.
 - On Plasma: wallpaper, the Bin, printing and the folder chooser were tried with
   stand-ins or GNOME's own.
 - Editing on a computer without real graphics: the sliders do not show there.

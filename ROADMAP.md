@@ -24,10 +24,69 @@
 - Later: a custom curated front-end (editor picks, categories, ratings) over Flathub's AppStream metadata.
 
 ## Phase 5: Umfa ecosystem
-- Umfa Phone app (Android first; iOS is heavily restricted by Apple).
-- Build on KDE Connect (open protocol, GPL) for notifications, clipboard, file transfer, remote input, phone-as-media-remote.
-- Then: photo/file sync, "continuity" features, a Umfa account (consider self-hosted Nextcloud-style services rather than writing a cloud from scratch).
-- Check licence obligations (GPL) before forking.
+
+The aim: the phone and the computer act as one, as in Apple's ecosystem. The
+Umfa Phone app is not built. Android first (iOS is heavily restricted by Apple).
+
+How they connect: KDE Connect (open protocol). The two find each other on the
+same Wi-Fi, are paired once by accepting on both, and talk directly over an
+encrypted link, with no company server. Away from that network it does not work
+without something like a VPN. KDE Connect is in the image and Quick Settings has
+a Phone tile; not tried here with a real phone.
+
+### 5.1 Try what is there (no Umfa phone app yet)
+
+- Pair a real phone using KDE's own Android app.
+- "Send to phone" in Dolphin and Photos.
+- Ring the phone from the computer, and the computer from the phone.
+- Note what breaks or is hard to understand.
+- Checklist: `docs/PHONE-TEST.md`.
+
+### 5.2 Umfa Phone app
+
+- First decide: a changed copy of KDE Connect's Android app must be GPL with its
+  source published; a closed app means writing our own for the same protocol,
+  which is much more work.
+- Pairing in about a minute: the computer shows a code, the phone scans it.
+- Files and notifications, working every time; read and reply to texts.
+- Shared clipboard (phone to computer often needs a tap, as Android limits it),
+  media remote, remote mouse and keyboard.
+
+### 5.3 Photos
+
+- New phone photos appear in Umfa Photos over home Wi-Fi.
+- Deleting a photo on the phone does not delete it on the computer.
+- Test on real phones: Android may delay background work to save battery.
+
+### 5.4 Find my phone and computer
+
+- "Last seen": the phone remembers where it was when it last reached the
+  computer, and keeps that on the phone only.
+- A lost phone away from home: point people to Android's own find service.
+
+### 5.5 Camera and screen
+
+- Phone as the webcam.
+- The phone's screen in a window.
+
+### 5.6 Later
+
+- A folder kept the same on both.
+- A tablet as a second screen.
+- Calls through the computer over Bluetooth.
+
+### Not for now
+
+- A Umfa account and cloud: servers to run, pay for and protect. If it comes,
+  look at self-hosted Nextcloud-style services before writing a cloud.
+- Finding a lost laptop away from home: it needs a server and a location
+  service, only works while the laptop is on and online, and a thief can
+  reinstall it. Disk encryption protects the files.
+- Switching on the phone's hotspot from the computer: Android does not let an
+  ordinary app do it.
+- Handoff inside apps: every app would have to support it. Sending a web page
+  to the computer covers much of it.
+- Watch and earbud tricks: they depend on controlling the hardware.
 
 ## For the future: speed and standing out (added 26 December 2026)
 

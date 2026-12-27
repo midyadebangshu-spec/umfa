@@ -161,6 +161,14 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             onClicked: app.favourite()
         }
+        Tool {
+            icon: "phone"
+            name: "Send to phone"
+            lit: app.phones.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            // A second press puts the list of phones away
+            onClicked: if (app.phones.length) app.phones = []; else app.sendToPhone("")
+        }
         Tool { icon: "info"; name: "Details"; lit: app.details; anchors.verticalCenter: parent.verticalCenter; onClicked: app.details = !app.details }
         Gap {}
         Tool { icon: "bin"; name: "Move to Bin"; anchors.verticalCenter: parent.verticalCenter; onClicked: app.bin() }
@@ -297,6 +305,31 @@ FocusScope {
                 spacing: 8
                 Button { text: "Use as wallpaper"; width: 160; onClicked: app.wallpaper() }
                 Button { text: "Print"; width: 160; onClicked: app.print_photo() }
+            }
+        }
+    }
+
+    // Which phone, when more than one is connected
+    Glass {
+        visible: choose.visible
+        behind: stage
+        x: choose.x - 10; y: choose.y - 10
+        width: choose.width + 20; height: choose.height + 20
+        corner: 16
+        thicken: 0.14
+    }
+    Column {
+        id: choose
+        visible: !app.slideshow && app.phones.length > 0
+        x: parent.width - width - 24; y: 72
+        width: 200; spacing: 8
+        Repeater {
+            model: app.phones
+            delegate: Button {
+                required property var modelData
+                text: modelData.name
+                width: 200
+                onClicked: app.sendToPhone(modelData.id)
             }
         }
     }

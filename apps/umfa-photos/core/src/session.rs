@@ -2,6 +2,7 @@
 
 use crate::edit::{self, Edit, Picture};
 use crate::library::{self, Photo};
+use crate::phone::Phone;
 use crate::{address, exif, print};
 use serde_json::{json, Value};
 use std::fs;
@@ -268,6 +269,37 @@ impl Session {
         }
     }
 
+    /// Sends the photo to the phone `chosen`, or to the only one there is. With
+    /// more than one and none chosen, gives them back to be chosen from
+    pub fn send_to_phone(
+        &mut self,
+        index: i32,
+        chosen: &str,
+        connected: impl Fn() -> Result<Vec<Phone>, String>,
+        send: impl Fn(&str, &Path) -> Result<(), String>,
+    ) -> Vec<Phone> {
+        let Some(path) = self.path(index) else { return Vec::new() };
+        let phones = match connected() {
+            Ok(phones) => phones,
+            Err(why) => {
+                self.say(why);
+                return Vec::new();
+            }
+        };
+        if chosen.is_empty() && phones.len() > 1 {
+            return phones;
+        }
+        match phones.iter().find(|phone| chosen.is_empty() || phone.id == chosen) {
+            None if chosen.is_empty() => self.say("No phone is connected. Pair one from Quick Settings, on the same Wi-Fi."),
+            None => self.say("That phone is no longer connected."),
+            Some(phone) => match send(&phone.id, &path) {
+                Ok(()) => self.say(format!("Sending to {}.", phone.name)),
+                Err(why) => self.say(why),
+            },
+        }
+        Vec::new()
+    }
+
     pub fn print(&mut self, index: i32, printer: &str, copies: u32) {
         let Some(photo) = self.at(index) else { return };
         let job = print::Job { printer: printer.into(), copies, ..Default::default() };
@@ -355,6 +387,37 @@ mod tests {
         assert!(session.bin(0, |p| fs::remove_file(p).map_err(|e| e.to_string())));
         assert_eq!(names(&session), ["b.jpg"]);
         assert!(!session.bin(7, |_| Ok(())));
+        fs::remove_dir_all(at).unwrap();
+    }
+
+    #[test]
+    fn sends_to_the_only_phone_and_asks_when_there_are_more() {
+        use std::cell::RefCell;
+        let at = test::folder("phone");
+        fs::write(at.join("one.jpg"), test::jpeg(false, 1)).unwrap();
+        let mut session = Session::new(at.clone(), at.join("favourites.json"));
+        session.open("");
+        let sent = RefCell::new(Vec::new());
+        let send = |id: &str, path: &Path| {
+            sent.borrow_mut().push((id.to_string(), path.to_path_buf()));
+            Ok(())
+        };
+        let phone = |id: &str| Phone { id: id.into(), name: format!("Phone {id}") };
+
+        assert!(session.send_to_phone(0, "", || Ok(Vec::new()), send).is_empty());
+        assert!(session.told()["said"].as_str().unwrap().starts_with("No phone is connected."));
+
+        assert_eq!(session.send_to_phone(0, "", || Ok(vec![phone("a"), phone("b")]), send).len(), 2);
+        assert!(sent.borrow().is_empty());
+
+        session.send_to_phone(0, "b", || Ok(vec![phone("a"), phone("b")]), send);
+        session.send_to_phone(0, "", || Ok(vec![phone("a")]), send);
+        assert_eq!(*sent.borrow(), [("b".to_string(), at.join("one.jpg")), ("a".to_string(), at.join("one.jpg"))]);
+        assert_eq!(session.told()["said"], "Sending to Phone a.");
+
+        session.send_to_phone(0, "gone", || Ok(vec![phone("a")]), send);
+        assert_eq!(session.told()["said"], "That phone is no longer connected.");
+        assert_eq!(sent.borrow().len(), 2);
         fs::remove_dir_all(at).unwrap();
     }
 }

@@ -24,6 +24,9 @@ pub mod qobject {
         fn detailed(self: Pin<&mut Backend>, details: &QString);
         #[qsignal]
         fn printers(self: Pin<&mut Backend>, list: &QString);
+        /// More than one phone is connected: which one?
+        #[qsignal]
+        fn phones(self: Pin<&mut Backend>, list: &QString);
         /// An edit was written, or could not be
         #[qsignal]
         fn saved(self: Pin<&mut Backend>, done: bool);
@@ -44,6 +47,10 @@ pub mod qobject {
         fn remove_location(self: Pin<&mut Self>, index: i32);
         #[qinvokable]
         fn wallpaper(self: Pin<&mut Self>, index: i32);
+        /// `device` is "" until one of several phones has been chosen
+        #[qinvokable]
+        #[cxx_name = "sendToPhone"]
+        fn send_to_phone(self: Pin<&mut Self>, index: i32, device: &QString);
         /// Writes the photo, edited as `edit` says, beside the original
         #[qinvokable]
         #[cxx_name = "saveCopy"]
@@ -74,7 +81,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use crate::codec;
 use umfa_photos_core::edit::Edit;
 use umfa_photos_core::session::{Session, FAVOURITES};
-use umfa_photos_core::{from_argument, library, print};
+use umfa_photos_core::{from_argument, library, phone, print};
 
 pub enum Ask {
     Open(String),
@@ -83,6 +90,7 @@ pub enum Ask {
     Bin(i32),
     RemoveLocation(i32),
     Wallpaper(i32),
+    Phone(i32, String),
     Save(i32, String),
     Printers,
     Print(i32, String, u32),
@@ -93,6 +101,7 @@ pub enum Reply {
     Told(String),
     Listed(String, i32),
     Detailed(String),
+    Phones(String),
     Printers(String),
     Saved(bool),
 }
@@ -179,6 +188,15 @@ fn work(asks: Receiver<Ask>, replies: Sender<Reply>) {
                 session.wallpaper(index);
                 Ok(())
             }
+            Ask::Phone(index, device) => {
+                let several = session.send_to_phone(index, &device, phone::connected, phone::send);
+                if several.is_empty() {
+                    Ok(())
+                } else {
+                    let list: Vec<_> = several.iter().map(|p| json!({ "id": p.id, "name": p.name })).collect();
+                    replies.send(Reply::Phones(json!(list).to_string()))
+                }
+            }
             Ask::Save(index, edit) => {
                 let edit = Edit::from_json(&serde_json::from_str(&edit).unwrap_or_default());
                 let made = session.save_copy(index, &edit, codec::load, codec::save);
@@ -243,6 +261,10 @@ impl qobject::Backend {
         self.ask(Ask::Wallpaper(index));
     }
 
+    pub fn send_to_phone(self: Pin<&mut Self>, index: i32, device: &QString) {
+        self.ask(Ask::Phone(index, device.to_string()));
+    }
+
     pub fn save_copy(self: Pin<&mut Self>, index: i32, edit: &QString) {
         self.ask(Ask::Save(index, edit.to_string()));
     }
@@ -267,6 +289,7 @@ impl qobject::Backend {
                 Reply::Told(told) => self.as_mut().set_told(QString::from(&told)),
                 Reply::Listed(list, start) => self.as_mut().listed(&QString::from(&list), start),
                 Reply::Detailed(details) => self.as_mut().detailed(&QString::from(&details)),
+                Reply::Phones(list) => self.as_mut().phones(&QString::from(&list)),
                 Reply::Printers(list) => self.as_mut().printers(&QString::from(&list)),
                 Reply::Saved(done) => self.as_mut().saved(done),
             }

@@ -85,6 +85,18 @@ for app in videos documents photos winhelper; do
   default_apps "$SETUP/mimeapps/$app.list" "$ROOT/etc/xdg/mimeapps.list"
 done
 
+# ---- The firewall lets a paired phone in (KDE Connect's ports) ----
+# Added once: a person who closes them again keeps them closed through updates. Not under
+# DPKG_ROOT: ufw would change this computer's firewall instead
+phone_done="/var/lib/umfa/firewall-phone"
+if [[ -z "$ROOT" && ! -e "$phone_done" ]] && command -v ufw >/dev/null; then
+  if ufw allow 1714:1764/tcp >/dev/null && ufw allow 1714:1764/udp >/dev/null; then
+    mkdir -p "${phone_done%/*}" && touch "$phone_done"
+  else
+    warn "the firewall was not opened for phones"
+  fi
+fi
+
 # Firefox and ONLYOFFICE fill their whole icon and look bigger than Umfa's shapes. The Umfa
 # themes are searched first, so a padded copy under the same name takes over everywhere.
 smaller_icon() { # name size candidate-logos...

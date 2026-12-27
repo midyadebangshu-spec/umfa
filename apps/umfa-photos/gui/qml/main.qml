@@ -40,6 +40,8 @@ Window {
     property bool saving: false
     readonly property bool looking: viewing && !editing
     property var facts: null
+    // The phones to choose from, while asking which
+    property var phones: []
     readonly property var photo: photos[current] || null
 
     Connections {
@@ -68,13 +70,14 @@ Window {
             const now = JSON.parse(details)
             if (now && now.index === app.current) app.facts = now
         }
+        function onPhones(list) { app.phones = JSON.parse(list) }
         function onPrinters(list) { print_.prepare(JSON.parse(list)) }
         function onSaved(done) { app.saving = false }
         function onToldChanged() { toast.show(JSON.parse(backend.told).said) }
     }
-    onCurrentChanged: { facts = null; ask() }
+    onCurrentChanged: { facts = null; phones = []; ask() }
     onDetailsChanged: ask()
-    onViewingChanged: ask()
+    onViewingChanged: { phones = []; ask() }
     // What the side panel says is asked for only while it is open
     function ask() { if (viewing && details && photo) backend.details(current) }
 
@@ -100,6 +103,7 @@ Window {
     function favourite() { if (photo) backend.favourite(current) }
     function removeLocation() { backend.removeLocation(current) }
     function wallpaper() { backend.wallpaper(current) }
+    function sendToPhone(device) { phones = []; if (photo) backend.sendToPhone(current, device) }
     function print_photo() { if (photo) { print_.visible = true; print_.forceActiveFocus(); backend.askPrinters() } }
     function printPhoto(printer, copies) { backend.printPhoto(current, printer, copies) }
     function showBin() { backend.showBin() }

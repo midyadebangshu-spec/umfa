@@ -1,0 +1,34 @@
+# Phone: trying what is there (ROADMAP 5.1)
+
+Not run yet. It needs a computer running Umfa (a live USB stick is enough), an
+Android phone with the KDE Connect app (Google Play or F-Droid), and both on the
+same Wi-Fi. A guest network often stops two devices from seeing each other.
+
+## The firewall
+
+Umfa's firewall shut phones out. This is fixed in the code, not yet in an image.
+Builds up to 17 need these two commands first:
+
+```bash
+sudo ufw allow 1714:1764/tcp
+```
+
+```bash
+sudo ufw allow 1714:1764/udp
+```
+
+## What to try
+
+Write what happened next to each, with anything that was hard to understand.
+
+| # | Try | Works? | Notes |
+|---|---|---|---|
+| 1 | Pair: Quick Settings, Phone, choose the phone, accept on it. How long did it take? | | |
+| 2 | Does Quick Settings show the phone's name? | | |
+| 3 | Files: right-click a file and send it to the phone. Is the entry there? Where does the file land? | | |
+| 4 | Photos: open a photo, press "Send to phone" (images after build 17) | | |
+| 5 | Phone to computer: share a photo to KDE Connect. Where does it land? | | |
+| 6 | Ring the phone: the deck's arrow, KDE Connect | | |
+| 7 | Ring the computer from the phone app | | |
+| 8 | Restart both, leave them a while: still connected without pairing again? | | |
+| 9 | With the computer asleep, then awake: does it come back by itself? | | |
