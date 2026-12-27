@@ -107,13 +107,47 @@ has no licence file.
    packages: install, Ubuntu's update, Umfa's update and removal.
 2. **Written, not yet run** (`scripts/test-package.sh`). In CI, inside an Ubuntu 26.04 container: install, then upgrade from the
    previous build.
-3. Keys, the public repository and the publishing workflow.
+3. **Written; needs your setup, below.** `scripts/make-keys.sh`,
+   `scripts/publish-repo.sh` and the "Publish update" workflow. Tried here with
+   throwaway keys and the real `apt`: it takes a signed update, and refuses a
+   changed file or a stranger's key.
 4. On an installed system: the update shows in System Updates, installs by
    itself, and can be undone with Restore.
 5. Update `PRIVACY.md`.
 
 Only computers installed from an ISO that has `umfa-keyring` get updates, so do
 this before the first release.
+
+## Setting it up (once)
+
+The keys, the repository and the secrets are yours to make.
+
+1. Create a **public** repository for the packages, such as `umfa-packages`, with
+   a README. In its Settings, Pages: publish from the `main` branch.
+2. Make the keys, then commit the public file it writes:
+
+   ```bash
+   ./scripts/make-keys.sh ~/umfa-keys
+   ```
+
+3. Public repository, Settings, Deploy keys: add `deploy-key.pub`, with write
+   access.
+4. This repository, Settings, Secrets and variables, Actions:
+   - secret `UMFA_SIGNING_KEY`: the contents of `signing-key.asc`
+   - secret `UMFA_PACKAGES_KEY`: the contents of `deploy-key`
+   - variable `UMFA_PACKAGES_REPO`: `<account>/umfa-packages`
+5. Set `UMFA_REPO_URL` in `config.sh`: `https://<account>.github.io/umfa-packages`,
+   or our own domain pointed at it.
+6. Move `spare-key.asc` off the computer, keep a copy of `signing-key.asc` with
+   it, and delete the folder.
+
+GitHub offers a workflow's "Run" button only once its file is on `main`.
+
+To release: build the ISO (`build-N`), run "Publish update" with `testing` and
+that name, try it on a computer set to `testing`, then run it with `promote`.
+
+If the signing key is lost or seen: put the spare in `UMFA_SIGNING_KEY` and its
+password in `UMFA_SIGNING_PASSWORD`. Installed computers already trust it.
 
 ## To decide
 

@@ -74,7 +74,8 @@ taken="$(dpkg-deb --fsys-tarfile pkg/umfa-desktop_*.deb | tar -t | grep -v '/$' 
 # Its setup puts in what takes another package's place: names, lock screen,
 # defaults, and switches the services on
 # Nobody is there to answer about a settings file that is already present: ours
-apt-get install -y -o Dpkg::Options::=--force-confnew ./pkg/umfa-desktop_*.deb
+# umfa-keyring is there too, once there are keys and an address for updates
+apt-get install -y -o Dpkg::Options::=--force-confnew ./pkg/*.deb
 
 echo "==> Installer and live session"
 ./scripts/rebrand.sh

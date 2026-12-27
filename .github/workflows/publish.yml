@@ -1,0 +1,72 @@
+name: Publish update
+
+# Started by hand. "testing" puts the packages of one build where test computers
+# look; "promote" gives those same files to everyone. docs/UPDATES.md.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: testing (publish a build) or promote (testing to everyone)
+        type: choice
+        options: [testing, promote]
+        default: testing
+      release:
+        description: For testing, the build to publish, such as build-18
+
+permissions:
+  contents: write # draft releases are only visible with write access
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get the public repository
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.UMFA_PACKAGES_REPO }}
+          ssh-key: ${{ secrets.UMFA_PACKAGES_KEY }}
+          path: published
+
+      - name: Get the packages of the build
+        if: ${{ inputs.what == 'testing' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          [[ -n "$RELEASE" ]] || { echo "Name the build to publish" >&2; exit 1; }
+          gh release download "$RELEASE" -p '*.deb' -D built
+          ls built/umfa-desktop_*.deb built/umfa-keyring_*.deb
+
+      - name: Sign and lay out
+        env:
+          KEY: ${{ secrets.UMFA_SIGNING_KEY }}
+          # Only needed if the spare key, which has a password, has taken over
+          UMFA_SIGNING_PASSWORD: ${{ secrets.UMFA_SIGNING_PASSWORD }}
+          WHAT: ${{ inputs.what }}
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s\n' "$KEY" | gpg --batch --quiet --import
+          if [[ "$WHAT" == testing ]]; then
+            ./scripts/publish-repo.sh published add built/*.deb
+          else
+            ./scripts/publish-repo.sh published promote
+          fi
+
+      # One commit, replaced each time: old packages would pile up in the history
+      - name: Publish
+        env:
+          WHAT: ${{ inputs.what }}
+        run: |
+          cd published
+          branch="$(git rev-parse --abbrev-ref HEAD)"
+          git checkout -q --orphan new
+          git add -A
+          git -c user.name="Umfa publishing" -c user.email=publishing@umfa.invalid commit -qm "Packages: $WHAT"
+          git push -qf origin "new:$branch"

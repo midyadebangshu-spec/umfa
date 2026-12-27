@@ -66,6 +66,14 @@ grep '^umfa-desktop:' "$work/apt.log" || true
 [[ "$(dpkg-query -W -f='${Version}' umfa-desktop)" == "$new" ]] || die "still on the old version"
 check
 
+if keyring="$(ls "$1"/umfa-keyring_*.deb 2>/dev/null)"; then
+  step "The update source and its keys"
+  cp "$keyring" "$work/keyring.deb"
+  apt-get install -y -qq "$work/keyring.deb" >"$work/apt.log" 2>&1 ||
+    { tail -40 "$work/apt.log"; die "umfa-keyring could not be installed"; }
+  [[ -s /etc/apt/sources.list.d/umfa.sources && -s /usr/share/keyrings/umfa-archive-keyring.gpg ]] || die "the source is missing"
+fi
+
 step "Every program finds its libraries"
 for p in $(dpkg -L umfa-desktop | grep '^/usr/bin/umfa-'); do
   ! ldd "$p" | grep -q 'not found' || die "$p lacks $(ldd "$p" | grep 'not found' | tr -d '\t' | tr '\n' ' ')"

@@ -6,7 +6,8 @@
 #   UMFA_VERSION   instead of DISTRO_VERSION.<number of commits>
 #   UMFA_SHLIBS    file with the libraries the programs need (from dpkg-shlibdeps)
 #   UMFA_PROGRAMS  take the programs from this one folder (to try the package)
-#   UMFA_KEYS      public keys, and UMFA_REPO_URL the address: build umfa-keyring too
+# umfa-keyring is built too once there are keys (scripts/make-keys.sh) and an
+# address (UMFA_REPO_URL in config.sh). UMFA_KEYS: another keys file, to try it
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO="$PWD"
@@ -68,7 +69,8 @@ install -m 0644 packaging/desktop/triggers "$root/DEBIAN/"
 finish "$root" "umfa-desktop_${VERSION}_amd64"
 
 # ---- umfa-keyring ------------------------------------------------------------
-if [[ -z "${UMFA_KEYS:-}" || -z "${UMFA_REPO_URL:-}" ]]; then
+UMFA_KEYS="${UMFA_KEYS:-packaging/keys/umfa-archive-keyring.gpg}"
+if [[ ! -s "$UMFA_KEYS" || -z "${UMFA_REPO_URL:-}" ]]; then
   echo "No keys or address: umfa-keyring is not built, and there is nowhere to update from"
   exit 0
 fi

@@ -72,7 +72,7 @@ cp -a config.sh branding overlay packages scripts "$ROOTFS/root/umfa/"
 # Everything of Umfa's own, as the package that updates replace: the one already
 # built and tried, or else one built now
 if [[ -n "${UMFA_PACKAGE_DIR:-}" ]]; then
-  install -D -m 0644 -t "$WORK/pkg" "$UMFA_PACKAGE_DIR"/umfa-desktop_*.deb
+  install -D -m 0644 -t "$WORK/pkg" "$UMFA_PACKAGE_DIR"/*.deb
 else
   ./scripts/build-package.sh "$WORK/pkg"
 fi
@@ -105,6 +105,13 @@ chroot "$ROOTFS" flatpak info --system org.mozilla.thunderbird >/dev/null ||
 ! installed libreoffice-core || { echo "LibreOffice is still installed" >&2; exit 1; }
 installed umfa-desktop || { echo "Missing package: umfa-desktop" >&2; exit 1; }
 grep -qx 'ID=umfa' "$ROOTFS/usr/lib/os-release" || { echo "The system does not call itself Umfa" >&2; exit 1; }
+# With keys and an address, the computer knows where its updates come from
+if compgen -G "$WORK/pkg/umfa-keyring_*.deb" >/dev/null; then
+  installed umfa-keyring && [[ -s "$ROOTFS/etc/apt/sources.list.d/umfa.sources" ]] ||
+    { echo "The update source is missing" >&2; exit 1; }
+else
+  echo "No keys or address: this image gets no updates for Umfa's own apps"
+fi
 # Ubuntu's and Plasma's updates go beside these, not over them
 for f in /usr/lib/os-release /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreen.qml; do
   [[ "$(chroot "$ROOTFS" dpkg-divert --listpackage "$f")" == umfa-desktop ]] ||

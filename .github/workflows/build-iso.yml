@@ -116,8 +116,8 @@ jobs:
           split -b 1900M -d "$iso" "$iso.part"
           rm "$iso"
           # The next build tries updating from this one
-          cp ../tried/umfa-desktop_*.deb .
+          cp ../tried/*.deb .
           printf 'Join the parts, then check them:\n\n    cat %s.part* > %s\n    sha256sum -c SHA256SUMS\n' "$iso" "$iso" > notes.md
           gh release create "build-${GITHUB_RUN_NUMBER}" --draft --target "$GITHUB_SHA" \
             --title "Umfa test build ${GITHUB_RUN_NUMBER}" --notes-file notes.md \
-            "$iso".part* SHA256SUMS packages.manifest umfa-desktop_*.deb
+            "$iso".part* SHA256SUMS packages.manifest *.deb
