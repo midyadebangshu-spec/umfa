@@ -119,6 +119,8 @@ for f in /usr/lib/os-release /usr/share/plasma/shells/org.kde.plasma.desktop/con
 done
 grep -q umfa-welcome-session "$ROOTFS/usr/libexec/start-kubuntu-live-env" ||
   { echo "The live session does not start the Umfa welcome screen" >&2; exit 1; }
+grep -rhs '^Name.*Kubuntu' "$ROOTFS/usr/share/wayland-sessions" "$ROOTFS/usr/share/xsessions" &&
+  { echo "A desktop on the login screen still says Kubuntu" >&2; exit 1; }
 chroot "$ROOTFS" ldd /usr/bin/umfa-welcome | grep 'not found' && { echo "umfa-welcome is missing libraries" >&2; exit 1; }
 chroot "$ROOTFS" ldd /usr/bin/umfa-first-run | grep 'not found' && { echo "umfa-first-run is missing libraries" >&2; exit 1; }
 chroot "$ROOTFS" ldd /usr/bin/umfa-search | grep 'not found' && { echo "umfa-search is missing libraries" >&2; exit 1; }

@@ -19,6 +19,12 @@ for f in "$ROOT/usr/share/applications/kubuntu-calamares.desktop" \
   [[ -f "$f" ]] && sed -i -E '/^(Name|GenericName|Comment)(\[[^]]*\])?=/s/Kubuntu/Umfa/g' "$f"
 done
 
+# The live session's name, which the login screen shows as the desktop to log in
+# to. Only the words: the automatic login asks for the file by its own name
+for f in "$ROOT"/usr/share/wayland-sessions/*.desktop "$ROOT"/usr/share/xsessions/*.desktop; do
+  [[ -f "$f" ]] && sed -i -E '/^(Name|Comment)(\[[^]]*\])?=/s/Kubuntu/Umfa/g' "$f"
+done
+
 # Installer (Calamares): names, links, logos and slides
 C="$ROOT/etc/calamares/branding/kubuntu"
 if [[ -d "$C" ]]; then
