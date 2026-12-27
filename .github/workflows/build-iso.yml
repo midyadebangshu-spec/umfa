@@ -68,6 +68,8 @@ jobs:
                 if [ -f "$program" ] && [ -x "$program" ]; then install -D -m 0755 "$program" "$dir/target/release/${program##*/}"; fi
               done
             done
+            # The one program not named after its app
+            install -D -m 0755 target/release/umfa-uninstall umfa-store/target/release/umfa-uninstall
             # The libraries the programs need, for the package: read here, inside the same Ubuntu
             mkdir -p /tmp/libs/debian && cd /tmp/libs
             printf "Source: umfa\n\nPackage: umfa-desktop\nArchitecture: any\n" > debian/control
