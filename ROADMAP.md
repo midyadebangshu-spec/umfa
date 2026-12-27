@@ -50,27 +50,51 @@ being able to undo anything.
 - Private by default (to be verified on the image).
 - On-device AI later, if at all: it works against running light.
 
-## For the future: Windows apps (added 26 December 2026)
+## For the future: Windows apps (added 26 December 2026, changed 27 December 2026)
 
-Wine is preinstalled. Do not list every Windows app in the store: each failure
-would look like Umfa's fault.
+Wine is preinstalled. Not built.
+
+Decided 27 December 2026, in place of "only a short list we have tested": testing
+takes too long, so the store shows Windows apps with WineHQ's rating as it is,
+and every rating can be installed, Garbage too. The known cost: some apps will
+not install or open, and people may blame Umfa.
 
 1. A search for a Windows program shows the Linux alternative first.
-2. The Windows version is offered only from a short list we have tested
-   ourselves on Umfa's Wine. Start with about ten that people ask for most.
-3. Pick candidates from [WineHQ's AppDB](https://appdb.winehq.org/) (recent
-   Platinum or Gold reports). Reports are users' own, tied to a Wine version and
-   often old. Link to AppDB; do not copy its data unless its terms allow it.
-   [ProtonDB](https://www.protondb.com/) helps for games (Steam's Wine).
+2. Each rating has plain words beside it. The wording below is from memory:
+   check it against WineHQ's definitions.
+
+   | Rating | Shown as |
+   |---|---|
+   | Platinum | Works like on Windows |
+   | Gold | Works after some setting up |
+   | Silver | Small faults, fine for everyday use |
+   | Bronze | Noticeable faults |
+   | Garbage | Doesn't work |
+
+3. A warning with every app: it is made for Windows, runs through Wine, can open
+   your files like any program, and the reports are users' own, may be old and
+   may not match this computer. No "Tested by Umfa" line.
+4. For Garbage, ask once more before installing.
+
+To solve before building:
+
+- **Ratings.** [WineHQ's AppDB](https://appdb.winehq.org/) blocks automated
+  readers, and its terms for copying are not known. Ask WineHQ; until they agree,
+  link to AppDB and do not copy it. [ProtonDB](https://www.protondb.com/) helps
+  for games (Steam's Wine).
+- **Downloads.** From the publisher, never from us. Winget itself is for Windows,
+  but its community list
+  ([winget-pkgs](https://github.com/microsoft/winget-pkgs/), MIT) could be read
+  for installer addresses and checksums.
+- **Installing.** Hand the file to `apps/umfa-winhelper`.
+- **Uninstalling.** Umfa's uninstaller does not handle Windows apps.
+- **Apps with no rating.** Not decided.
 
 What is known about file types:
 
 - `.exe` and `.msi` usually install; whether the program then works varies.
 - `.msix` and `.appx` (much of the Microsoft Store) mostly do not install yet.
   Check Wine's current support before relying on this.
-- Winget itself is for Windows. Its community list
-  ([winget-pkgs](https://github.com/microsoft/winget-pkgs/), MIT) could be read
-  for publishers' installer links.
 
 ## For the future: bring my files (added 26 December 2026)
 
