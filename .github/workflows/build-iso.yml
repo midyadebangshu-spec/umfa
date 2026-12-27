@@ -3,6 +3,11 @@ name: Build ISO
 # Started by hand only: a private repository has a limited number of free minutes.
 on:
   workflow_dispatch:
+    inputs:
+      iso:
+        description: Make the ISO too (untick to only build and try the package)
+        type: boolean
+        default: true
 
 permissions:
   contents: write # to create the draft release that holds the ISO
@@ -26,6 +31,7 @@ jobs:
           df -h / /mnt || true
 
       - name: Install build tools
+        if: ${{ inputs.iso }}
         run: sudo apt-get update && sudo apt-get install -y xorriso squashfs-tools
 
       # Compiled inside the same Ubuntu release as the image, so the Qt libraries match
@@ -72,15 +78,35 @@ jobs:
             dpkg-shlibdeps -O "${programs[@]}" | sed "s/^shlibs:Depends=//" > /src/target/shlibs.depends
             cat /src/target/shlibs.depends'
 
+      - name: Build the package
+        run: UMFA_SHLIBS="$PWD/apps/target/shlibs.depends" ./scripts/build-package.sh build/tried
+
+      - name: Get the package of the last build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/prev
+          for tag in $(gh release list --limit 20 --json tagName -q '.[].tagName'); do
+            if gh release download "$tag" -p 'umfa-desktop_*.deb' -D build/prev 2>/dev/null; then echo "From $tag"; break; fi
+          done
+
+      # Install, update, Ubuntu's updates and removal, on a clean Ubuntu. Before
+      # the ISO, so a fault does not cost the time of making one
+      - name: Try the package
+        run: docker run --rm -v "$PWD:/umfa:ro" ubuntu:26.04 bash /umfa/scripts/test-package.sh /umfa/build/tried /umfa/build/prev
+
       - name: Build
+        if: ${{ inputs.iso }}
         run: |
           # Work on whichever disk has more free space
           dir="$PWD/build"
           if [ "$(df --output=avail /mnt | tail -1)" -gt "$(df --output=avail . | tail -1)" ]; then dir=/mnt/umfa; fi
-          sudo WORK="$dir" OUT="$PWD/build/out" ./scripts/build-iso.sh
+          # The very package that was just tried
+          sudo WORK="$dir" OUT="$PWD/build/out" UMFA_PACKAGE_DIR="$PWD/build/tried" ./scripts/build-iso.sh
 
       # Release files must each be under 2 GiB, so the ISO is split into parts.
       - name: Publish as a draft release
+        if: ${{ inputs.iso }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -89,7 +115,9 @@ jobs:
           iso=$(ls *.iso)
           split -b 1900M -d "$iso" "$iso.part"
           rm "$iso"
+          # The next build tries updating from this one
+          cp ../tried/umfa-desktop_*.deb .
           printf 'Join the parts, then check them:\n\n    cat %s.part* > %s\n    sha256sum -c SHA256SUMS\n' "$iso" "$iso" > notes.md
           gh release create "build-${GITHUB_RUN_NUMBER}" --draft --target "$GITHUB_SHA" \
             --title "Umfa test build ${GITHUB_RUN_NUMBER}" --notes-file notes.md \
-            "$iso".part* SHA256SUMS packages.manifest
+            "$iso".part* SHA256SUMS packages.manifest umfa-desktop_*.deb

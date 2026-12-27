@@ -105,7 +105,7 @@ has no licence file.
    installs it. `umfa-keyring` is built only when given keys and an address, so
    not until step 3. Tried here with stand-in programs and stand-in Ubuntu
    packages: install, Ubuntu's update, Umfa's update and removal.
-2. In CI, inside an Ubuntu 26.04 container: install, then upgrade from the
+2. **Written, not yet run** (`scripts/test-package.sh`). In CI, inside an Ubuntu 26.04 container: install, then upgrade from the
    previous build.
 3. Keys, the public repository and the publishing workflow.
 4. On an installed system: the update shows in System Updates, installs by

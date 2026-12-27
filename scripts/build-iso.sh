@@ -38,7 +38,8 @@ done
 
 # Without the libraries named, an update could arrive and not start
 export UMFA_SHLIBS="${UMFA_SHLIBS:-$REPO/apps/target/shlibs.depends}"
-[[ -s "$UMFA_SHLIBS" ]] || { echo "No $UMFA_SHLIBS (see .github/workflows/build-iso.yml)" >&2; exit 1; }
+[[ -n "${UMFA_PACKAGE_DIR:-}" || -s "$UMFA_SHLIBS" ]] ||
+  { echo "No $UMFA_SHLIBS (see .github/workflows/build-iso.yml)" >&2; exit 1; }
 rm -rf "$WORK/pkg"
 
 step "Fetch and verify the base ISO"
@@ -68,8 +69,13 @@ printf '#!/bin/sh\nexit 101\n' > "$ROOTFS/usr/sbin/policy-rc.d"
 chmod +x "$ROOTFS/usr/sbin/policy-rc.d"
 mkdir -p "$ROOTFS/root/umfa"
 cp -a config.sh branding overlay packages scripts "$ROOTFS/root/umfa/"
-# Everything of Umfa's own, as the package that updates replace
-./scripts/build-package.sh "$WORK/pkg"
+# Everything of Umfa's own, as the package that updates replace: the one already
+# built and tried, or else one built now
+if [[ -n "${UMFA_PACKAGE_DIR:-}" ]]; then
+  install -D -m 0644 -t "$WORK/pkg" "$UMFA_PACKAGE_DIR"/umfa-desktop_*.deb
+else
+  ./scripts/build-package.sh "$WORK/pkg"
+fi
 install -D -m 0644 -t "$ROOTFS/root/umfa/pkg" "$WORK"/pkg/*.deb
 
 # The live image lists its own CD (file:/cdrom) as a package source. That path does not
