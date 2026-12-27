@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+root="${DPKG_ROOT:-}"
+# Gives the other packages their own files back
+if [ "$1" = remove ]; then
+  dpkg-divert --list | sed -n 's/^diversion of \(.*\) to \(.*\) by umfa-desktop$/\1|\2/p' |
+    while IFS='|' read -r file kept; do
+      if [ -e "$root$kept" ]; then mv -f "$root$kept" "$root$file"; fi
+      dpkg-divert --quiet --package umfa-desktop --no-rename --divert "$kept" --remove "$file"
+    done
+  rm -f "$root"/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/Umfa*.qml
+  rm -rf "$root/var/lib/umfa/deck"
+fi
+exit 0

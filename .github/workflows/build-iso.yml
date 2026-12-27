@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the package's version is the number of commits
 
       - name: Free disk space
         run: |
@@ -32,7 +34,7 @@ jobs:
           docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/apps:/src" -w /src \
             -v "$PWD/overlay/usr/share/plasma/plasmoids:/widgets" -e UMFA_WIDGETS=/widgets ubuntu:26.04 bash -ec '
             apt-get update -qq
-            apt-get install -y -qq cargo rustc g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker libflatpak-dev libmpv-dev libpoppler-glib-dev lld pkg-config >/dev/null
+            apt-get install -y -qq cargo rustc g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker libflatpak-dev libmpv-dev libpoppler-glib-dev lld pkg-config dpkg-dev >/dev/null
             for f in /widgets/*/contents/shaders/*.frag; do /usr/lib/qt6/bin/qsb --glsl "100 es,120,150" -o "$f.qsb" "$f"; done
             # One build folder for all the apps: Qt bindings compile once, not about 8 minutes for each
             export CARGO_TARGET_DIR=/src/target
@@ -59,7 +61,16 @@ jobs:
               for program in target/release/$dir*; do
                 if [ -f "$program" ] && [ -x "$program" ]; then install -D -m 0755 "$program" "$dir/target/release/${program##*/}"; fi
               done
-            done'
+            done
+            # The libraries the programs need, for the package: read here, inside the same Ubuntu
+            mkdir -p /tmp/libs/debian && cd /tmp/libs
+            printf "Source: umfa\n\nPackage: umfa-desktop\nArchitecture: any\n" > debian/control
+            programs=()
+            for program in /src/target/release/umfa-*; do
+              if [ -f "$program" ] && [ -x "$program" ]; then programs+=("-e$program"); fi
+            done
+            dpkg-shlibdeps -O "${programs[@]}" | sed "s/^shlibs:Depends=//" > /src/target/shlibs.depends
+            cat /src/target/shlibs.depends'
 
       - name: Build
         run: |

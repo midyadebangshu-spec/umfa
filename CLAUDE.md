@@ -71,9 +71,12 @@ Umfa; use no other name.
 - `.github/workflows/build-iso.yml`, started by hand (about 50 minutes), makes a
   draft release `build-N`. It builds apps inside Ubuntu 26.04 with `--locked`,
   so keep every `Cargo.lock` current.
-- An app reaches the image only if both that workflow and `scripts/build-iso.sh`
-  name it. All our apps are named today. A new app also needs its menu entry in
-  `scripts/rebrand.sh`.
+- Everything of Umfa's own reaches the image in one package, `umfa-desktop`
+  (`scripts/build-package.sh`), so that updates can replace it. An app is in it
+  only if that workflow builds it and `scripts/package-files.sh` names it, with
+  its menu entry. Changes to another package's files go in
+  `packaging/setup/apply.sh`; `scripts/rebrand.sh` is for the installer and live
+  session only.
 - `.github/workflows/boot-test.yml` boots a release in a VM. Its `diagnose`
   input runs `scripts/boot-diagnose.sh` inside, to debug the live desktop.
 - A preview here does not prove anything works in Plasma. Only a boot test does.

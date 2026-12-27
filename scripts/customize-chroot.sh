@@ -10,9 +10,9 @@ list() { grep -vE '^\s*(#|$)' "$1"; }
 # Read the base codename before we replace os-release
 codename="$(. /usr/lib/os-release && echo "${VERSION_CODENAME}")"
 
-echo "==> Applying overlay"
-# No -a: it would copy the builder's user as owner onto /, /etc and other system folders
-rsync -rlt overlay/ /
+# Before any package is added: apt must not bring snaps back. The rest of the
+# overlay arrives with the umfa-desktop package below
+install -D -m 0644 -t /etc/apt/preferences.d overlay/etc/apt/preferences.d/00-umfa-no-snap.pref
 
 echo "==> Removing snap"
 apt-get purge -y snapd || true
@@ -54,9 +54,6 @@ systemctl disable motd-news.timer 2>/dev/null || true
 # Firmware news is fetched only when the person asks, on Help's Health page
 systemctl mask fwupd-refresh.timer
 
-echo "==> KDE and Dolphin defaults"
-./scripts/apply-kde-defaults.sh
-
 echo "==> Flathub"
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
@@ -69,34 +66,24 @@ flatpak install --system --noninteractive -y flathub org.mozilla.thunderbird
 # The Store reads this list and does not fetch it itself
 flatpak update --system --noninteractive --appstream flathub
 
-echo "==> Replace Kubuntu branding"
+echo "==> Umfa"
+# Another package's file under ours would stop the install: name every one at once
+taken="$(dpkg-deb --fsys-tarfile pkg/umfa-desktop_*.deb | tar -t | grep -v '/$' | sed 's#^\.##' |
+  xargs -r -d '\n' dpkg-query -S 2>/dev/null | grep -v '^umfa-desktop:' || true)"
+[[ -z "$taken" ]] || { printf 'umfa-desktop carries files of other packages:\n%s\n' "$taken" >&2; exit 1; }
+# Its setup puts in what takes another package's place: names, lock screen,
+# defaults, and switches the services on
+# Nobody is there to answer about a settings file that is already present: ours
+apt-get install -y -o Dpkg::Options::=--force-confnew ./pkg/umfa-desktop_*.deb
+
+echo "==> Installer and live session"
 ./scripts/rebrand.sh
 
-echo "==> Btrfs install and restore points"
+echo "==> Btrfs install"
 ./scripts/installer-btrfs.sh
-systemctl enable umfa-restore-setup.service
-# For every person: looks each hour for a backup of Home that is due
-systemctl --global enable umfa-backup.timer
-# Likewise Help's quiet daily look at the disk, battery, heat and firmware
-systemctl --global enable umfa-help-watch.timer
-# "Get help" on the deck's icons: made now, and again whenever apps change
-/usr/bin/umfa-help-helper deck-menus
-systemctl enable umfa-deck-menus.service umfa-deck-menus.path
-
-echo "==> Lock screen"
-# Plasma takes it from its own package. Ours takes that file's place, and the
-# diversion keeps an update of Plasma from putting theirs back.
-shell=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen
-[[ -f "$shell/LockScreen.qml" ]] || { echo "Plasma's lock screen has moved from $shell" >&2; exit 1; }
-dpkg-divert --local --rename --divert "$shell/LockScreen.qml.kde" --add "$shell/LockScreen.qml"
-cp /usr/share/umfa/lockscreen/*.qml "$shell/"
 
 echo "==> Firewall"
 ufw --force enable || echo "ufw enable deferred to first boot"
-
-echo "==> Branding"
-sed -e "s/@VERSION@/${DISTRO_VERSION}/g" -e "s/@CODENAME@/${codename}/g" \
-  branding/os-release.in > /usr/lib/os-release
 
 cat <<'EOF'
 

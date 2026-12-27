@@ -21,7 +21,7 @@ done
 # The widgets are laid out as they are installed, so their imports work unchanged
 cp -r "$REPO/overlay/usr/share/plasma/plasmoids" "$TMP/plasmoids"
 cp "$REPO/scripts/PreviewPanel.qml" "$TMP/"
-# Firefox and ONLYOFFICE, padded exactly as the ISO build does it (see rebrand.sh)
+# Firefox and ONLYOFFICE, padded exactly as the ISO build does it (see packaging/setup/apply.sh)
 padded() { # out size candidate-logos...
   local out="$1" size="$2" logo
   shift 2

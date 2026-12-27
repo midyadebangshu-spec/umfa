@@ -1,0 +1,124 @@
+# Updates for Umfa's own apps
+
+A plan, written 27 December 2026. Step 1 is written; no ISO has been built with
+it, and there is no source to update from yet.
+
+## The gap
+
+Our apps and widgets were copied into the image, not packaged, so an installed
+computer never got a fix for them. Step 1 makes them a package.
+
+A related fault: the image wrote Umfa's name over `/usr/lib/os-release`, a file
+of Ubuntu's `base-files` package, so its next update put Ubuntu's back. The
+package now diverts that file.
+
+## How it will work
+
+Umfa gets its own signed apt repository. Its updates then arrive with Ubuntu's:
+
+- in "System Updates" (Discover), as now;
+- by themselves, if automatic updates are on;
+- with a restore point before each, on a Btrfs install (Snapper's apt hook).
+
+No updater of our own to write.
+
+## Two packages
+
+| Package | Holds |
+|---|---|
+| `umfa-keyring` | Our public keys, the source's address, the automatic update rule |
+| `umfa-desktop` | Programs, widgets, themes, icons, menu entries, services, defaults |
+
+One package for the desktop, so a widget never meets an older program than the
+one it was written for. It is small: the art is a few MB and the programs under
+about 50 MB before compression.
+
+`Depends` lists only what Umfa cannot run without, such as `kdialog`, so a new
+need arrives with the update. Apps a person may uninstall (Firefox, the
+calculator) go under `Recommends`, or uninstalling one would be refused.
+
+## Files that belong to others
+
+A package may not carry another package's file, so a setup script
+(`packaging/setup/apply.sh`) changes them after each install or update:
+
+| What | How |
+|---|---|
+| `os-release`, lock screen, logo, boot splash picture | `dpkg-divert`: ours takes the place, the owner's updates are kept beside it |
+| KDE defaults and default apps in `/etc/xdg` | Written again after each update of ours; a person's own settings come first |
+| Language script that would bring LibreOffice back | Edited again when its package brings it back |
+| Installer names and live session | Image only (`scripts/rebrand.sh`): not used after installing |
+
+## Where it is hosted
+
+GitHub Pages, from a new public repository that holds only built packages. The
+source repository stays private.
+
+GitHub's limits, read 27 December 2026
+([limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)):
+1 GB site, and a soft limit of 100 GB a month. Pages may not be used to run an
+online business; the pages read say nothing either way about software
+downloads. At 20 MB an update (a guess), 100 GB is about 5,000 computer updates
+a month.
+
+If that is outgrown: Cloudflare R2 includes 10 GB of storage and 10 million reads
+a month, and does not charge for downloads
+([pricing](https://developers.cloudflare.com/r2/pricing/)).
+
+The address is written into every installed computer. With our own domain the
+host can change later without the computers noticing.
+
+## Signing
+
+- The developer makes the key. The private half is a secret of the private
+  repository's workflow, with a copy kept offline.
+- A spare key is made at the same time and kept offline only. Its public half
+  ships in `umfa-keyring` from the start, so a lost or leaked key can be replaced.
+
+## Releasing
+
+A workflow started by hand builds, tests, packages and signs.
+
+1. It publishes to `testing`.
+2. Install it on a test computer.
+3. Promote the same files to `stable`.
+
+Versions are `0.1.<number of commits>` and only go up. A bad release is undone by
+publishing the older code under a higher number.
+
+## Privacy
+
+Looking for updates is plain apt fetching files: no identifier, no counting. The
+host sees the IP address, and GitHub logs it. `PRIVACY.md` suggests keeping logs
+7 days or less, which we cannot set on GitHub; reword it when this is built.
+
+## Before anything is public: licences
+
+Umfa Documents uses Poppler (GPL 2 or 3) and Umfa Videos uses libmpv (Ubuntu's
+build is GPL 3+). Giving those programs to people, in a package or an ISO, means
+offering their source under a compatible licence. The source is private and Umfa
+has no licence file.
+
+## Steps
+
+1. **Written.** `scripts/build-package.sh` builds `umfa-desktop`, and the image
+   installs it. `umfa-keyring` is built only when given keys and an address, so
+   not until step 3. Tried here with stand-in programs and stand-in Ubuntu
+   packages: install, Ubuntu's update, Umfa's update and removal.
+2. In CI, inside an Ubuntu 26.04 container: install, then upgrade from the
+   previous build.
+3. Keys, the public repository and the publishing workflow.
+4. On an installed system: the update shows in System Updates, installs by
+   itself, and can be undone with Restore.
+5. Update `PRIVACY.md`.
+
+Only computers installed from an ISO that has `umfa-keyring` get updates, so do
+this before the first release.
+
+## To decide
+
+| Question | Suggestion |
+|---|---|
+| Install Umfa's updates by themselves when automatic updates are on? | Yes |
+| Buy a domain before the first release? | Yes |
+| Make the source public, or only that of the two GPL-linked apps? | Decide before release |

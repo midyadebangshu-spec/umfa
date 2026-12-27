@@ -35,6 +35,7 @@ Checked against the package pages and changelog on 2026-12-26:
 
 ## In the ISO
 
-`.github/workflows/build-iso.yml` builds it, `scripts/build-iso.sh` copies it in
-and checks the result, and `scripts/rebrand.sh` installs it and makes it the
-default for Windows files in `/etc/xdg/mimeapps.list`. Not boot-tested yet.
+`.github/workflows/build-iso.yml` builds it, `scripts/package-files.sh` puts it
+in the `umfa-desktop` package, `packaging/setup/apply.sh` makes it the
+default for Windows files in `/etc/xdg/mimeapps.list`, and `scripts/build-iso.sh`
+checks the result. Not boot-tested yet.

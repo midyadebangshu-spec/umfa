@@ -1,0 +1,36 @@
+#!/bin/sh
+set -e
+# Tried out in a folder of its own (DPKG_ROOT), nothing of this computer is touched
+real() { [ -z "${DPKG_ROOT:-}" ] || [ "$DPKG_ROOT" = / ]; }
+apply() { "${DPKG_ROOT:-}/usr/share/umfa/setup/apply" || echo "umfa-desktop: setup did not finish" >&2; }
+
+case "$1" in
+  triggered)
+    apply
+    ;;
+  configure)
+    apply
+    real || exit 0
+    # Remembered when a person has switched one off: it stays off
+    for unit in umfa-restore-setup.service umfa-deck-menus.service umfa-deck-menus.path; do
+      deb-systemd-helper enable "$unit" >/dev/null || true
+    done
+    for unit in umfa-backup.timer umfa-help-watch.timer; do
+      deb-systemd-helper --user enable "$unit" >/dev/null || true
+    done
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload || true
+      deb-systemd-invoke start umfa-deck-menus.path >/dev/null || true
+    fi
+    # "Get help" and "Uninstall" on the deck
+    umfa-help-helper deck-menus || true
+    # The splash at startup
+    theme=/usr/share/plymouth/themes/umfa/umfa.plymouth
+    update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$theme" 200 || true
+    update-alternatives --set default.plymouth "$theme" || true
+    update-initramfs -u || true
+    # An installed system: the boot menu's restore entries
+    if [ -e /boot/grub/grub.cfg ] && [ -x /usr/sbin/update-grub ]; then update-grub || true; fi
+    ;;
+esac
+exit 0

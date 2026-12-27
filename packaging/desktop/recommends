@@ -1,0 +1,23 @@
+# Comes with Umfa, and can be uninstalled
+firefox
+gwenview
+okular
+kcalc
+kclock
+plasma-systemmonitor
+kate
+konsole
+ark
+keepassxc
+plasma-firewall
+plasma-vault
+kde-config-flatpak
+partitionmanager
+print-manager
+kdeconnect
+wine
+winetricks
+plasma-discover-backend-flatpak
+xdg-desktop-portal-kde
+ufw
+unattended-upgrades

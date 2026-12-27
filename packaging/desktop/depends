@@ -1,0 +1,47 @@
+# What Umfa cannot run without, besides the libraries (those are worked out in CI).
+# An app a person may uninstall does not belong here: see "recommends"
+plasma-desktop
+plasma-workspace
+systemsettings
+dolphin
+kde-spectacle
+libkf6config-bin
+libkscreen-bin
+kdialog
+init-system-helpers
+
+# The screens
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-dialogs
+qml6-module-qtquick-layouts
+qml6-module-qtquick-templates
+qml6-module-qtquick-window
+qml6-module-qtmultimedia
+qt6-image-formats-plugins
+kimageformat6-plugins
+fonts-inter
+
+# Store, Backup, Restore, Help, Settings and the widgets run these
+flatpak
+appstream
+curl
+packagekit
+restic
+btrfs-progs
+snapper
+cryptsetup
+memtest86+
+ffmpeg
+poppler-utils
+ubuntu-drivers-common
+fwupd
+network-manager
+rfkill
+bluez
+cups-client
+udisks2
+wireplumber
+pipewire-bin
+xdg-utils
+xdg-user-dirs

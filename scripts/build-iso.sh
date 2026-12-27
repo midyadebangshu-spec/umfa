@@ -36,6 +36,11 @@ for f in overlay/usr/share/plasma/plasmoids/*/contents/shaders/*.frag; do
   [[ -s "$f.qsb" ]] || { echo "Compile $f first (see .github/workflows/build-iso.yml)" >&2; exit 1; }
 done
 
+# Without the libraries named, an update could arrive and not start
+export UMFA_SHLIBS="${UMFA_SHLIBS:-$REPO/apps/target/shlibs.depends}"
+[[ -s "$UMFA_SHLIBS" ]] || { echo "No $UMFA_SHLIBS (see .github/workflows/build-iso.yml)" >&2; exit 1; }
+rm -rf "$WORK/pkg"
+
 step "Fetch and verify the base ISO"
 ./scripts/fetch-base.sh
 
@@ -63,40 +68,9 @@ printf '#!/bin/sh\nexit 101\n' > "$ROOTFS/usr/sbin/policy-rc.d"
 chmod +x "$ROOTFS/usr/sbin/policy-rc.d"
 mkdir -p "$ROOTFS/root/umfa"
 cp -a config.sh branding overlay packages scripts "$ROOTFS/root/umfa/"
-WELCOME="$REPO/apps/umfa-welcome/target/release/umfa-welcome"
-[[ -x "$WELCOME" ]] || { echo "Build apps/umfa-welcome first: $WELCOME is missing" >&2; exit 1; }
-install -D -m 0755 "$WELCOME" "$ROOTFS/root/umfa/bin/umfa-welcome"
-FIRSTRUN="$REPO/apps/umfa-first-run/target/release/umfa-first-run"
-[[ -x "$FIRSTRUN" ]] || { echo "Build apps/umfa-first-run first: $FIRSTRUN is missing" >&2; exit 1; }
-install -D -m 0755 "$FIRSTRUN" "$ROOTFS/root/umfa/bin/umfa-first-run"
-SEARCH="$REPO/apps/umfa-search/target/release/umfa-search"
-[[ -x "$SEARCH" ]] || { echo "Build apps/umfa-search first: $SEARCH is missing" >&2; exit 1; }
-install -D -m 0755 "$SEARCH" "$ROOTFS/root/umfa/bin/umfa-search"
-QUICK="$REPO/apps/umfa-quick/target/release/umfa-quick"
-[[ -x "$QUICK" ]] || { echo "Build apps/umfa-quick first: $QUICK is missing" >&2; exit 1; }
-install -D -m 0755 "$QUICK" "$ROOTFS/root/umfa/bin/umfa-quick"
-WEATHER="$REPO/apps/umfa-weather/target/release/umfa-weather"
-[[ -x "$WEATHER" ]] || { echo "Build apps/umfa-weather first: $WEATHER is missing" >&2; exit 1; }
-install -D -m 0755 "$WEATHER" "$ROOTFS/root/umfa/bin/umfa-weather"
-WINHELPER="$REPO/apps/umfa-winhelper/target/release/umfa-winhelper"
-[[ -x "$WINHELPER" ]] || { echo "Build apps/umfa-winhelper first: $WINHELPER is missing" >&2; exit 1; }
-install -D -m 0755 "$WINHELPER" "$ROOTFS/root/umfa/bin/umfa-winhelper"
-cp -a apps/umfa-winhelper/data "$ROOTFS/root/umfa/winhelper-data"
-cp -a apps/umfa-settings/data "$ROOTFS/root/umfa/settings-data"
-cp -a apps/umfa-quicklook/data "$ROOTFS/root/umfa/quicklook-data"
-cp -a apps/umfa-videos/data "$ROOTFS/root/umfa/videos-data"
-cp -a apps/umfa-documents/data "$ROOTFS/root/umfa/documents-data"
-cp -a apps/umfa-photos/data "$ROOTFS/root/umfa/photos-data"
-cp -a apps/umfa-help/data "$ROOTFS/root/umfa/help-data"
-cp -a apps/umfa-metadata/data "$ROOTFS/root/umfa/metadata-data"
-# umfa-store-repo is the Store's helper that runs as administrator; the Store looks for it beside itself
-for pair in store:umfa-store store:umfa-store-repo store:umfa-uninstall settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper backup:umfa-backup backup:umfa-backup-daily widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata documents:umfa-documents photos:umfa-photos help:umfa-help help:umfa-help-helper help:umfa-help-watch; do
-  app="${pair%:*}" program="${pair#*:}"
-  built="$REPO/apps/umfa-$app/target/release/$program"
-  [[ -x "$built" ]] || { echo "Build apps/umfa-$app first: $built is missing" >&2; exit 1; }
-  install -D -m 0755 "$built" "$ROOTFS/root/umfa/bin/$program"
-done
-cp -a apps/umfa-first-run/assets "$ROOTFS/root/umfa/first-run-assets"
+# Everything of Umfa's own, as the package that updates replace
+./scripts/build-package.sh "$WORK/pkg"
+install -D -m 0644 -t "$ROOTFS/root/umfa/pkg" "$WORK"/pkg/*.deb
 
 # The live image lists its own CD (file:/cdrom) as a package source. That path does not
 # exist here, so take it out for the build and put the original files back afterwards.
@@ -123,6 +97,13 @@ chroot "$ROOTFS" flatpak info --system org.onlyoffice.desktopeditors >/dev/null 
 chroot "$ROOTFS" flatpak info --system org.mozilla.thunderbird >/dev/null ||
   { echo "Thunderbird is not installed" >&2; exit 1; }
 ! installed libreoffice-core || { echo "LibreOffice is still installed" >&2; exit 1; }
+installed umfa-desktop || { echo "Missing package: umfa-desktop" >&2; exit 1; }
+grep -qx 'ID=umfa' "$ROOTFS/usr/lib/os-release" || { echo "The system does not call itself Umfa" >&2; exit 1; }
+# Ubuntu's and Plasma's updates go beside these, not over them
+for f in /usr/lib/os-release /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreen.qml; do
+  [[ "$(chroot "$ROOTFS" dpkg-divert --listpackage "$f")" == umfa-desktop ]] ||
+    { echo "An update would replace Umfa's $f" >&2; exit 1; }
+done
 grep -q umfa-welcome-session "$ROOTFS/usr/libexec/start-kubuntu-live-env" ||
   { echo "The live session does not start the Umfa welcome screen" >&2; exit 1; }
 chroot "$ROOTFS" ldd /usr/bin/umfa-welcome | grep 'not found' && { echo "umfa-welcome is missing libraries" >&2; exit 1; }
@@ -168,6 +149,8 @@ for p in wpctl pw-dump pw-play pw-record nmcli rfkill ping snapper dolphin xdg-o
 done
 [[ -x "$ROOTFS/usr/share/kio/servicemenus/umfa-help-media.desktop" ]] ||
   { echo "A right click on a video offers no help" >&2; exit 1; }
+[[ -L "$ROOTFS/etc/systemd/system/multi-user.target.wants/umfa-restore-setup.service" ]] ||
+  { echo "Restore would not be set up on an installed system" >&2; exit 1; }
 # "Get help" on the deck's icons
 [[ -L "$ROOTFS/etc/systemd/system/multi-user.target.wants/umfa-deck-menus.service" && -L "$ROOTFS/etc/systemd/system/paths.target.wants/umfa-deck-menus.path" ]] ||
   { echo "The deck's menus would not be kept up" >&2; exit 1; }
