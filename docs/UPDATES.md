@@ -89,8 +89,8 @@ publishing the older code under a higher number.
 ## Privacy
 
 Looking for updates is plain apt fetching files: no identifier, no counting. The
-host sees the IP address, and GitHub logs it. `PRIVACY.md` suggests keeping logs
-7 days or less, which we cannot set on GitHub; reword it when this is built.
+host sees the IP address, and GitHub logs it, for a time we cannot set.
+`PRIVACY.md` says so.
 
 ## Before anything is public: licences
 
@@ -131,7 +131,7 @@ has no licence file.
    menu from `EFI/ubuntu`. Whether that can stop an installed Umfa from starting
    is **not known**: find out before anyone else installs it.
    Then decide about automatic installation.
-5. Update `PRIVACY.md`.
+5. **Done** (draft): `PRIVACY.md`.
 
 Only computers installed from an ISO that has `umfa-keyring` get updates, so do
 this before the first release.
