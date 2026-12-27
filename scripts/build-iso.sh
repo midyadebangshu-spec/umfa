@@ -119,6 +119,11 @@ for f in /usr/lib/os-release /usr/share/plasma/shells/org.kde.plasma.desktop/con
 done
 grep -q umfa-welcome-session "$ROOTFS/usr/libexec/start-kubuntu-live-env" ||
   { echo "The live session does not start the Umfa welcome screen" >&2; exit 1; }
+# The live user is "umfa": name whatever still expects the old one
+grep -rIl /home/kubuntu "$ROOTFS/etc" "$ROOTFS/usr/bin" "$ROOTFS/usr/sbin" "$ROOTFS/usr/libexec" 2>/dev/null |
+  sed "s|^$ROOTFS|WARNING: still expects /home/kubuntu: |" || true
+grep -rnIiE '(user(name)?|login)[^#]*:[[:space:]]*"?kubuntu"?[[:space:]]*$' "$ROOTFS/etc/calamares" 2>/dev/null |
+  sed "s|^$ROOTFS|WARNING: the installer names the user: |" || true
 grep -rhs '^Name.*Kubuntu' "$ROOTFS/usr/share/wayland-sessions" "$ROOTFS/usr/share/xsessions" &&
   { echo "A desktop on the login screen still says Kubuntu" >&2; exit 1; }
 chroot "$ROOTFS" ldd /usr/bin/umfa-welcome | grep 'not found' && { echo "umfa-welcome is missing libraries" >&2; exit 1; }
@@ -214,9 +219,10 @@ compgen -G "$ROOTFS/usr/lib/*/qt6/qml/org/kde/plasma/plasma5support/qmldir" >/de
   [[ "$(stat -c %u "$ROOTFS/$p")" == 0 ]] || { echo "Not owned by root: /${p#./}" >&2; exit 1; }
 done
 
-# The live system boots from the ISO's own initrd, so the splash has to be added there too.
+# The live system boots from the ISO's own initrd, so the splash (and the live
+# user's name) have to be added there too.
 # The kernel accepts an extra cpio archive appended to it, whose files win.
-step "Add the boot splash to the live initrd"
+step "Add the boot splash and the live user to the live initrd"
 xorriso -osirrox on -indev "$ISO" \
   -extract /casper/initrd "$WORK/initrd" -extract /boot/grub/grub.cfg "$WORK/grub.cfg"
 chmod u+w "$WORK/initrd" "$WORK/grub.cfg"

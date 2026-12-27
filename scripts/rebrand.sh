@@ -25,6 +25,10 @@ for f in "$ROOT"/usr/share/wayland-sessions/*.desktop "$ROOT"/usr/share/xsession
   [[ -f "$f" ]] && sed -i -E '/^(Name|Comment)(\[[^]]*\])?=/s/Kubuntu/Umfa/g' "$f"
 done
 
+# The live user is "umfa" (initrd-splash.sh), and this has its home written in
+f="$ROOT/usr/libexec/change-system-language"
+if [[ -f "$f" ]]; then sed -i 's#/home/kubuntu/#/home/umfa/#g' "$f"; fi
+
 # Installer (Calamares): names, links, logos and slides
 C="$ROOT/etc/calamares/branding/kubuntu"
 if [[ -d "$C" ]]; then
