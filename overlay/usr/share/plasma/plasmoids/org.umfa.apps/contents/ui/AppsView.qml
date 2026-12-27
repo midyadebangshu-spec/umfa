@@ -2,6 +2,7 @@
 // Plain QtQuick, so that the preview runs the same code as Plasma; the host
 // gives the apps, draws their icons and starts them.
 import QtQuick
+import "../../../org.umfa.deckglass/contents/ui" as Deck
 
 FocusScope {
     id: view
@@ -10,6 +11,8 @@ FocusScope {
     property bool motion: true
     property Component picture: null    // draws an icon from its `name`
     signal open(var app)
+    signal help(var app)
+    signal uninstall(var app)
     signal dismissed()
 
     readonly property int columns: 7
@@ -49,6 +52,7 @@ FocusScope {
 
     // As it should be each time it opens
     function reset() {
+        menu.close()
         input.text = ""
         grid.currentIndex = apps.length ? 0 : -1
         grid.positionViewAtBeginning()
@@ -66,6 +70,14 @@ FocusScope {
     }
     function launch(index) {
         if (index >= 0 && index < shown.length) view.open(shown[index])
+    }
+    // The right click's menu for an app, also on the keyboard's menu key
+    function offer(index, item, x, y) {
+        if (index < 0 || index >= shown.length) return
+        select(index)
+        const entries = [["open", "Open"], ["help", "Get help"]]
+        if (shown[index].removable) entries.push(["uninstall", "Uninstall"])
+        menu.open(item, x, y, entries, shown[index])
     }
 
     // Only a pointer that has moved takes the selection: a list scrolling under a
@@ -114,6 +126,7 @@ FocusScope {
             else if (event.key === Qt.Key_PageDown) view.select(at + page)
             else if (event.key === Qt.Key_PageUp) view.select(at - page)
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) view.launch(at)
+            else if (event.key === Qt.Key_Menu && grid.currentItem) view.offer(at, grid.currentItem, grid.cellWidth / 2, grid.cellHeight / 2)
             else if (event.key === Qt.Key_Escape) { if (text) text = ""; else view.dismissed() }
             else event.accepted = false
         }
@@ -167,8 +180,12 @@ FocusScope {
                 id: spot
                 anchors.fill: parent
                 hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onPositionChanged: mouse => view.pointed(spot, mouse, cell.index)
-                onClicked: view.launch(cell.index)
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) view.offer(cell.index, spot, mouse.x, mouse.y)
+                    else view.launch(cell.index)
+                }
             }
         }
 
@@ -250,5 +267,12 @@ FocusScope {
         textFormat: Text.PlainText
         color: view.faint
         font.family: "Inter"; font.pixelSize: 13
+    }
+
+    Deck.RightMenu {
+        id: menu
+        dark: view.dark
+        onClosed: input.forceActiveFocus()
+        onChosen: (key, app) => key === "help" ? view.help(app) : key === "uninstall" ? view.uninstall(app) : view.open(app)
     }
 }

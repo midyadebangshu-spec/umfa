@@ -2,8 +2,10 @@
 //!
 //!     umfa-apps list          the installed apps and the wallpaper, as JSON
 //!     umfa-apps open <file>   start one of those apps
+//!     umfa-apps help <file>   open Umfa Help about one of them
 
-use std::process::ExitCode;
+use std::path::Path;
+use std::process::{Command, ExitCode, Stdio};
 use umfa_search_core::{self as system, Entry, Kind};
 
 /// The apps a menu shows, A to Z. Settings pages are left to Settings and Search.
@@ -20,11 +22,19 @@ fn installed() -> Vec<Entry> {
 }
 
 fn listing(apps: &[Entry], wallpaper: Option<String>) -> String {
+    let home = system::home();
     let apps: Vec<_> = apps
         .iter()
-        .map(|a| serde_json::json!({ "name": a.name, "icon": a.icon, "file": a.target, "words": a.keywords }))
+        .map(|a| serde_json::json!({ "name": a.name, "icon": a.icon, "file": a.target, "words": a.keywords,
+            "removable": system::removable(Path::new(&a.target), &home) }))
         .collect();
     serde_json::json!({ "apps": apps, "wallpaper": wallpaper.unwrap_or_default() }).to_string()
+}
+
+/// What Help calls an app: its menu entry's name without ".desktop"
+fn about(file: &str) -> Option<String> {
+    let id = Path::new(file).file_name()?.to_str()?.strip_suffix(".desktop")?;
+    Some(format!("--about=apps:{id}"))
 }
 
 fn run(args: &[String]) -> Result<(), String> {
@@ -41,7 +51,15 @@ fn run(args: &[String]) -> Result<(), String> {
             system::open(app).and_then(|mut child| child.wait()).map_err(|e| format!("could not start it: {e}"))?;
             Ok(())
         }
-        _ => Err("usage: umfa-apps list | open <file>".into()),
+        [word, file] if word == "help" => {
+            let apps = installed();
+            let about = apps.iter().find(|a| &a.target == file).and_then(|a| about(&a.target)).ok_or("that is not an installed app")?;
+            // Left running: the menu is not to wait for it to be closed
+            Command::new("umfa-help").arg(about).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()
+                .map(drop)
+                .map_err(|e| format!("could not start Help: {e}"))
+        }
+        _ => Err("usage: umfa-apps list | open <file> | help <file>".into()),
     }
 }
 
@@ -79,6 +97,9 @@ mod tests {
     #[test]
     fn opens_nothing_that_is_not_listed() {
         assert!(run(&["open".into(), "/nowhere/x.desktop".into()]).is_err());
+        assert!(run(&["help".into(), "/nowhere/x.desktop".into()]).is_err());
+        assert_eq!(about("/usr/share/applications/org.kde.dolphin.desktop").as_deref(), Some("--about=apps:org.kde.dolphin"));
+        assert_eq!(about("/a/notes.txt"), None);
         assert!(run(&[]).is_err());
     }
 }

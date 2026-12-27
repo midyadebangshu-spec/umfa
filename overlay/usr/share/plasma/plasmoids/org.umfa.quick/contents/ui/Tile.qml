@@ -11,11 +11,15 @@ Item {
     property bool more: false
     signal clicked()
     signal openMore()
+    // Offers help on a right click or the menu key, where this is something Help looks at
+    property bool offers: false
+    signal menu(var item, real x, real y)
 
     implicitHeight: 60
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: title + ", " + detail
+    Keys.onMenuPressed: if (offers) menu(tile, width / 2, height / 2)
     Keys.onReturnPressed: clicked()
     Keys.onSpacePressed: clicked()
     HoverHandler { id: over }
@@ -32,7 +36,16 @@ Item {
         Behavior on scale { NumberAnimation { duration: 90 * view.motion } }
         Behavior on color { ColorAnimation { duration: 160 * view.motion } }
 
-        MouseArea { id: press; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: tile.clicked() }
+        MouseArea {
+            id: press
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            acceptedButtons: tile.offers ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) tile.menu(press, mouse.x, mouse.y)
+                else tile.clicked()
+            }
+        }
         Rectangle {
             id: badge
             x: 10

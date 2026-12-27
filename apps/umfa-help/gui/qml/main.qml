@@ -13,7 +13,20 @@ Window {
     title: "Help"
     color: paper
 
-    Backend { id: backend; Component.onCompleted: start() }
+    // Opened from a right click elsewhere: --about=<page>, --about=apps:<app>, or
+    // --about=media with the file after it
+    function about() {
+        const words = Qt.application.arguments.slice(1).map(String)
+        const given = words.find(word => word.startsWith("--about="))
+        if (!given) return ""
+        const [page, thing] = given.slice(8).split(/:(.*)/)
+        if (page !== "space" && !window.checks.some(check => check[0] === page)) return ""
+        window.page = page
+        const file = words.find(word => word.startsWith("/"))
+        if (page === "media" && file) return "pick:media:" + file
+        return thing ? "pick:" + page + ":" + thing : "check:" + page
+    }
+    Backend { id: backend; Component.onCompleted: start(window.about()) }
     Timer { interval: 100; repeat: true; running: true; onTriggered: backend.poll() }
 
     // The last thing found; empty until the first

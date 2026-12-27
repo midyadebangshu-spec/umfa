@@ -942,6 +942,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "umfa-calculator-core"
+version = "0.1.0"
+
+[[package]]
 name = "umfa-help"
 version = "0.1.0"
 dependencies = [
@@ -960,6 +964,7 @@ dependencies = [
  "umfa-monitor-core",
  "umfa-quick",
  "umfa-restore-core",
+ "umfa-search-core",
  "umfa-settings-core",
 ]
 
@@ -984,6 +989,13 @@ version = "0.1.0"
 dependencies = [
  "libc",
  "serde_json",
+]
+
+[[package]]
+name = "umfa-search-core"
+version = "0.1.0"
+dependencies = [
+ "umfa-calculator-core",
 ]
 
 [[package]]

@@ -104,6 +104,8 @@ Window {{
                     }}
                 }}
                 onOpen: app => console.log("would open", app.name)
+                onHelp: app => console.log("would ask Help about", app.name)
+                onUninstall: app => console.log("would ask to uninstall", app.name)
                 onDismissed: {{ box.visible = false; console.log("closed") }}
                 Component.onCompleted: reset()
             }}

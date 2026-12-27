@@ -148,6 +148,15 @@ PlasmoidItem {
                     popup.visible = false
                     shell.connectSource("umfa-apps open " + root.quoted(app.file))
                 }
+                onHelp: app => {
+                    popup.visible = false
+                    shell.connectSource("umfa-apps help " + root.quoted(app.file))
+                }
+                // It asks before anything is removed
+                onUninstall: app => {
+                    popup.visible = false
+                    shell.connectSource("umfa-uninstall " + root.quoted(app.file))
+                }
                 onDismissed: popup.visible = false
             }
         }

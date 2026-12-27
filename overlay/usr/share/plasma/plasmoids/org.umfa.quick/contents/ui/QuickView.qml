@@ -2,6 +2,7 @@
 // code as Plasma. It only shows `status` and asks for changes; what carries them
 // out is whoever holds it. The glass behind it is the holder's too.
 import QtQuick
+import "../../../org.umfa.deckglass/contents/ui" as Deck
 
 Item {
     id: view
@@ -14,6 +15,14 @@ Item {
     property real pad: 16
     signal change(string key, string value)
     signal open(string what)
+
+    // Which of these Help has a page for
+    readonly property var helped: ["wifi", "bluetooth"]
+    // As it should be each time it opens
+    function reset() { menu.close() }
+    function offer(item, x, y, key) {
+        menu.open(item, x, y, [["help", "Get help"]], { wifi: "help-internet", bluetooth: "help-bluetooth", volume: "help-sound" }[key])
+    }
 
     readonly property color ink: dark ? "#F6F7FA" : "#14151A"
     readonly property color muted: dark ? "#C3C9D3" : "#4A505C"
@@ -107,6 +116,8 @@ Item {
                         // A phone is connected from its own page, not switched
                         onClicked: entry.key === "phone" ? view.open("phone") : view.change(entry.key, view.onOff(!entry.on))
                         onOpenMore: view.open(entry.more)
+                        offers: view.helped.indexOf(entry.key) >= 0
+                        onMenu: (item, x, y) => view.offer(item, x, y, entry.key)
                     }
                 }
             }
@@ -123,6 +134,8 @@ Item {
                     switchable: true
                     onMoved: value => view.change("volume", String(value))
                     onToggled: view.change("mute", view.onOff(!view.status.volume.muted))
+                    offers: true
+                    onMenu: (item, x, y) => view.offer(item, x, y, "volume")
                 }
                 Level {
                     height: Math.max(grid.height, 196)
@@ -134,5 +147,12 @@ Item {
                 }
             }
         }
+    }
+
+    Deck.RightMenu {
+        id: menu
+        dark: view.dark
+        onClosed: view.forceActiveFocus()
+        onChosen: (key, page) => view.open(page)
     }
 }

@@ -16,6 +16,15 @@ PlasmoidItem {
     toolTipSubText: ""
     preferredRepresentation: compactRepresentation
 
+    // A right click on the deck's button
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            text: "Get help"
+            icon.name: "umfa-help"
+            onTriggered: shell.connectSource("umfa-quick open help")
+        }
+    ]
+
     // The panel button, to know how tall the panel is
     property Item button: null
     // A shortcut "expands" the widget: open our own popup instead
@@ -131,6 +140,7 @@ PlasmoidItem {
         y: below ? screenArea.y + screenArea.height - height - panel : screenArea.y + panel
         onVisibleChanged: if (visible) {
             root.now = new Date()
+            view.reset()
             config.connectSource(root.readWallpaper)
             requestActivate()
         }

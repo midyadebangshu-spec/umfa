@@ -3,6 +3,7 @@
 //!
 //!     umfa-help-helper finish-update     (with pkexec)
 //!     umfa-help-helper clean-packages    the same
+//!     umfa-help-helper deck-menus        by umfa-deck-menus.service, when apps change
 //!
 //! `repair-startup` works only from the Umfa USB stick. It takes no disk or
 //! folder: it finds the one installed system itself.
@@ -10,7 +11,7 @@
 use std::fs::File;
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
-use umfa_help_core::startup;
+use umfa_help_core::{deck, startup};
 
 /// Keep the settings files already there, so nothing stops to ask a question
 const KEEP: [&str; 4] = ["-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"];
@@ -160,6 +161,12 @@ fn update_menu() -> bool {
     run("/usr/sbin/update-initramfs", &["-u"]) && run("/usr/sbin/update-grub", &[])
 }
 
+/// "Get help" on the deck: the copies of the apps' menu entries, made again
+fn deck_menus() -> bool {
+    let sources = deck::SOURCES.map(Path::new);
+    deck::make(&sources, Path::new(deck::MADE)).map_err(|e| eprintln!("{e}")).is_ok()
+}
+
 fn main() -> ExitCode {
     let words: Vec<String> = std::env::args().skip(1).collect();
     let done = match words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
@@ -171,9 +178,10 @@ fn main() -> ExitCode {
         ["reinstall", package] => reinstall(package),
         ["install-drivers"] => install_drivers(),
         ["update-menu"] => update_menu(),
+        ["deck-menus"] => deck_menus(),
         ["repair-startup"] => repair_startup().map_err(|problem| eprintln!("{problem}")).is_ok(),
         _ => {
-            eprintln!("Use: umfa-help-helper finish-update|clean-packages|start-bluetooth|start-printing|camera-driver|reinstall PACKAGE|install-drivers|update-menu|repair-startup");
+            eprintln!("Use: umfa-help-helper finish-update|clean-packages|start-bluetooth|start-printing|camera-driver|reinstall PACKAGE|install-drivers|update-menu|repair-startup|deck-menus");
             false
         }
     };

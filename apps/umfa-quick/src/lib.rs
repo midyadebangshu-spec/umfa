@@ -316,6 +316,11 @@ pub fn page(what: &str) -> Option<(&'static str, &'static [&'static str])> {
         "bluetooth" => ("kcmshell6", &["kcm_bluetooth"]),
         "sound" => ("kcmshell6", &["kcm_pulseaudio"]),
         "phone" => ("kcmshell6", &["kcm_kdeconnect"]),
+        // Umfa Help, from a right click
+        "help" => ("umfa-help", &[]),
+        "help-internet" => ("umfa-help", &["--about=internet"]),
+        "help-bluetooth" => ("umfa-help", &["--about=bluetooth"]),
+        "help-sound" => ("umfa-help", &["--about=sound"]),
         _ => return None,
     })
 }

@@ -1,4 +1,4 @@
 [workspace]
-members = ["core", "install", "repo", "gui"]
-default-members = ["core", "install", "repo", "gui"]
+members = ["core", "install", "repo", "gui", "uninstall"]
+default-members = ["core", "install", "repo", "gui", "uninstall"]
 resolver = "2"

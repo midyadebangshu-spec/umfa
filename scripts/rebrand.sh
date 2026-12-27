@@ -123,6 +123,12 @@ fi
 if [[ -x bin/umfa-help-helper ]]; then
   install -D -m 0755 bin/umfa-help-helper "$ROOT/usr/bin/umfa-help-helper"
   install -D -m 0644 -t "$ROOT/usr/share/polkit-1/actions" help-data/org.umfa.help.policy
+  # "Get help with this file", on a right click of a video or a song
+  install -D -m 0755 -t "$ROOT/usr/share/kio/servicemenus" help-data/umfa-help-media.desktop
+fi
+# "Uninstall" on a right click of an app
+if [[ -x bin/umfa-uninstall ]]; then
+  install -D -m 0755 bin/umfa-uninstall "$ROOT/usr/bin/umfa-uninstall"
 fi
 if [[ -x bin/umfa-store-repo ]]; then
   install -D -m 0755 bin/umfa-store-repo "$ROOT/usr/bin/umfa-store-repo"

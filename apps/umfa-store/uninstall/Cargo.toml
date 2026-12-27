@@ -1,0 +1,12 @@
+[package]
+name = "umfa-uninstall"
+version = "0.1.0"
+edition = "2021"
+description = "Removes the one app that was right-clicked, after asking"
+publish = false
+
+[dependencies]
+# Removing is done as the Store does it
+umfa-store-install = { path = "../install" }
+umfa-store-core = { path = "../core" }
+umfa-search-core = { path = "../../umfa-search/core" }

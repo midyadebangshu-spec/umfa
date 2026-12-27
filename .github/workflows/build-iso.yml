@@ -44,7 +44,7 @@ jobs:
             done
             (cd umfa-settings && cargo build --release --locked -p umfa-settings-core --bins)
             (cd umfa-help && cargo build --release --locked -p umfa-help-core --bins)
-            (cd umfa-store && cargo test --release --locked -p umfa-store-core -p umfa-store-repo && cargo build --release --locked -p umfa-store -p umfa-store-repo)
+            (cd umfa-store && cargo test --release --locked -p umfa-store-core -p umfa-store-repo -p umfa-uninstall && cargo build --release --locked -p umfa-store -p umfa-store-repo -p umfa-uninstall)
             (cd umfa-apps && cargo test --release --locked && cargo build --release --locked)
             (cd umfa-restore && cargo test --release --locked -p umfa-restore-core && cargo build --release --locked)
             (cd umfa-widgets && cargo test --release --locked -p umfa-widgets-core && cargo build --release --locked)

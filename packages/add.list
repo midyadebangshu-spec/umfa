@@ -10,6 +10,8 @@ xdg-desktop-portal-kde
 appstream
 curl
 packagekit
+# The box that asks before "Uninstall" (apps/umfa-store/uninstall)
+kdialog
 
 # What Umfa Backup (apps/umfa-backup) copies files with
 restic

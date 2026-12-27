@@ -90,7 +90,7 @@ cp -a apps/umfa-photos/data "$ROOTFS/root/umfa/photos-data"
 cp -a apps/umfa-help/data "$ROOTFS/root/umfa/help-data"
 cp -a apps/umfa-metadata/data "$ROOTFS/root/umfa/metadata-data"
 # umfa-store-repo is the Store's helper that runs as administrator; the Store looks for it beside itself
-for pair in store:umfa-store store:umfa-store-repo settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper backup:umfa-backup backup:umfa-backup-daily widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata documents:umfa-documents photos:umfa-photos help:umfa-help help:umfa-help-helper help:umfa-help-watch; do
+for pair in store:umfa-store store:umfa-store-repo store:umfa-uninstall settings:umfa-settings settings:umfa-settings-dns settings:umfa-settings-disk monitor:umfa-monitor calculator:umfa-calculator apps:umfa-apps restore:umfa-restore restore:umfa-restore-helper backup:umfa-backup backup:umfa-backup-daily widgets:umfa-widgets quicklook:umfa-quicklook videos:umfa-videos metadata:umfa-metadata documents:umfa-documents photos:umfa-photos help:umfa-help help:umfa-help-helper help:umfa-help-watch; do
   app="${pair%:*}" program="${pair#*:}"
   built="$REPO/apps/umfa-$app/target/release/$program"
   [[ -x "$built" ]] || { echo "Build apps/umfa-$app first: $built is missing" >&2; exit 1; }
@@ -153,7 +153,7 @@ grep -qx 'application/pdf=org.umfa.documents.desktop' "$ROOTFS/etc/xdg/mimeapps.
   { echo "PDF files do not open in umfa-documents" >&2; exit 1; }
 grep -qx 'image/jpeg=org.umfa.photos.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
   { echo "Photos do not open in umfa-photos" >&2; exit 1; }
-for p in umfa-store umfa-store-repo umfa-settings umfa-settings-dns umfa-settings-disk umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper umfa-widgets umfa-quicklook umfa-videos umfa-metadata umfa-documents umfa-photos umfa-help umfa-help-helper umfa-help-watch; do
+for p in umfa-store umfa-store-repo umfa-uninstall umfa-settings umfa-settings-dns umfa-settings-disk umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper umfa-widgets umfa-quicklook umfa-videos umfa-metadata umfa-documents umfa-photos umfa-help umfa-help-helper umfa-help-watch; do
   [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing" >&2; exit 1; }
   chroot "$ROOTFS" ldd "/usr/bin/$p" | grep 'not found' && { echo "$p is missing libraries" >&2; exit 1; }
 done
@@ -166,6 +166,22 @@ for p in wpctl pw-dump pw-play pw-record nmcli rfkill ping snapper dolphin xdg-o
          ffprobe xdg-mime ubuntu-drivers flatpak busctl fwupdmgr; do
   [[ -x "$ROOTFS/usr/bin/$p" || -x "$ROOTFS/usr/sbin/$p" ]] || { echo "$p is missing; Help needs it" >&2; exit 1; }
 done
+[[ -x "$ROOTFS/usr/share/kio/servicemenus/umfa-help-media.desktop" ]] ||
+  { echo "A right click on a video offers no help" >&2; exit 1; }
+# "Get help" on the deck's icons
+[[ -L "$ROOTFS/etc/systemd/system/multi-user.target.wants/umfa-deck-menus.service" && -L "$ROOTFS/etc/systemd/system/paths.target.wants/umfa-deck-menus.path" ]] ||
+  { echo "The deck's menus would not be kept up" >&2; exit 1; }
+for id in org.kde.dolphin firefox org.onlyoffice.desktopeditors org.umfa.store org.umfa.settings; do
+  grep -qs '^Exec=umfa-help --about=apps:' "$ROOTFS/var/lib/umfa/deck/applications/$id.desktop" ||
+    { echo "$id on the deck offers no help" >&2; exit 1; }
+done
+# Uninstall on a right click: the box that asks, and only where an app can go
+[[ -x "$ROOTFS/usr/bin/kdialog" ]] || { echo "Uninstall could not ask first" >&2; exit 1; }
+grep -qs '^Exec=umfa-uninstall /usr/share/applications/firefox.desktop' "$ROOTFS/var/lib/umfa/deck/applications/firefox.desktop" ||
+  { echo "Firefox on the deck offers no Uninstall" >&2; exit 1; }
+if grep -qs '^Exec=umfa-uninstall' "$ROOTFS"/var/lib/umfa/deck/applications/{org.kde.dolphin,org.umfa.settings,org.umfa.store}.desktop; then
+  echo "The deck offers to uninstall what Umfa needs" >&2; exit 1
+fi
 # Startup: the boot menu's restore and memory test, and what Help repairs it with
 [[ -x "$ROOTFS/etc/grub.d/15_umfa_restore" ]] || { echo "The boot menu has no earlier days" >&2; exit 1; }
 [[ -e "$ROOTFS/boot/memtest86+x64.efi" ]] || { echo "The memory test is missing" >&2; exit 1; }

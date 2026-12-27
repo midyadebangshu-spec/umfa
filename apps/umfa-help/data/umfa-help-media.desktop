@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=video/*;audio/*;
+Actions=umfaHelp;
+X-KDE-Priority=TopLevel
+
+[Desktop Action umfaHelp]
+Name=Get help with this file
+Icon=umfa-help
+Exec=umfa-help --about=media %f

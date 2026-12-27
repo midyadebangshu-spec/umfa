@@ -79,6 +79,9 @@ systemctl enable umfa-restore-setup.service
 systemctl --global enable umfa-backup.timer
 # Likewise Help's quiet daily look at the disk, battery, heat and firmware
 systemctl --global enable umfa-help-watch.timer
+# "Get help" on the deck's icons: made now, and again whenever apps change
+/usr/bin/umfa-help-helper deck-menus
+systemctl enable umfa-deck-menus.service umfa-deck-menus.path
 
 echo "==> Lock screen"
 # Plasma takes it from its own package. Ours takes that file's place, and the

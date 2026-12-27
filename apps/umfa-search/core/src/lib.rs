@@ -96,7 +96,7 @@ pub fn load_apps(folders: &[PathBuf], lang: &str) -> Vec<Entry> {
     entries
 }
 
-fn home() -> PathBuf {
+pub fn home() -> PathBuf {
     PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
 }
 
@@ -112,7 +112,40 @@ pub fn app_folders() -> Vec<PathBuf> {
     } else {
         system
     };
-    std::iter::once(user).chain(system.split(':').map(PathBuf::from)).map(|p| p.join("applications")).collect()
+    // The deck's copies of these entries are for Plasma alone: an app is read
+    // from where it put its own, which is also what uninstalling goes by
+    std::iter::once(user)
+        .chain(system.split(':').map(PathBuf::from).filter(|p| p != Path::new(DECK_COPIES)))
+        .map(|p| p.join("applications"))
+        .collect()
+}
+
+/// Where the copies with "Get help" added are kept (`umfa-help-helper deck-menus`)
+pub const DECK_COPIES: &str = "/var/lib/umfa/deck";
+
+/// Apps Umfa cannot do without, by their menu entry's name
+const NEEDED: [&str; 4] = ["org.kde.dolphin", "systemsettings", "kdesystemsettings", "org.kde.spectacle"];
+
+/// Whether "Uninstall" is offered for the app whose menu entry is `file`: one
+/// that the system can take off again, and that Umfa can do without
+pub fn removable(file: &Path, home: &Path) -> bool {
+    let Some(id) = file.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_suffix(".desktop")) else {
+        return false;
+    };
+    // The name goes into a command line: plain ones only
+    if !id.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+        || id.starts_with("org.umfa.")
+        || id.starts_with("org.kde.plasma")
+        || NEEDED.contains(&id)
+    {
+        return false;
+    }
+    let Some(folder) = file.parent() else { return false };
+    folder == Path::new("/usr/share/applications")
+        || folder == Path::new("/var/lib/flatpak/exports/share/applications")
+        || folder == home.join(".local/share/flatpak/exports/share/applications")
+        // An AppImage the Store added
+        || (folder == home.join(".local/share/applications") && id.starts_with("umfa-appimage-"))
 }
 
 /// Names of files and folders below `root`, nearest first. Hidden ones, build
@@ -410,6 +443,27 @@ pub fn single_instance() -> Option<fs::File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offers_uninstall_only_where_it_is_safe() {
+        let home = Path::new("/home/a");
+        let yes = |file: &str| removable(Path::new(file), home);
+        assert!(yes("/usr/share/applications/firefox.desktop"));
+        assert!(yes("/var/lib/flatpak/exports/share/applications/org.onlyoffice.desktopeditors.desktop"));
+        assert!(yes("/home/a/.local/share/applications/umfa-appimage-krita.desktop"));
+        for file in [
+            "/usr/share/applications/org.umfa.settings.desktop",
+            "/usr/share/applications/org.kde.dolphin.desktop",
+            "/usr/share/applications/org.kde.plasma.emojier.desktop",
+            "/usr/share/applications/a;reboot.desktop",
+            "/home/a/.local/share/applications/my-script.desktop",
+            "/usr/local/share/applications/thing.desktop",
+            "/var/lib/umfa/deck/applications/firefox.desktop",
+            "/usr/share/applications/notes.txt",
+        ] {
+            assert!(!yes(file), "{file}");
+        }
+    }
 
     fn app(file: &str, extra: &str) -> Option<Entry> {
         let text = format!("[Desktop Entry]\nType=Application\nExec=x\n{extra}\n[Desktop Action a]\nName=Wrong\n");

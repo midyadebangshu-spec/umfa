@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch for apps being added or removed
+
+[Path]
+PathChanged=/usr/share/applications
+PathChanged=/usr/local/share/applications
+PathChanged=/var/lib/flatpak/exports/share/applications
+
+[Install]
+WantedBy=paths.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Keep "Get help" on the deck's app icons
+ConditionPathExists=/usr/bin/umfa-help-helper
+# Installing many apps starts this often; it must not be given up on
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Lets an installation that is under way finish its files first
+ExecStartPre=/bin/sleep 3
+ExecStart=/usr/bin/umfa-help-helper deck-menus
+
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,9 @@ Item {
     property bool switchable: false
     signal moved(int value)
     signal toggled()
+    // Offers help on a right click or the menu key, where this is something Help looks at
+    property bool offers: false
+    signal menu(var item, real x, real y)
 
     // While the hand is on it, what it shows is what the hand says
     property int held: -1
@@ -41,6 +44,7 @@ Item {
     Keys.onUpPressed: nudge(5)
     Keys.onDownPressed: nudge(-5)
     Keys.onReturnPressed: if (switchable) toggled()
+    Keys.onMenuPressed: if (offers) menu(level, width / 2, height / 2)
 
     Glass {
         id: tube
@@ -113,6 +117,13 @@ Item {
         Accessible.role: Accessible.Button
         Accessible.name: "Mute"
         onClicked: level.toggled()
+    }
+    // Over both, and only for the right button: the slider never moves for it
+    MouseArea {
+        anchors.fill: parent
+        enabled: level.offers
+        acceptedButtons: Qt.RightButton
+        onClicked: mouse => level.menu(this, mouse.x, mouse.y)
     }
     // Not every step of a drag is worth a command
     Timer {

@@ -15,8 +15,9 @@ pub mod qobject {
         #[qproperty(bool, busy)]
         type Backend = super::BackendRust;
 
+        /// `first` is what to look at before everything else, or nothing
         #[qinvokable]
-        fn start(self: Pin<&mut Self>);
+        fn start(self: Pin<&mut Self>, first: &QString);
         /// "check", or anything `Help::ask` understands
         #[qinvokable]
         fn ask(self: Pin<&mut Self>, what: &QString);
@@ -65,12 +66,16 @@ fn work(asks: Receiver<String>, replies: Sender<Reply>) {
 }
 
 impl qobject::Backend {
-    pub fn start(mut self: Pin<&mut Self>) {
+    pub fn start(mut self: Pin<&mut Self>, first: &QString) {
         let (asks, waiting) = channel();
         let (finished, replies) = channel();
         std::thread::spawn(move || work(waiting, finished));
         self.as_mut().rust_mut().asks = Some(asks);
         self.as_mut().rust_mut().replies = Some(replies);
+        // So that someone who came about one thing does not wait for all the others
+        if !first.to_string().is_empty() {
+            self.as_mut().ask(first);
+        }
         self.ask(&QString::from("check"));
     }
 

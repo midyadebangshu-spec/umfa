@@ -112,6 +112,38 @@ Umfa USB stick, and test the memory.
   Secure Boot on. Help cannot start it for the person: on Btrfs, GRUB cannot
   clear a "once only" choice, so the test would start every time.
 
+### Get help on a right click
+
+Offered where Help has a page for what was clicked. It opens Help there, with
+the thing already picked.
+
+| Where | What opens |
+|---|---|
+| An app in the Apps menu (also the keyboard's menu key) | Apps, about that app |
+| Wi-Fi, Bluetooth or volume in Quick Settings | Internet, Bluetooth, Sound |
+| The Quick Settings button on the deck | the overview |
+| An app's icon on the deck | Apps, about that app |
+| A video or song in Files or on the desktop | Playback, about that file |
+
+`umfa-help --about=<page>`, `--about=apps:<app>` or `--about=media <file>` does
+the same.
+
+Plasma draws the menu of the deck's app icons from each app's own menu entry,
+which updates write over. So no app's file is changed: `umfa-help-helper
+deck-menus` keeps copies with the one action added in
+`/var/lib/umfa/deck/applications`, read before the originals, and a systemd path
+unit makes them again when apps are added or removed. An app installed for one
+person only does not get it.
+
+### Uninstall on a right click
+
+The same two menus, the Apps menu and the deck's icons, offer **Uninstall** for
+an app that can be taken off. `umfa-uninstall` (`apps/umfa-store/uninstall`)
+asks first, then removes it the way the Store does: nothing that would take
+something else with it, and the files in Home stay. It is not offered for
+Umfa's own apps, Files, System Settings, the screenshot tool or Plasma's parts,
+nor for snaps.
+
 ### Later, each needs a decision first
 
 - Type the problem in your own words to find the right check (a search, not a

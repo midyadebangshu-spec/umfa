@@ -126,6 +126,20 @@ systemctl --global is-enabled umfa-help-watch.timer
 systemctl is-enabled fwupd-refresh.timer
 as_user env HOME="$home" umfa-help --pick=health: |
     python3 -I -c 'import json,sys; v=json.load(sys.stdin)["health"]; print("health |", v["title"], "|", [(s[1], s[2]) for s in v["stops"]])'
+# "Get help" on the deck: what Plasma reads, and whether a new app gets it by itself
+echo "== The deck's menus"
+systemctl is-active umfa-deck-menus.path
+shell_pid="$(pidof -s plasmashell)"
+tr '\0' '\n' < "/proc/$shell_pid/environ" | grep '^XDG_DATA_DIRS='
+# Uninstall is expected for Firefox and ONLYOFFICE, not for Files
+grep -H '^Actions=' /var/lib/umfa/deck/applications/{org.kde.dolphin,firefox,org.onlyoffice.desktopeditors}.desktop
+printf '[Desktop Entry]\nType=Application\nName=Umfa new app\nExec=true\n' > /usr/share/applications/umfa-new.desktop
+sleep 8
+echo "added: $(grep -c 'about=apps:umfa-new' /var/lib/umfa/deck/applications/umfa-new.desktop 2>/dev/null || echo 0) (1 expected)"
+rm /usr/share/applications/umfa-new.desktop
+sleep 8
+echo "removed: $([[ -e /var/lib/umfa/deck/applications/umfa-new.desktop ]] && echo still there || echo gone)"
+
 # Startup. From the stick, Help looks for an installed system; there is none yet
 as_user env HOME="$home" umfa-help --pick=startup: |
     python3 -I -c 'import json,sys; v=json.load(sys.stdin)["startup"]; print("startup |", v["title"])'

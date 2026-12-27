@@ -11,4 +11,6 @@ umfa-monitor-core = { path = "../../umfa-monitor/core" }
 umfa-restore-core = { path = "../../umfa-restore/core" }
 # Private DNS: the same file, the same helper
 umfa-settings-core = { path = "../../umfa-settings/core" }
+# Which apps can be uninstalled, as the Apps menu has it
+umfa-search-core = { path = "../../umfa-search/core" }
 serde_json = "1"

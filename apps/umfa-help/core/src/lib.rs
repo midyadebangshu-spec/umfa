@@ -7,6 +7,7 @@
 pub mod apps;
 pub mod bluetooth;
 pub mod camera;
+pub mod deck;
 pub mod drivers;
 pub mod drives;
 pub mod health;

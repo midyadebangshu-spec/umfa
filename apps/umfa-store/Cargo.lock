@@ -1216,6 +1216,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
+name = "umfa-calculator-core"
+version = "0.1.0"
+
+[[package]]
+name = "umfa-search-core"
+version = "0.1.0"
+dependencies = [
+ "umfa-calculator-core",
+]
+
+[[package]]
 name = "umfa-store"
 version = "0.1.0"
 dependencies = [
@@ -1247,6 +1258,15 @@ dependencies = [
 [[package]]
 name = "umfa-store-repo"
 version = "0.1.0"
+
+[[package]]
+name = "umfa-uninstall"
+version = "0.1.0"
+dependencies = [
+ "umfa-search-core",
+ "umfa-store-core",
+ "umfa-store-install",
+]
 
 [[package]]
 name = "unicode-ident"
