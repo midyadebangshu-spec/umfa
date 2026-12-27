@@ -5,6 +5,7 @@
 
 pub mod dns;
 pub mod encryption;
+pub mod phone;
 pub mod private;
 
 use serde_json::{json, Value};
@@ -198,6 +199,7 @@ pub fn state() -> Value {
             ("permissions", || installed("/usr/share/applications/kcm_app-permissions.desktop")),
             ("vaults", || installed("/usr/share/plasma/plasmoids/org.kde.plasma.vault")),
             ("addresses", private::state),
+            ("phones", phone::state),
             ("dns", dns::state),
             ("lock", lock_after),
             ("power", power),
@@ -365,6 +367,7 @@ pub fn page(what: &str) -> Option<(&'static str, &'static [&'static str])> {
         // The tray's Vaults widget, in a window of its own
         "vaults" => ("plasmawindowed", &["org.kde.plasma.vault"]),
         "lock" => ("kcmshell6", &["kcm_screenlocker"]),
+        "phone" => ("kcmshell6", &["kcm_kdeconnect"]),
         "apps" => ("kcmshell6", &["kcm_componentchooser"]),
         "accounts" => ("kcmshell6", &["kcm_users"]),
         "power" => ("kcmshell6", &["kcm_powerdevilprofilesconfig"]),
@@ -407,6 +410,7 @@ pub fn sample() -> Value {
         ("firewall", json!(true)),
         ("permissions", json!(true)),
         ("vaults", json!(true)),
+        ("phones", phone::sample()),
         ("addresses", json!([
             { "id": "00000000-0000-0000-0000-000000000001", "name": "Home", "on": false },
             { "id": "00000000-0000-0000-0000-000000000002", "name": "Hotel Guest", "on": true },
@@ -445,6 +449,8 @@ pub enum Ask {
     Change(String, String),
     /// The disk's password: the current one, the new one, and the new one again
     DiskPassword(String, String, String),
+    /// What to do with a phone, its id, and the files to send, one to a line
+    Phone(String, String, String),
     Open(String),
     Refresh,
 }
@@ -525,6 +531,17 @@ impl Session {
             return if current == "wrong" { Err(encryption::WRONG.into()) } else { Ok(()) };
         }
         encryption::ask_for(current, new)
+    }
+
+    /// Pairing, ringing and sending; gives what to say when it is done
+    pub fn phone(&mut self, what: &str, id: &str, files: &str) -> Result<Option<String>, String> {
+        if self.samples.iter().any(|s| s == "phones") {
+            phone::calls(what, id, files).ok_or("That cannot be done.")?;
+            phone::pretend(&mut self.pretended["phones"], what, id);
+        } else {
+            phone::run(what, id, files)?;
+        }
+        Ok(phone::done(what, files))
     }
 
     /// A page is only opened for real

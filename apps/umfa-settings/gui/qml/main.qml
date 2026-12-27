@@ -62,6 +62,9 @@ Window {
     }
     function flip(key, on) { change(key, on ? "on" : "off") }
     function openPage(what) { backend.openPage(what) }
+    function phone(what, id, files) { backend.phone(what, id || "", files || "") }
+    function chooseFiles(id) { picker.active = false; picker.setSource("FilePick.qml", { device: id }); picker.active = true }
+    Loader { id: picker; active: false }
     // "ok" or why not, once a password change has been tried
     readonly property string answer: backend.answer
     function changeDiskPassword(current, newPassword, again) { backend.changeDiskPassword(current, newPassword, again) }
@@ -70,6 +73,7 @@ Window {
         ["appearance", "Appearance", "Make Umfa look the way you like."],
         ["display", "Display", "Brightness, night light and your screens."],
         ["network", "Network", "Wi-Fi and Bluetooth."],
+        ["phone", "Phone", "Pair your phone over Wi-Fi, then ring it or send it files."],
         ["sound", "Sound", "How loud, and through what."],
         ["privacy", "Privacy", "Umfa collects nothing about you. Here is what that means."],
         ["apps", "Apps", "What opens what, and where to get more."],
@@ -83,6 +87,7 @@ Window {
         ["Accent colour", "appearance"], ["Animations", "appearance"],
         ["Brightness", "display"], ["Night light", "display"], ["Resolution, scaling and screens", "display"],
         ["Wi-Fi network", "network"], ["Bluetooth devices", "network"],
+        ["Pair a phone", "phone"], ["Ring your phone", "phone"], ["Send files to your phone", "phone"],
         ["Volume and mute", "sound"], ["Speakers, headphones and microphone", "sound"],
         ["Telemetry and data collection", "privacy"], ["Recent files and history", "privacy"], ["Lock screen", "privacy"],
         ["Private Wi-Fi address (MAC)", "privacy"], ["Private DNS, encrypted lookups", "privacy"],
@@ -116,6 +121,7 @@ Window {
         AppearancePage { current: !stage.searching && window.section === "appearance" }
         DisplayPage { current: !stage.searching && window.section === "display" }
         NetworkPage { current: !stage.searching && window.section === "network" }
+        PhonePage { current: !stage.searching && window.section === "phone" }
         SoundPage { current: !stage.searching && window.section === "sound" }
         PrivacyPage { current: !stage.searching && window.section === "privacy" }
         AppsPage { current: !stage.searching && window.section === "apps" }

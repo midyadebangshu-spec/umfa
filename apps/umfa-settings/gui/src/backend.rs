@@ -29,6 +29,9 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "changeDiskPassword"]
         fn change_disk_password(self: Pin<&mut Self>, current: &QString, new_password: &QString, again: &QString);
+        /// "pair", "ring", "send" and the like, for one phone
+        #[qinvokable]
+        fn phone(self: Pin<&mut Self>, what: &QString, id: &QString, files: &QString);
         /// Reads again, for what was changed somewhere else.
         #[qinvokable]
         fn refresh(self: Pin<&mut Self>);
@@ -91,6 +94,7 @@ fn work(asks: Receiver<Ask>, replies: Sender<Reply>) {
                     answer = session.change_disk_password(&current, &new, &again).err().unwrap_or_else(|| "ok".into());
                     Ok(())
                 }
+                Ask::Phone(what, id, files) => session.phone(&what, &id, &files).map(|said| message = said.unwrap_or_default()),
                 Ask::Refresh => Ok(()),
             };
             if let Err(error) = result {
@@ -141,6 +145,11 @@ impl qobject::Backend {
     pub fn change_disk_password(mut self: Pin<&mut Self>, current: &QString, new_password: &QString, again: &QString) {
         self.as_mut().set_answer(QString::from(""));
         self.ask(Ask::DiskPassword(current.to_string(), new_password.to_string(), again.to_string()));
+    }
+
+    pub fn phone(mut self: Pin<&mut Self>, what: &QString, id: &QString, files: &QString) {
+        self.as_mut().set_message(QString::from(""));
+        self.ask(Ask::Phone(what.to_string(), id.to_string(), files.to_string()));
     }
 
     pub fn refresh(self: Pin<&mut Self>) {

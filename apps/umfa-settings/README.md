@@ -12,6 +12,9 @@ someone turns it on: that network then sees a made-up address (the same on every
 visit) and is not told the computer's name. `scripts/boot-private.sh` checks it
 in the boot test.
 
+**Phone** pairs a phone running KDE Connect's app, rings it and sends it files.
+It asks KDE Connect over D-Bus (`core/src/phone.rs`). Tried with stand-ins only.
+
 **Private DNS** (off, Quad9, Cloudflare, AdGuard, or NextDNS with your own ID) encrypts website lookups for the
 whole computer. `umfa-settings-dns`, run with pkexec, writes one file for
 systemd-resolved; it is built with
