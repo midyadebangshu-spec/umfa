@@ -1,6 +1,6 @@
-// The panel's water drops. One is given the app in use as its home and stays on it. The
-// other watches the window and runs to whatever icon the pointer is on, and magnifies
-// that icon where it stands, centred in the drop. The drop swells up where the pointer comes in,
+// The water drop of the panel, and of other bars. It watches an area and runs to whatever
+// icon the pointer is on, and magnifies that icon where it stands, centred in the drop.
+// The drop swells up where the pointer comes in,
 // stretches thin as it runs, wobbles as it settles, flattens under a click and sinks
 // away when the pointer leaves. Drawn under the icons. Plain QtQuick; the host says
 // which items are icons, so the preview runs the same code as Plasma.
@@ -15,11 +15,7 @@ Item {
     property int duration: 240      // 0 when the computer has animations turned off
     property real magnify: 1.25     // how much larger the icon under the drop looks
 
-    property Item home: null        // for the fixed drop: the icon of the app in use
-    property Item taken: null       // the icon the other drop is on; the fixed one makes way
     property Item pointed: null     // the icon under the pointer
-    // The fixed drop stops this far above the panel's bottom, for the app's dots
-    readonly property real restGap: 9
     property Item current: null
     // Where the drop should be: its two sides, the height of it, and the icon's middle
     property real targetLeft: 0
@@ -58,38 +54,23 @@ Item {
             if (dx <= icon.width / 2 + 3 && dy <= icon.height / 2 + 8 && dx < nearest) { best = icon; nearest = dx }
         }
         pointed = best
-        show()
+        pick(pointed)
     }
-    // The icon under the pointer, or for the fixed drop the app in use
-    function show() {
-        if (pointed) pick(pointed, true)
-        else pick(home && home.visible && home !== taken ? home : null, false)
-    }
-    onHomeChanged: show()
-    onTakenChanged: show()
-    // Apps come and go and the icons move: the fixed drop goes after its own
-    Timer {
-        interval: 250
-        repeat: true
-        running: hover.home !== null
-        onTriggered: hover.show()
-    }
-    function pick(icon, under) {
+    function pick(icon) {
         if (icon) {
             const c = centre(icon)
             // On the large icons the drop is as tall as the deck and curves as its ends
             // do; on the small ones it only surrounds the icon
             const large = icon.width >= 32
             let across = large ? Math.min(width, height) - 2 * inset : Math.max(icon.width, icon.height) + 10
-            if (!under) across = Math.min(across, icon.width + 2, height - restGap - inset)
             let left = c.x - across / 2, right = c.x + across / 2
             // At an end of the deck it reaches the end, and as far the other way, so
             // that the icon stays in its middle
-            if (under && large && left < endReach) { left = inset; right = 2 * c.x - inset }
-            else if (under && large && right > width - endReach) { right = width - inset; left = 2 * c.x - right }
+            if (large && left < endReach) { left = inset; right = 2 * c.x - inset }
+            else if (large && right > width - endReach) { right = width - inset; left = 2 * c.x - right }
             rightwards = left + right >= leftSide + rightSide
             tall = across
-            targetY = under ? c.y : Math.min(c.y, height - restGap - across / 2)
+            targetY = c.y
             targetLeft = left
             targetRight = right
         }
@@ -97,8 +78,7 @@ Item {
             if (current) growthOf(current).up = false
             current = icon
         }
-        // Only the pointer magnifies; the fixed drop leaves the icon its size
-        if (icon) growthOf(icon).up = under
+        if (icon) growthOf(icon).up = true
     }
 
     // One per icon that has been pointed at, so each settles back at its own pace
@@ -223,7 +203,7 @@ Item {
             id: pointer
             blocking: false
             onPointChanged: if (hovered) hover.over(parent.mapToItem(hover, point.position.x, point.position.y))
-            onHoveredChanged: if (!hovered) { hover.pointed = null; hover.show() }
+            onHoveredChanged: if (!hovered) { hover.pointed = null; hover.pick(null) }
         }
     }
 }

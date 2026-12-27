@@ -11,15 +11,9 @@ Rectangle {
     property Component pane: null
     readonly property Item glazingItem: glazing.item
     property Component waterDrop: null      // the hover animation, also the widget's own code
-    property Component fixedDrop: null      // the drop that stays on the app in use
-    readonly property Item pointedIcon: pointing.item ? pointing.item.current : null
     // Open apps, to show their dots: [{ at: icon number, windows: 2, active: true }]
     property var openApps: []
     property Component dots: null           // AppDots, also the widget's own code
-    readonly property Item activeIcon: {
-        const app = openApps.find(a => a.active)
-        return app && row.children.length > app.at ? row.children[app.at] : null
-    }
     function iconItems() {
         const found = []
         for (let i = 0; i < row.children.length; i++)
@@ -99,8 +93,7 @@ Rectangle {
     onYChanged: glass.requestPaint()
 
     Loader { id: glazing; anchors.fill: parent; sourceComponent: panel.pane }
-    Loader { anchors.fill: parent; sourceComponent: panel.fixedDrop }
-    Loader { id: pointing; anchors.fill: parent; sourceComponent: panel.waterDrop }
+    Loader { anchors.fill: parent; sourceComponent: panel.waterDrop }
 
     Repeater {
         model: panel.dots ? panel.openApps : []

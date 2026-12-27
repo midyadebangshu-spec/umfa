@@ -67,7 +67,6 @@ Window {
         button: Component { DeckStatus { ink: deck.ink; glance: ({ wifi: { on: true, name: "Home" }, battery: { percent: 70 } }) } }
         openApps: [{ at: 0, windows: 1, active: false }, { at: 1, windows: 2, active: $inuse }, { at: 2, windows: 5, active: false }]
         dots: Component { AppDots {} }
-        fixedDrop: Component { WaterDrop { home: deck.activeIcon; taken: deck.pointedIcon; behind: deck.glazingItem; light: ! $dark } }
         waterDrop: Component { WaterDrop { watch: deck.Window.contentItem; behind: deck.glazingItem; light: ! $dark; findIcons: () => deck.iconItems() } }
         backdrop: "file://$TMP/blurred.png"
         windowWidth: parent.width

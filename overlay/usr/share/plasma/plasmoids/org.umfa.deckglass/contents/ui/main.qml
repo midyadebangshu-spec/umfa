@@ -1,5 +1,5 @@
-// Puts glass under the panel's icons, a water drop fixed on the app in use, another
-// that follows the pointer, and dots for each open app's windows. It takes no
+// Puts glass under the panel's icons, a water drop that follows the pointer, and dots
+// for each open app's windows, yellow for the one in use. It takes no
 // room in the panel: it finds the panel's background and draws over it, below the icons. If anything
 // here fails, the theme's own panel background simply stays.
 import QtQuick
@@ -60,13 +60,11 @@ PlasmoidItem {
         // shows it), and no setting gets there, so both are set on each app here.
         function fit(item) {
             if (item.adjustMargin !== undefined) {   // only a task's icon box has it
-                const mark = markOpen(item.parent)
+                markOpen(item.parent)
                 if (item.parent.Layout.maximumWidth !== 46) item.parent.Layout.maximumWidth = 46
                 for (let i = 0; i < item.children.length; i++) {
                     const icon = item.children[i]
-                    if (icon.roundToIconSize === undefined) continue
-                    if (mark) mark.icon = icon
-                    if (!icon.roundToIconSize) continue
+                    if (icon.roundToIconSize === undefined || !icon.roundToIconSize) continue
                     icon.roundToIconSize = false
                     icon.anchors.margins = Qt.binding(() => (Math.min(item.width, item.height) - 40) / 2)
                 }
@@ -88,21 +86,13 @@ PlasmoidItem {
                 if (child.objectName === "umfaOpen") mark = child
                 else if (String(child.imagePath) === "widgets/tasks") { child.opacity = 0; framed = true }
             }
-            return mark || (framed ? openMark.createObject(task, { task: task }) : null)
-        }
-        // The mark of the app in use, and so the icon the fixed drop stays on
-        property Item inUse: null
-        readonly property Item homeIcon: inUse ? inUse.icon : null
-        function note(mark) {
-            if (mark.kind === "focus") inUse = mark
-            else if (inUse === mark) inUse = null
+            if (!mark && framed) openMark.createObject(task, { task: task })
         }
         Component {
             id: openMark
             AppDots {
                 id: mark
                 property Item task
-                property Item icon: null
                 // Nothing for an app that is not open
                 readonly property var about: task ? task.model : null
                 readonly property string kind: !about || !about.IsWindow ? "" : about.IsActive ? "focus" : about.IsDemandingAttention ? "attention" : "normal"
@@ -116,29 +106,12 @@ PlasmoidItem {
                 // deeper yellow on the light deck, where the bright one washes out
                 readonly property bool light: Kirigami.Theme.backgroundColor.hslLightness >= 0.5
                 tint: kind === "normal" ? Kirigami.Theme.textColor
-                    : light ? Qt.darker(Kirigami.Theme.highlightColor, 1.3) : Kirigami.Theme.highlightColor
+                    : light ? Qt.darker(Kirigami.Theme.focusColor, 1.3) : Kirigami.Theme.focusColor
                 opacity: kind === "normal" ? 0.7 : 1
-                onKindChanged: slot.note(mark)
-                Component.onCompleted: slot.note(mark)
-            }
-        }
-        // The fixed drop, on the app in use; none when every window is put away
-        Loader {
-            parent: slot.shown
-            anchors.fill: parent
-            z: 1
-            active: slot.shown !== null
-            sourceComponent: WaterDrop {
-                home: slot.homeIcon
-                taken: pointing.item ? pointing.item.current : null
-                behind: glass.item
-                light: Kirigami.Theme.backgroundColor.hslLightness >= 0.5
-                duration: Kirigami.Units.longDuration * 1.2
             }
         }
         // The drop under the pointer
         Loader {
-            id: pointing
             parent: slot.shown
             anchors.fill: parent
             z: 1
