@@ -1,0 +1,126 @@
+# Bring my files: plan (2026-12-27; step 1 built)
+
+Someone installs Umfa beside Windows, or plugs in the drive of an old computer,
+and gets their own files into Umfa. QML screen, Rust backend,
+`apps/umfa-bring/{core,gui}`.
+
+**One rule: the old drive is only ever read.** It is opened read-only, so
+nothing on it can be harmed, even when Windows was not fully shut down.
+
+## What version 1 does
+- Finds Windows on this computer or on a plugged-in drive.
+- Offers the folders of other drives (D:, E:) too.
+- Shows each person's files by kind with their size, and ticks to choose.
+- Copies them, with progress and **Stop**. Starting again carries on.
+- Ends with a list of what did not come across, and why.
+
+Not in version 1: another Linux (step 6), macOS, mail, installed programs,
+Wi-Fi and other saved passwords, another computer over the network.
+
+## What comes across
+
+| Kind | From, in `Users\<name>` | To |
+|---|---|---|
+| Documents | `Documents` | Documents |
+| Photos | `Pictures` | Pictures |
+| Music, videos | `Music`, `Videos` | Music, Videos |
+| Desktop, downloads | `Desktop`, `Downloads` | the same |
+| Browser bookmarks | Firefox, Chrome, Edge | see below |
+| Firefox passwords | the Firefox profile | Firefox |
+
+With OneDrive, Desktop, Documents and Pictures may be inside `OneDrive\`
+instead. Look in both.
+
+- Nothing is written over. A file with the same name and different contents
+  keeps both; an identical one is skipped. Dates are kept.
+- Left behind: `AppData`, the Recycle Bin, shortcuts (`.lnk`), `desktop.ini`,
+  `Thumbs.db`, Office's `~$` lock files and Windows' folder links.
+- Other folders of theirs (and loose files in OneDrive) are not copied, but are
+  listed by name.
+- A name too long for Umfa (long Bengali or Hindi names can be) is shortened
+  and listed.
+- Free space is checked before copying starts, not halfway.
+
+### Other drives (D:, E:)
+Many people keep files there, so each folder at the top of such a drive is
+offered, with its size. None is ticked to begin with: they can be very large.
+
+- Loose files at the top of the drive are one more tick.
+- Left out: Windows' own folders, installed programs (`Program Files`,
+  `WindowsApps`, `XboxGames`), the Recycle Bin and page files.
+- They go into a folder of Home named after the drive, such as `Data/Films`.
+
+### Browsers
+- **Firefox:** into an unused profile only, copy `places.sqlite` and
+  `favicons.sqlite` (bookmarks, history), and `key4.db` with `logins.json`
+  (passwords; [Mozilla says both are needed](https://support.mozilla.org/en-US/kb/recovering-important-data-from-an-old-profile)).
+  If Umfa's Firefox already holds anything, give bookmarks as a file instead.
+- **Chrome, Edge:** turn their bookmarks into a file and show how to import it
+  in Firefox. Their saved passwords cannot be read: export them in Windows first.
+
+Firefox itself is not changed (`ROADMAP.md`, decisions).
+
+## Things that stop it, and what the screen says
+
+| Case | What happens |
+|---|---|
+| **Drive encrypted (BitLocker).** Windows 11 24H2 turns this on by itself on [many new installs](https://www.tomshardware.com/software/windows/windows-11-24h2-will-enable-bitlocker-encryption-for-everyone-happens-on-both-clean-installs-and-reinstalls) | Ask for the 48-digit recovery key and say where to find it (the Microsoft account). Without it, nothing can be read |
+| **Windows asleep or Fast Startup on** | Files still [open read-only](https://manpages.ubuntu.com/manpages/resolute/man8/ntfs-3g.8.html). Say the newest changes may be missing: shut Windows down fully |
+| **OneDrive files kept online only** | They are not on the drive. Count them and say to download them in Windows ("Always keep on this device") |
+| Files encrypted one by one, or damaged | Skip, list, carry on |
+| Several Windows users | Ask whose files. Linux ignores Windows' own permissions, so this needs the administrator password |
+
+## Installing beside Windows comes first
+
+The feature is no use if installing loses Windows, and this has not been tried
+with Umfa. To be checked on a real machine, and said in the installer:
+
+- Get the BitLocker recovery key **before** installing. Changing how the PC
+  starts can make Windows ask for it.
+- An encrypted Windows drive probably cannot be shrunk by Umfa's installer.
+  Make room from inside Windows (Disk Management) first.
+- Take a backup before changing the disk.
+- **Erase the disk** removes the files for good. Say so plainly beside it.
+
+## Screens
+| Screen | Holds |
+|---|---|
+| Found | The Windows drive and its people, or **Choose a drive** |
+| Unlock | Only if encrypted: the recovery key |
+| Choose | A tick and size for each kind and each other drive's folder, free space, **Copy** |
+| Copying | How far, what it is on, **Stop** |
+| Done | What came, what did not, how to import bookmarks |
+
+Reached from the first-run welcome (a step that shows only when a Windows drive
+is seen) and from the apps menu at any time.
+
+## How it works
+- `lsblk` finds NTFS and BitLocker drives without a password; reuse the drive
+  code in `apps/umfa-backup/core/src/drives.rs`.
+- `udisksctl` unlocks and opens the drive read-only. The system asks for the
+  administrator password for an internal drive.
+- Each file is copied under a temporary name, then renamed, so a stopped copy
+  leaves no half files.
+- Nothing is sent anywhere.
+
+## Steps
+| Step | What | Can be tested with |
+|---|---|---|
+| 1 | Engine: find people, measure, copy, report | Made-up folders, on the development PC |
+| 2 | Screen, menu entry, first-run step | A made-up NTFS drive image |
+| 3 | Browsers | Profiles made on purpose |
+| 4 | BitLocker, sleeping Windows, OneDrive | **A real Windows 11 PC** |
+| 5 | Into the image; boot test with a second NTFS disk | CI |
+| 6 | Another Linux | A second disk |
+
+Installing beside Windows (above) needs the real PC too, and can be tried at any
+time.
+
+## Not yet known
+- Folders made directly on `C:`, outside `Users`, are not offered or listed.
+- Whether a name over 255 bytes can be read from NTFS at all.
+- Whether `udisksctl` on Ubuntu 26.04 unlocks BitLocker, and a drive encrypted
+  but not yet locked (Windows with a local account).
+- Which of the two NTFS drivers to use for reading.
+- Whether Umfa's Firefox takes a Windows profile's files cleanly.
+- How OneDrive's online-only files look from Linux, so they can be counted.

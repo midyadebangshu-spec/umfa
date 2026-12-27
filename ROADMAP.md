@@ -99,7 +99,8 @@ What is known about file types:
 ## For the future: bring my files (added 26 December 2026)
 
 Someone with another system on their PC installs Umfa and keeps their data. Not
-built. Build it after installing has been tested.
+built. The plan is in `docs/BRING-FILES.md`; installing beside Windows still has
+to be tested.
 
 1. Install beside the old system, never erasing by default. The installer can
    do this; it is not yet tested with Umfa.
