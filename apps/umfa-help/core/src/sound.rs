@@ -422,7 +422,7 @@ impl Check for Checks {
         (sound.running && sound.output().is_some()).then_some(("Play a test sound", "Playing a test sound…"))
     }
 
-    fn try_out(_: &Sound) -> &'static str {
+    fn try_out(_: &mut Sound) -> &'static str {
         if play_test() { "Did you hear it?" } else { "The test sound could not be played." }
     }
 

@@ -35,7 +35,8 @@ Window {
     readonly property var everyday: [["sound", "sound", "Sound"], ["internet", "internet", "Internet"], ["space", "space", "Disk space"], ["updates", "update", "Updates"]]
     readonly property var devices: [["bluetooth", "bluetooth", "Bluetooth"], ["printer", "printer", "Printer"], ["microphone", "mic", "Microphone"],
                                     ["camera", "camera", "Camera"], ["drives", "drive", "USB drive"], ["screen", "screen", "Screen"]]
-    readonly property var checks: everyday.concat(devices)
+    readonly property var software: [["slow", "cpu", "Speed"], ["apps", "app", "Apps"], ["media", "note", "Playback"], ["drivers", "chip", "Drivers"]]
+    readonly property var checks: everyday.concat(devices, software)
     function of(which) { return found[which] || ({}) }
     function wrong(which) { return of(which).checked === true && !of(which).fine }
     // Red only for what is surely wrong
@@ -62,11 +63,16 @@ Window {
         width: 188
         height: parent.height
         color: window.card
+        component Heading: Item {
+            property alias text: words.text
+            width: 168; height: 22
+            Txt { id: words; x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; font.pixelSize: 12; color: window.muted }
+        }
         component Entry: Rectangle {
             id: entry
             property var check
             readonly property bool here: check[0] === window.page
-            width: 168; height: 36; radius: 18
+            width: 168; height: 33; radius: 17
             color: here ? window.tonal : "transparent"
             border.width: activeFocus ? 2 : 0
             border.color: window.ink
@@ -78,14 +84,23 @@ Window {
             Rectangle { visible: entry.check[0] !== "home" && window.surely(entry.check[0]); x: parent.width - 18; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: window.broken }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: window.page = entry.check[0] }
         }
-        Column {
-            x: 10; y: 12; width: 168; spacing: 2
-            Entry { check: ["home", "overview", "Overview"] }
-            Repeater { model: window.everyday; delegate: Entry { required property var modelData; check: modelData } }
-            Item { width: 1; height: 26; Txt { x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; text: "Devices"; font.pixelSize: 12; color: window.muted } }
-            Repeater { model: window.devices; delegate: Entry { required property var modelData; check: modelData } }
+        Flickable {
+            x: 10; y: 10; width: 168; height: parent.height - 44
+            contentHeight: entries.height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            Column {
+                id: entries
+                width: 168
+                Entry { check: ["home", "overview", "Overview"] }
+                Repeater { model: window.everyday; delegate: Entry { required property var modelData; check: modelData } }
+                Heading { text: "Devices" }
+                Repeater { model: window.devices; delegate: Entry { required property var modelData; check: modelData } }
+                Heading { text: "Apps and speed" }
+                Repeater { model: window.software; delegate: Entry { required property var modelData; check: modelData } }
+            }
         }
-        Txt { x: 20; width: 150; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; text: "Nothing about you is sent."; font.pixelSize: 12; color: window.muted }
+        Txt { x: 20; width: 150; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; text: "Nothing about you is sent."; font.pixelSize: 12; color: window.muted }
     }
 
     Item {
@@ -151,7 +166,8 @@ Window {
                         Txt { x: 36; anchors.verticalCenter: parent.verticalCenter; text: tile.modelData[2]; color: tile.found.absent ? window.muted : window.ink }
                         Glyph { visible: tile.found.checked === true && !tile.found.absent; x: parent.width - 26; anchors.verticalCenter: parent.verticalCenter; pic: "tick"; color: window.muted }
                         Txt { visible: tile.found.checked !== true || !!tile.found.absent; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                              text: tile.found.checked === true ? "–" : "…"; font.pixelSize: 12; color: window.muted }
+                              // An app or a file is picked on its page
+                              text: tile.found.checked !== true ? "…" : ["apps", "media"].indexOf(tile.modelData[0]) >= 0 ? "›" : "–"; font.pixelSize: 12; color: window.muted }
                         MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.page = tile.modelData[0] }
                     }
                 }
@@ -168,7 +184,7 @@ Window {
         }
 
         Repeater {
-            model: ["sound", "internet", "updates", "bluetooth", "printer", "microphone", "camera", "drives", "screen"]
+            model: window.checks.filter(check => check[0] !== "space").map(check => check[0])
             delegate: FindingPage {
                 required property string modelData
                 anchors.fill: parent

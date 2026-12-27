@@ -62,6 +62,10 @@ kimageformat6-plugins
 qml6-module-qtmultimedia
 poppler-utils
 
+# What Umfa Help (apps/umfa-help) reads a video or song with, and finds drivers with
+ffmpeg
+ubuntu-drivers-common
+
 # Windows-app help
 wine
 winetricks

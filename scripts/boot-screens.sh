@@ -101,4 +101,22 @@ sudo -u "$user" sh -c 'head -c 3000000 /dev/zero > "$1/.local/share/Trash/files/
 echo "== Help empties the Bin"
 as_user umfa-help --free=bin
 ls -l "$home/.local/share/Trash/files" "$home/Downloads"
+# Apps and speed: a damaged file and a whole one, an app with its program gone, a thing that starts by itself
+sudo -u "$user" mkdir -p "$home/.config/autostart" "$home/.local/share/applications"
+sudo -u "$user" sh -c 'head -c 50000 /dev/urandom > "$1/Documents/damaged.mp4"; ffmpeg -loglevel error -y -f lavfi -i sine=duration=1 "$1/Documents/tone.wav"
+printf "[Desktop Entry]\nType=Application\nName=Umfa test app\nExec=/no/such/program\n" > "$1/.local/share/applications/umfa-test.desktop"
+printf "[Desktop Entry]\nType=Application\nName=Umfa test start\nExec=true\n" > "$1/.config/autostart/umfa-test.desktop"' sh "$home"
+help_says() { # <what to pick> <which check>
+    as_user env HOME="$home" umfa-help "--pick=$1" |
+        python3 -I -c 'import json,sys; v=json.load(sys.stdin)[sys.argv[1]]; print(sys.argv[1], "|", v["title"], "|", v.get("action") or "-")' "$2"
+}
+echo "== Help looks at files and apps"
+help_says "media:$home/Documents/damaged.mp4" media
+help_says "media:$home/Documents/tone.wav" media
+help_says "apps:umfa-test" apps
+help_says "apps:org.onlyoffice.desktopeditors" apps
+help_says "slow:umfa-test.desktop" slow
+grep Hidden "$home/.config/autostart/umfa-test.desktop"
+rm "$home/.config/autostart/umfa-test.desktop" "$home/.local/share/applications/umfa-test.desktop" "$home/Documents/damaged.mp4" "$home/Documents/tone.wav"
+ubuntu-drivers devices
 echo UMFA-SCREENS-DONE

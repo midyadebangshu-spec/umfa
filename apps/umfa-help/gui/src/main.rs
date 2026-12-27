@@ -7,6 +7,7 @@ fn main() {
     // Without a window, for the boot test and for looking from a terminal:
     //   umfa-help --report            says what it finds
     //   umfa-help --fix=internet      also does what that check offers
+    //   umfa-help --pick=media:/file  also looks at that file, or app
     //   umfa-help --free=bin,cache    also removes those
     //   umfa-help --save-report       writes the report into Documents
     let words: Vec<String> = std::env::args().skip(1).collect();
@@ -14,6 +15,7 @@ fn main() {
         .iter()
         .filter_map(|word| match word.split_once('=') {
             Some(("--fix", which)) => Some(format!("fix:{which}")),
+            Some(("--pick", what)) => Some(format!("pick:{what}")),
             Some(("--free", keys)) => Some(format!("free:{keys}")),
             _ => (word == "--save-report").then(|| "report".to_string()),
         })

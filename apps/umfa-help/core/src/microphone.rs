@@ -268,7 +268,7 @@ impl Check for Checks {
     }
 
     /// Records a few seconds into the person's own memory-only folder, plays it, removes it
-    fn try_out(_: &Microphone) -> &'static str {
+    fn try_out(_: &mut Microphone) -> &'static str {
         let Some(folder) = std::env::var_os("XDG_RUNTIME_DIR") else { return "The recording could not be made." };
         let file = std::path::Path::new(&folder).join("umfa-help-test.wav");
         let path = file.to_string_lossy().into_owned();

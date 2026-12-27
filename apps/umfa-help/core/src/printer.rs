@@ -250,7 +250,7 @@ impl Check for Checks {
         (finding.fine && !finding.absent).then_some(("Print a test page", "Sending a page…"))
     }
 
-    fn try_out(now: &Printing) -> &'static str {
+    fn try_out(now: &mut Printing) -> &'static str {
         let Some(printer) = chosen(&now.printers) else { return "" };
         let sent = TEST_PAGES.iter().find(|page| std::path::Path::new(page).exists()).is_some_and(|page| run_all(&[line(&["lp", "-d", &printer.name, page])], Duration::from_secs(30)));
         if sent { "A test page was sent. Did it come out?" } else { "The test page could not be sent." }

@@ -1,8 +1,8 @@
 # Umfa Help: plan
 
 The troubleshooting app. Design: `design/help/`. Planned on 27 December 2026.
-**Versions 1.0 and 1.1 are written** (`apps/umfa-help`), and have not run on
-Umfa. What was tried on the development PC:
+**Versions 1.0, 1.1 and 1.2 are written** (`apps/umfa-help`), and have not run
+on Umfa. What was tried on the development PC:
 
 | Check | Tried | Not tried |
 |---|---|---|
@@ -14,7 +14,11 @@ Umfa. What was tried on the development PC:
 | Printer | reading this PC's two printers; screens with pretend faults | every fix, a test page |
 | Bluetooth, camera, USB drive | screens with pretend faults | reading real hardware, every fix |
 | Screen | screens with pretend faults | reading or changing a real screen |
-| Report | saved for real, holds no names | |
+| Speed | reading this PC; switching a made-up startup entry off and on; screens with pretend faults | closing a real app, changing the power setting |
+| Apps | listing this PC's apps; opening a made-to-fail app; resetting a made-up settings folder | repair (deb or Flatpak), closing a running app, a Flatpak app |
+| Video and music | made-up whole, damaged, unfinished and empty files; the file chooser (GNOME's) | playing with Videos, changing which app opens a kind of file, the KDE chooser |
+| Drivers | reading this PC, which needs none | a computer that needs one, installing |
+| Report | saved for real, holds no names of networks, files or people | |
 
 ## To do better than Windows
 
@@ -60,6 +64,15 @@ drive that does not show, a second screen or wrong screen size.
 An app that will not open (repair it, or reset its settings and keep a copy), a
 slow computer (from Monitor: what is busy, what starts by itself), a missing
 driver, a video or song that will not play.
+
+- **Apps:** the person picks the app. Help can open it and watch a few seconds,
+  to see what it says when it fails. Settings are reset for Store apps only, and
+  moved aside, never deleted. Repair installs the same app again, so it needs the
+  internet. The report names the app.
+- **Speed:** it looks at one moment, so it is best opened while the computer is
+  slow. Only the person's own startup entries are listed, not the system's.
+- **Drivers:** Ubuntu's own tool chooses and installs, with a restore point first
+  where there is one. There is no Undo; that is Restore's job.
 
 ### 2.0: warn before it breaks
 
@@ -122,6 +135,9 @@ The boot test breaks each thing on purpose, then expects Help to find it and fix
 it: mute the sound and microphone, switch off the network, stop an update halfway,
 pause a printer, leave a drive unopened, and empty the Bin. It does not fill the
 disk yet.
+For 1.2 it asks Help about a damaged file and a whole one, an app whose program
+is gone and ONLYOFFICE, and switches a made-up startup entry off. It does not
+repair an app or install a driver.
 A virtual machine cannot stand in for real Wi-Fi, Bluetooth, printers or
 batteries; those need real computers. The boot test stands in a printer that is
 not there and a USB stick, and mutes the microphone.

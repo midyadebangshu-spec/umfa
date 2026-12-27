@@ -47,6 +47,39 @@ fn finish_update() -> bool {
     run("/usr/bin/dpkg", &configure) && fetched
 }
 
+/// A package's name and nothing else: it goes to apt as an argument
+fn named(package: &str) -> bool {
+    let fits = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "+-.".contains(c);
+    package.starts_with(|c: char| c.is_ascii_alphanumeric()) && package.chars().all(fits)
+}
+
+fn installed(package: &str) -> bool {
+    Command::new("/usr/bin/dpkg-query")
+        .env_clear()
+        .args(["-W", "-f=${db:Status-Status}", package])
+        .output()
+        .is_ok_and(|done| done.stdout == b"installed")
+}
+
+/// Puts an installed package's files back. Only ever one that is already here
+fn reinstall(package: &str) -> bool {
+    if !(named(package) && installed(package)) {
+        return false;
+    }
+    // apt cannot fetch a package it has no list for
+    run("/usr/bin/apt-get", &["update"]);
+    run("/usr/bin/apt-get", &[&["-y", "--no-remove"], &KEEP[..], &["install", "--reinstall", package]].concat())
+}
+
+/// The drivers Ubuntu recommends for this computer, chosen by Ubuntu's own tool
+fn install_drivers() -> bool {
+    if Path::new("/etc/snapper/configs/root").exists() {
+        run("/usr/bin/snapper", &["-c", "root", "create", "--description", "Before Help installed a driver", "--cleanup-algorithm", "number"]);
+    }
+    run("/usr/bin/apt-get", &["update"]);
+    run("/usr/bin/ubuntu-drivers", &["install"])
+}
+
 fn main() -> ExitCode {
     let words: Vec<String> = std::env::args().skip(1).collect();
     let done = match words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
@@ -55,8 +88,10 @@ fn main() -> ExitCode {
         ["start-bluetooth"] => run("/usr/bin/systemctl", &["restart", "bluetooth.service"]),
         ["start-printing"] => run("/usr/bin/systemctl", &["restart", "cups.service"]),
         ["camera-driver"] => run("/usr/sbin/modprobe", &["uvcvideo"]),
+        ["reinstall", package] => reinstall(package),
+        ["install-drivers"] => install_drivers(),
         _ => {
-            eprintln!("Use: umfa-help-helper finish-update|clean-packages|start-bluetooth|start-printing|camera-driver");
+            eprintln!("Use: umfa-help-helper finish-update|clean-packages|start-bluetooth|start-printing|camera-driver|reinstall PACKAGE|install-drivers");
             false
         }
     };
@@ -64,5 +99,18 @@ fn main() -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::named;
+
+    #[test]
+    fn takes_nothing_but_a_package_name() {
+        assert!(named("firefox") && named("libstdc++6") && named("gtk4.0-bin"));
+        for bad in ["", "-o", "--purge", "a b", "a=1", "a/b", "A", "x;y", "../x"] {
+            assert!(!named(bad), "{bad}");
+        }
     }
 }

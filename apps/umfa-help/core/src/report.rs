@@ -34,7 +34,11 @@ pub fn text(when: &str, system: &str, state: &Value) -> String {
     text += &part("Sound", &state["sound"]);
     text += &part("Internet", &state["internet"]);
     text += &format!("Disk space: {} ({})\n", disk["title"].as_str().unwrap_or(""), disk["head"].as_str().unwrap_or(""));
-    for (name, key) in [("Updates", "updates"), ("Bluetooth", "bluetooth"), ("Printer", "printer"), ("Microphone", "microphone"), ("Camera", "camera"), ("USB drive", "drives"), ("Screen", "screen")] {
+    for (name, key) in [("Updates", "updates"), ("Bluetooth", "bluetooth"), ("Printer", "printer"), ("Microphone", "microphone"), ("Camera", "camera"), ("USB drive", "drives"), ("Screen", "screen"), ("Speed", "slow"), ("App", "apps"), ("Video or sound file", "media"), ("Drivers", "drivers")] {
+        // An app or a file nobody chose has nothing to tell
+        if ["apps", "media"].contains(&key) && state[key]["absent"] == true {
+            continue;
+        }
         text += &part(name, &state[key]);
     }
     text
@@ -52,5 +56,6 @@ mod tests {
         assert!(!report.contains("Secret"));
         assert!(report.contains("Wi-Fi: ok, Router: broken here"));
         assert!(report.contains("Suggested: Restart the router."));
+        assert!(!text("today", "Umfa", &json!({ "apps": { "title": "Which app will not open?", "absent": true } })).contains("App:"));
     }
 }

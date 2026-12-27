@@ -4,15 +4,19 @@
 //! All but one work the same way (`Check`): one thing is in the way, shown as a
 //! path, with one button. Disk space is a list to tick (`space`).
 
+pub mod apps;
 pub mod bluetooth;
 pub mod camera;
+pub mod drivers;
 pub mod drives;
 pub mod internet;
+pub mod media;
 pub mod microphone;
 pub mod printer;
 pub mod report;
 pub mod screen;
 pub mod session;
+pub mod slow;
 pub mod sound;
 pub mod space;
 pub mod updates;
@@ -132,8 +136,28 @@ pub trait Check {
         None
     }
     /// Does the trial, and says how it went
-    fn try_out(_: &Self::State) -> &'static str {
+    fn try_out(_: &mut Self::State) -> &'static str {
         ""
+    }
+
+    // For checks about one thing the person picks: an app, a file
+    /// How it is now, keeping what was picked in `before`
+    fn refresh(_before: &Self::State) -> Self::State {
+        Self::read()
+    }
+    /// Takes in what the person picked. `real` is false for a made-up state
+    fn pick(_: &mut Self::State, _what: &str, _real: bool) {}
+    /// A list to pick from or switch: [id, name, on or null]
+    fn items(_: &Self::State) -> Vec<Value> {
+        Vec::new()
+    }
+    /// Other things that can be done, offered beside the main one
+    fn more(_: &Self::State) -> Vec<(String, Self::Fix)> {
+        Vec::new()
+    }
+    /// Whether a file is chosen with the system's file window
+    fn browses() -> bool {
+        false
     }
 }
 

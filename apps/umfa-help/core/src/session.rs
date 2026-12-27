@@ -1,6 +1,6 @@
 //! One sitting with Help: look, fix, look again, and put back.
 
-use crate::{bluetooth, camera, drives, finish, internet, line, microphone, open, printer, report, screen, sound, space, updates, Check, Finding};
+use crate::{apps, bluetooth, camera, drivers, drives, finish, internet, line, media, microphone, open, printer, report, screen, slow, sound, space, updates, Check, Finding};
 use serde_json::{json, Value};
 use std::time::Duration;
 
@@ -24,7 +24,7 @@ impl<C: Check> Session<C> {
 
     fn read(&mut self) {
         if !self.made_up {
-            self.state = C::read();
+            self.state = C::refresh(&self.state);
         }
         self.checked = true;
     }
@@ -48,12 +48,35 @@ impl<C: Check> Session<C> {
         self.read();
     }
 
+    /// Takes in what the person picked, and looks at that
+    pub fn pick(&mut self, what: &str) {
+        self.note = "";
+        self.undo.clear();
+        C::pick(&mut self.state, what, !self.made_up);
+        self.read();
+    }
+
     /// Does what the finding offers, then checks whether that worked
     pub fn fix(&mut self) {
         // What was offered was true when it was read; read again in case it has changed
         self.read();
         self.note = "";
-        let Some((_, fix)) = self.finding().action else { return };
+        if let Some((_, fix)) = self.finding().action {
+            self.apply(fix, false);
+        }
+    }
+
+    /// Does one of the other things offered
+    pub fn more(&mut self, at: usize) {
+        self.read();
+        self.note = "";
+        if let Some((_, fix)) = C::more(&self.state).into_iter().nth(at) {
+            self.apply(fix, true);
+        }
+    }
+
+    /// `aside`: not the answer to the finding, so there is nothing to see solved
+    fn apply(&mut self, fix: C::Fix, aside: bool) {
         if C::opens(&fix) {
             self.run(&fix);
             return;
@@ -63,11 +86,15 @@ impl<C: Check> Session<C> {
         self.read();
         let after = self.finding();
         let still = !after.fine && after.action.as_ref().is_some_and(|a| a.1 == fix);
-        self.note = if !ran || still {
+        self.note = if !ran || (still && !aside) {
             "That did not work. You can save a report on the Overview page and show it to someone."
         } else {
             self.undo.extend(back);
-            if after.fine { "Fixed." } else { "That part is fixed. There is one more thing." }
+            match (aside, after.fine) {
+                (true, _) => "Done. See whether it works now.",
+                (false, true) => "Fixed.",
+                (false, false) => "That part is fixed. There is one more thing.",
+            }
         };
     }
 
@@ -81,7 +108,7 @@ impl<C: Check> Session<C> {
 
     /// Tries it, for the person to see or hear
     pub fn try_out(&mut self) {
-        self.note = if self.made_up { "" } else { C::try_out(&self.state) };
+        self.note = if self.made_up { "" } else { C::try_out(&mut self.state) };
     }
 
     pub fn json(&self) -> Value {
@@ -92,6 +119,17 @@ impl<C: Check> Session<C> {
         found["undo"] = json!(!self.undo.is_empty());
         if let Some(page) = finding.action.as_ref().and_then(|a| C::goto(&a.1)) {
             found["goto"] = json!(page);
+        }
+        let items = C::items(&self.state);
+        if !items.is_empty() {
+            found["items"] = json!(items);
+        }
+        let more: Vec<String> = C::more(&self.state).into_iter().map(|m| m.0).collect();
+        if !more.is_empty() {
+            found["more"] = json!(more);
+        }
+        if C::browses() {
+            found["browse"] = json!(true);
         }
         if let Some((label, saying)) = C::trial(&self.state) {
             found["test"] = json!(label);
@@ -107,6 +145,8 @@ trait Part {
     fn fix(&mut self);
     fn undo(&mut self);
     fn try_out(&mut self);
+    fn pick(&mut self, what: &str);
+    fn more(&mut self, at: usize);
     fn json(&self) -> Value;
 }
 
@@ -123,13 +163,19 @@ impl<C: Check> Part for Session<C> {
     fn try_out(&mut self) {
         Session::try_out(self)
     }
+    fn pick(&mut self, what: &str) {
+        Session::pick(self, what)
+    }
+    fn more(&mut self, at: usize) {
+        Session::more(self, at)
+    }
     fn json(&self) -> Value {
         Session::json(self)
     }
 }
 
 /// The checks, in the order they are looked at: the quick ones first
-pub const CHECKS: [&str; 10] = ["sound", "microphone", "camera", "bluetooth", "screen", "drives", "printer", "updates", "space", "internet"];
+pub const CHECKS: [&str; 14] = ["sound", "microphone", "camera", "bluetooth", "screen", "drives", "apps", "media", "printer", "updates", "space", "slow", "drivers", "internet"];
 
 pub struct Help {
     made_up: bool,
@@ -157,6 +203,10 @@ impl Help {
                 ("camera", part::<camera::Checks>(made_up)),
                 ("drives", part::<drives::Checks>(made_up)),
                 ("screen", part::<screen::Checks>(made_up)),
+                ("slow", part::<slow::Checks>(made_up)),
+                ("apps", part::<apps::Checks>(made_up)),
+                ("media", part::<media::Checks>(made_up)),
+                ("drivers", part::<drivers::Checks>(made_up)),
             ],
             space: space::Session::new(made_up),
             said: String::new(),
@@ -164,6 +214,7 @@ impl Help {
     }
 
     /// "check", "check:sound", "fix:internet", "undo:sound", "test:printer",
+    /// "pick:apps:<which>", "more:apps:<n>",
     /// "free:bin,cache", "biggest", "show:<file>", "report" or "restore"
     pub fn ask(&mut self, what: &str) {
         self.said.clear();
@@ -178,6 +229,15 @@ impl Help {
                         "fix" => part.fix(),
                         "undo" => part.undo(),
                         _ => part.try_out(),
+                    }
+                }
+            }
+            ("pick" | "more", rest) => {
+                let (which, what) = rest.split_once(':').unwrap_or((rest, ""));
+                if let Some((_, part)) = self.parts.iter_mut().find(|p| p.0 == which) {
+                    match word {
+                        "pick" => part.pick(what),
+                        _ => what.parse().into_iter().for_each(|at| part.more(at)),
                     }
                 }
             }
