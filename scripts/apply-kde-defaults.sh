@@ -53,6 +53,16 @@ for XDG in "$ROOT/etc/xdg" "$ROOT"/usr/share/kubuntu-default-settings/*-settings
   set_ kdeglobals KDE LookAndFeelPackage string org.umfa.dark
   set_ kdeglobals General ColorScheme string UmfaDark
   set_ kdeglobals General font string "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  # The title bar: glass, the name in the middle, then green, yellow and red buttons
+  # (maximise, minimise, close). No side borders; windows still resize at their edges,
+  # which needs BorderSizeAuto off
+  set_ kdeglobals WM activeFont string "Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
+  set_ kwinrc org.kde.kdecoration2 library string org.kde.kwin.aurorae.v2
+  set_ kwinrc org.kde.kdecoration2 theme string __aurorae__svg__UmfaDark
+  set_ kwinrc org.kde.kdecoration2 ButtonsOnLeft string ""
+  set_ kwinrc org.kde.kdecoration2 ButtonsOnRight string AIX
+  set_ kwinrc org.kde.kdecoration2 BorderSize string None
+  set_ kwinrc org.kde.kdecoration2 BorderSizeAuto bool false
   set_ kdeglobals Icons Theme string Umfa
   set_ plasmarc Theme name string umfa   # glass panel
   set_ ksplashrc KSplash Theme string org.umfa.dark

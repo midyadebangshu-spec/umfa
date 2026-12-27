@@ -5,6 +5,8 @@ plasma-workspace
 systemsettings
 dolphin
 kde-spectacle
+# Draws the window title bar from Umfa's theme
+kwin-style-aurorae
 libkf6config-bin
 libkscreen-bin
 kdialog

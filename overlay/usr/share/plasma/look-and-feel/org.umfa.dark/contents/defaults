@@ -7,6 +7,10 @@ Theme=Umfa
 [kdeglobals][KDE]
 widgetStyle=Breeze
 
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.kwin.aurorae.v2
+theme=__aurorae__svg__UmfaDark
+
 [plasmarc][Theme]
 name=umfa
 
