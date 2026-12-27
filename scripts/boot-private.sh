@@ -29,20 +29,22 @@ dns_switch() {
 }
 look() { sleep 5; resolvectl flush-caches; resolvectl query example.com 2>&1; }
 answered() { echo "$1" | grep -q "^example.com:"; }
-encrypted() { echo "$1" | grep -q "encrypted transports: yes"; }
-by_the_router() { echo "$1" | grep -q -e "-- link:"; }
+# The test's router cannot do encrypted lookups, so an encrypted one did not come from it.
+# (Every answer names the link it arrived on, so that says nothing about who was asked.)
+encrypted() { echo "$1" | grep -q "encrypted transport: yes"; }
+to_quad9() { echo "$1" | grep -q "Current DNS Server: .*#dns.quad9.net"; }
 
 echo "PRIVATE DNS helper installed: $([ -x "$helper" ] && echo yes || echo "no, writing the file by hand")"
 answer=$(look); echo "$answer"
 check "a lookup works to begin with" answered "$answer"
 check "Private DNS switches on" dns_switch quad9
 answer=$(look); echo "$answer"
-resolvectl status | sed -n '/^Global/,/^$/p'
+status=$(resolvectl status | sed -n '/^Global/,/^$/p'); echo "$status"
 check "lookups still work" answered "$answer"
 check "lookups are encrypted" encrypted "$answer"
-check "lookups do not go to the router" not by_the_router "$answer"
+check "lookups go to Quad9" to_quad9 "$status"
 systemctl restart systemd-resolved
-answer=$(look)
+answer=$(look); echo "$answer"
 check "still encrypted after the service restarts" encrypted "$answer"
 check "Private DNS switches off" dns_switch off
 answer=$(look); echo "$answer"
