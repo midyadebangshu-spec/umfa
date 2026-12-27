@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Show Quick Settings on this PC, above the panel.
-# Usage: apps/umfa-quick/preview.sh [light] [--sample] [--shot=<file>]
+# Usage: apps/umfa-quick/preview.sh [light] [--sample] [--phone] [--shot=<file>]
 #
 # It reads and CHANGES this computer's Wi-Fi, sound and so on: turning Wi-Fi off
 # here really turns it off. What this PC does not have (a battery, screen
@@ -15,10 +15,12 @@ export PATH="$HOME/.cargo/bin:$PATH"
 light=no
 sample=()
 shot=""
+phone=()
 for word in "$@"; do
   case "$word" in
     light) light=yes ;;
     --sample) sample=(--sample) ;;
+    --phone) phone=(--phone) ;;
     --shot=*) shot="${word#--shot=}" ;;
     *) echo "usage: preview.sh [light] [--sample]" >&2; exit 2 ;;
   esac
@@ -50,4 +52,4 @@ office="$(ls {/var/lib,"$HOME"/.local/share}/flatpak/appstream/flathub/x86_64/*/
 "$APP/target/release/umfa-quick" watch "$TMP/talk" "${sample[@]}" &
 watcher=$!
 QML_XHR_ALLOW_FILE_READ=1 QML_XHR_ALLOW_FILE_WRITE=1 "$QML" "$TMP/preview.qml" -- \
-  "--talk=$TMP/talk" "--repo=$REPO" "--blurred=$TMP/blurred.png" "--light=$light" "--shot=$shot" "--office=$office"
+  "--talk=$TMP/talk" "--repo=$REPO" "--blurred=$TMP/blurred.png" "--light=$light" "--shot=$shot" "--office=$office" "${phone[@]}"

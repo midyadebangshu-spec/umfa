@@ -15,11 +15,19 @@ Item {
     property real pad: 16
     signal change(string key, string value)
     signal open(string what)
+    // A button on the phone screen: "search", "pair", "accept", "cancel" or "ring"
+    signal phone(string what, string id)
+    signal send(string id)
+    // Is the popup on show
+    property bool shown: true
+    // What the last phone button led to
+    property string said: ""
+    property bool phoning: false
 
     // Which of these Help has a page for
     readonly property var helped: ["wifi", "bluetooth"]
     // As it should be each time it opens
-    function reset() { menu.close() }
+    function reset() { menu.close(); phoning = false }
     function offer(item, x, y, key) {
         menu.open(item, x, y, [["help", "Get help"]], { wifi: "help-internet", bluetooth: "help-bluetooth", volume: "help-sound" }[key])
     }
@@ -95,8 +103,15 @@ Item {
                 RoundButton { mark: "power"; label: "Power off, restart or log out"; onClicked: view.open("power") }
             }
         }
+        Item {
+            width: parent.width
+            height: main.height
         Row {
+            id: main
             spacing: 12
+            // Under the phone screen it keeps its height, so the popup does not jump
+            opacity: view.phoning ? 0 : 1
+            enabled: !view.phoning
             Grid {
                 id: grid
                 columns: 2
@@ -113,8 +128,11 @@ Item {
                         detail: entry.detail || ""
                         active: entry.on === true
                         more: !!entry.more
-                        // A phone is connected from its own page, not switched
-                        onClicked: entry.key === "phone" ? view.open("phone") : view.change(entry.key, view.onOff(!entry.on))
+                        // A phone is not switched: it has a screen of its own here
+                        onClicked: {
+                            if (entry.key !== "phone") view.change(entry.key, view.onOff(!entry.on))
+                            else view.phoning = true
+                        }
                         onOpenMore: view.open(entry.more)
                         offers: view.helped.indexOf(entry.key) >= 0
                         onMenu: (item, x, y) => view.offer(item, x, y, entry.key)
@@ -146,6 +164,14 @@ Item {
                     onMoved: value => view.change("brightness", String(value))
                 }
             }
+        }
+        PhoneView {
+            anchors.fill: parent
+            visible: view.phoning
+            devices: view.status.phone && view.status.phone.devices || []
+            said: view.said
+            onBack: view.phoning = false
+        }
         }
     }
 

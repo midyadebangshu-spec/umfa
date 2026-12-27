@@ -2,7 +2,7 @@
 //! sending. Asked over D-Bus, whose answers do not change with the language.
 
 use serde_json::{json, Map, Value};
-use umfa_quick::ask;
+use crate::ask;
 
 const SERVICE: &str = "org.kde.kdeconnect";
 const ROOT: &str = "/modules/kdeconnect";

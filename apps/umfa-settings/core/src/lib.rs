@@ -5,7 +5,7 @@
 
 pub mod dns;
 pub mod encryption;
-pub mod phone;
+pub use umfa_quick::phone;
 pub mod private;
 
 use serde_json::{json, Value};
@@ -199,7 +199,6 @@ pub fn state() -> Value {
             ("permissions", || installed("/usr/share/applications/kcm_app-permissions.desktop")),
             ("vaults", || installed("/usr/share/plasma/plasmoids/org.kde.plasma.vault")),
             ("addresses", private::state),
-            ("phones", phone::state),
             ("dns", dns::state),
             ("lock", lock_after),
             ("power", power),
@@ -210,7 +209,9 @@ pub fn state() -> Value {
     });
     let all = state.as_object_mut().expect("an object");
     all.remove("dark");
-    all.remove("phone");
+    // Settings lists them all; Quick Settings' own name for the first is not needed
+    let phones = all.remove("phone").map_or(Value::Null, |mut phone| phone["devices"].take());
+    all.insert("phones".into(), phones);
     all.extend(rest.as_object().expect("an object").clone());
     state
 }
@@ -397,6 +398,8 @@ pub fn open(what: &str) -> Result<(), String> {
 /// What a laptop running Umfa might have, for trying the screens elsewhere
 pub fn sample() -> Value {
     let mut sample = umfa_quick::sample();
+    // Under Settings' own name, below
+    sample.as_object_mut().expect("an object").remove("phone");
     for (name, value) in [
         ("theme", json!("dark")),
         ("accent", json!(ACCENTS[0])),

@@ -4,6 +4,8 @@
 //! Something this computer does not have (no battery, no Bluetooth) is `null`,
 //! and the panel leaves its place out. Every call out has a time limit.
 
+pub mod phone;
+
 use serde_json::{json, Value};
 use std::fs;
 use std::io::Read;
@@ -183,11 +185,16 @@ fn night() -> Value {
     json!(kde_setting("kwinrc", "NightColor", "Active").map(|on| on == "true"))
 }
 
+/// The devices KDE Connect knows of, and the name of the first paired one in reach
 fn phone() -> Value {
-    match ask("kdeconnect-cli", &["--list-available", "--name-only"]) {
-        Some(names) => json!({ "name": names.lines().map(str::trim).find(|n| !n.is_empty()).unwrap_or_default() }),
-        None => Value::Null,
-    }
+    named(phone::state())
+}
+
+fn named(devices: Value) -> Value {
+    let Some(all) = devices.as_array() else { return Value::Null };
+    let here = all.iter().find(|d| d["paired"] == true && d["reachable"] == true);
+    let name = here.and_then(|d| d["name"].as_str()).unwrap_or_default().to_string();
+    json!({ "name": name, "devices": devices })
 }
 
 /// Asks several things at once, so that one slow answer does not hold up the rest
@@ -334,7 +341,7 @@ pub fn sample() -> Value {
         "bluetooth": { "on": true, "connected": 2 },
         "dark": true,
         "night": false,
-        "phone": { "name": "My phone" },
+        "phone": named(phone::sample()),
         "volume": { "percent": 62, "muted": false },
         "brightness": 80,
         "battery": { "percent": 87, "charging": false, "minutes": 200 },
@@ -352,6 +359,13 @@ pub fn pretend(state: &mut Value, change: Change) {
         Change::Volume(level) => state["volume"] = json!({ "percent": level, "muted": false }),
         Change::Brightness(level) => state["brightness"] = json!(level),
     }
+}
+
+/// A phone button pressed on the sample
+pub fn pretend_phone(state: &mut Value, what: &str, id: &str) {
+    let mut devices = state["phone"]["devices"].take();
+    phone::pretend(&mut devices, what, id);
+    state["phone"] = named(devices);
 }
 
 /// Which place in the status a change belongs to

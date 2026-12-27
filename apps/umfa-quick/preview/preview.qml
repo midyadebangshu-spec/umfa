@@ -148,6 +148,12 @@ Window {
             status: Object.assign({}, window.status, window.status.dark === undefined ? {} : { dark: window.sampleDark })
             quiet: window.quiet
             dark: window.dark
+            shown: window.open
+            onPhone: (what, id) => {
+                window.ask(("phone " + what + " " + id).trim())
+                if (what === "ring") said = "Ringing."
+            }
+            onSend: id => window.ask("open file-chooser")
             onChange: (key, value) => {
                 if (key === "dark") window.sampleDark = value === "on"
                 if (key === "quiet") window.quiet = value === "on"
@@ -178,6 +184,9 @@ Window {
             }
         }
     }
+
+    // --phone opens the phone screen, for a picture of it
+    Component.onCompleted: if (Qt.application.arguments.indexOf("--phone") >= 0) view.phoning = true
 
     // For a picture without a screen: --shot=<file>
     Timer {
