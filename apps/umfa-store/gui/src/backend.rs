@@ -156,7 +156,7 @@ struct Job {
 
 /// What was read at the start
 struct Lists {
-    /// Flathub's apps, with Ubuntu's added to them
+    /// Flathub's apps, with Debian's added to them
     catalogue: store::Catalogue,
     snaps: Vec<App>,
     repository: Vec<App>,
@@ -165,8 +165,8 @@ struct Lists {
 fn read_lists(lang: &str) -> std::io::Result<Lists> {
     Library::of_this_user().add_missing_icons();
     let mut catalogue = store::Catalogue::load(&store::flatpak_folders(), lang)?;
-    let debs = store::ubuntu::load(Path::new(store::ubuntu::DATA), &work::cache().join("ubuntu"), lang);
-    store::ubuntu::merge(&mut catalogue, debs);
+    let debs = store::debian::load(Path::new(store::debian::DATA), &work::cache().join("debian"), lang);
+    store::debian::merge(&mut catalogue, debs);
     Ok(Lists { catalogue, snaps: store::snap::installed(), repository: work::repository_apps() })
 }
 
@@ -254,8 +254,8 @@ impl BackendRust {
                 Task::Install(bundle)
             }
             Source::Flathub => Task::Remove(app.id.clone()),
-            Source::Ubuntu | Source::Repository if install => Task::InstallPackage(app.package.clone()),
-            Source::Ubuntu | Source::Repository => Task::RemovePackage(app.package.clone()),
+            Source::Debian | Source::Repository if install => Task::InstallPackage(app.package.clone()),
+            Source::Debian | Source::Repository => Task::RemovePackage(app.package.clone()),
             Source::Snap if install => Task::InstallSnap(app.package.clone(), app.classic),
             Source::Snap => Task::RemoveSnap(app.package.clone()),
             // A file is installed from its card, not from a page
@@ -325,7 +325,7 @@ impl qobject::Backend {
 
     fn look_at_installed(mut self: Pin<&mut Self>) {
         let mut installed = store::installed(&store::flatpak_folders());
-        installed.extend(store::ubuntu::installed());
+        installed.extend(store::debian::installed());
         let files = Library::of_this_user().apps(&installed);
         installed.extend(files.iter().filter(|(_, here)| *here).map(|(app, _)| app.id.clone()));
         installed.extend(self.rust().snaps.iter().map(|app| app.id.clone()));
@@ -336,7 +336,7 @@ impl qobject::Backend {
         }
         let ids = serde_json::json!(ids).to_string();
         let mut disk = flatpak::installed_sizes();
-        disk.extend(store::ubuntu::installed_sizes());
+        disk.extend(store::debian::installed_sizes());
         if let Some(catalogue) = &self.rust().catalogue {
             disk.extend(catalogue.apps.iter().filter(|a| a.installed_size > 0).map(|a| (a.id.clone(), a.installed_size)));
         }

@@ -28,10 +28,12 @@ done
 install -D -m 0644 branding/png/avatar.png "$ROOT/usr/share/umfa/avatar.png"
 install -D -m 0644 branding/png/logo.png "$ROOT/usr/share/pixmaps/umfa-logo.png"
 
-# Our "Try or Install" screen for the live session, with Kubuntu's as a fallback
+# Our "Try or Install" screen for the live session (image/includes starts it)
 mkdir -p "$ROOT/usr/libexec"
-printf '#!/bin/sh\n/usr/bin/umfa-welcome || exec kubuntu-installer-prompt\n' > "$ROOT/usr/libexec/umfa-welcome-session"
+printf '#!/bin/sh\nexec /usr/bin/umfa-welcome\n' > "$ROOT/usr/libexec/umfa-welcome-session"
 chmod 0755 "$ROOT/usr/libexec/umfa-welcome-session"
+# What that screen runs as administrator to set the language
+install -m 0755 packaging/desktop/umfa-set-language "$ROOT/usr/libexec/umfa-set-language"
 
 # Our first-login screens
 install -D -m 0644 -t "$ROOT/usr/share/umfa/first-run" apps/umfa-first-run/assets/*.svg

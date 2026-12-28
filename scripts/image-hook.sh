@@ -1,38 +1,24 @@
 #!/usr/bin/env bash
-# Run INSIDE the image chroot (e.g. Cubic's terminal) from the copied project folder.
+# What the image needs beyond its packages. live-build runs it inside the image
+# (image/hooks/0500-umfa.hook.chroot), with the project's files in /root/umfa.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source config.sh
 export DEBIAN_FRONTEND=noninteractive
 
-list() { grep -vE '^\s*(#|$)' "$1"; }
-
-# Read the base codename before we replace os-release
-codename="$(. /usr/lib/os-release && echo "${VERSION_CODENAME}")"
-
-# Before any package is added: apt must not bring snaps back. The rest of the
+# Before any package is added: apt must not bring snaps in. The rest of the
 # overlay arrives with the umfa-desktop package below
 install -D -m 0644 -t /etc/apt/preferences.d overlay/etc/apt/preferences.d/00-umfa-no-snap.pref
 
-echo "==> Removing snap"
-apt-get purge -y snapd || true
-rm -rf /var/cache/snapd
-
-echo "==> Packages"
+echo "==> 32-bit Windows programs"
+# Debian's Wine runs them only with its 32-bit half
+dpkg --add-architecture i386
 apt-get update
-list packages/remove.list | xargs -r apt-get purge -y
-# CI sets SKIP_RESTRICTED=1: codecs and Microsoft fonts have licence terms that a
-# downloadable ISO should not accept or redistribute on the user's behalf.
-if [[ "${SKIP_RESTRICTED:-0}" == 1 ]]; then
-  list packages/add.list | grep -vx 'kubuntu-restricted-extras' | xargs -r apt-get install -y
-else
-  list packages/add.list | xargs -r apt-get install -y
-fi
-apt-get -y autoremove --purge
+apt-get install -y wine32:i386
 
-echo "==> Firefox (Mozilla's official apt repository, not Ubuntu's snap shim)"
+echo "==> Firefox (Mozilla's own repository: Debian ships only the long-support one)"
 install -d -m 0755 /etc/apt/keyrings
-wget -q https://packages.mozilla.org/apt/repo-signing-key.gpg -O /etc/apt/keyrings/packages.mozilla.org.asc
+curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc
 echo "Mozilla signing key fingerprint (compare with https://support.mozilla.org/kb/install-firefox-linux before release):"
 gpg -n -q --import --import-options import-show /etc/apt/keyrings/packages.mozilla.org.asc || true
 echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" \
@@ -44,13 +30,9 @@ Pin-Priority: 1000
 PIN
 apt-get update
 apt-get install -y firefox
-# Policies (zero telemetry) come from overlay/etc/firefox/policies/policies.json. VERIFY the path
-# is read by the Mozilla deb (alternative: /usr/lib/firefox/distribution/policies.json).
+# Policies (zero telemetry) come from overlay/etc/firefox/policies/policies.json
 
 echo "==> Zero telemetry"
-# Stop Ubuntu Pro/ESM news in apt output (VERIFY on the image)
-pro config set apt_news=false 2>/dev/null || true
-systemctl disable motd-news.timer 2>/dev/null || true
 # Firmware news is fetched only when the person asks, on Help's Health page
 systemctl mask fwupd-refresh.timer
 
@@ -60,7 +42,7 @@ flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/
 echo "==> ONLYOFFICE (Flatpak, so it updates through the Software Store)"
 flatpak install --system --noninteractive -y flathub org.onlyoffice.desktopeditors
 
-echo "==> Thunderbird (Flatpak: Ubuntu's package is a snap shim)"
+echo "==> Thunderbird (Flatpak, as ONLYOFFICE)"
 flatpak install --system --noninteractive -y flathub org.mozilla.thunderbird
 
 # The Store reads this list and does not fetch it itself
@@ -84,11 +66,13 @@ echo "==> Btrfs install"
 ./scripts/installer-btrfs.sh
 
 echo "==> Firewall"
-ufw --force enable || echo "ufw enable deferred to first boot"
+# Its rules cannot be loaded while the image is built: on from the first start
+sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+systemctl enable ufw.service
 
-cat <<'EOF'
+# A computer that starts without UEFI gets another GRUB, which the installer
+# must be able to put on without the network
+mkdir -p /usr/share/umfa/bios-grub
+(cd /usr/share/umfa/bios-grub && apt-get download grub-pc)
 
-Manual follow-ups (see README):
-  * Confirm the Mozilla signing-key fingerprint printed above matches Mozilla's published one.
-  * Confirm Firefox picks up the telemetry policies (about:policies) and review docs/PRIVACY.md.
-EOF
+echo "Confirm the Mozilla signing-key fingerprint printed above matches Mozilla's published one."

@@ -33,7 +33,7 @@ Page {
                 spacing: 6
                 Txt { text: "Apps"; font.weight: Font.DemiBold }
                 Txt { width: parent.width; text: appUpdates.summary(); color: window.muted; wrapMode: Text.WordWrap; maximumLineCount: 4 }
-                Txt { width: parent.width; text: "Ubuntu's apps update with the system, below."; color: window.muted; font.pixelSize: 12 }
+                Txt { width: parent.width; text: "Debian's apps update with the system, below."; color: window.muted; font.pixelSize: 12 }
             }
             Pill {
                 anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }

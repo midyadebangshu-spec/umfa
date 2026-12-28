@@ -1,0 +1,3 @@
+#!/bin/sh
+# live-build runs this inside the image, once the packages are in
+exec bash /root/umfa/scripts/image-hook.sh

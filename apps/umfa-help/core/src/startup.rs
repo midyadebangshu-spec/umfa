@@ -90,9 +90,9 @@ pub fn reinstall(fstab: &str, folders: &[String], uefi: bool, disk: Option<&str>
         if !uefi {
             return Err("Start the USB stick in UEFI mode, as this system was installed");
         }
-        // Ubuntu's signed GRUB looks for its menu under "ubuntu"
-        let name = folders.iter().find(|f| f.eq_ignore_ascii_case("ubuntu")).or_else(|| folders.iter().find(|f| !f.eq_ignore_ascii_case("boot")));
-        let name = name.map_or("ubuntu", String::as_str);
+        // Debian's signed GRUB looks for its menu under "debian"
+        let name = folders.iter().find(|f| f.eq_ignore_ascii_case("debian")).or_else(|| folders.iter().find(|f| !f.eq_ignore_ascii_case("boot")));
+        let name = name.map_or("debian", String::as_str);
         return Ok(line(&["grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi", &format!("--bootloader-id={name}")]));
     }
     let disk = disk.ok_or("The disk the computer starts from could not be told")?;
@@ -104,7 +104,7 @@ fn secure_boot() -> bool {
 }
 
 pub fn read() -> Startup {
-    let live = Path::new("/cdrom/casper").exists();
+    let live = Path::new("/run/live/medium").exists();
     if live {
         let listed = finish("lsblk", &line(&["--json", "-o", "PATH,FSTYPE,UUID"]), Duration::from_secs(20)).map(|done| done.1).unwrap_or_default();
         return Startup { live, disk: disks(&listed), ..Startup::default() };
@@ -282,9 +282,9 @@ mod tests {
         let uefi = "UUID=1 / btrfs subvol=/@ 0 0\nUUID=2 /boot ext4 d 0 2\nUUID=3 /boot/efi vfat d 0 1\n";
         assert_eq!(mounts(uefi), [("UUID=2".to_string(), "/boot"), ("UUID=3".to_string(), "/boot/efi")]);
         let name = |folders: &[&str]| reinstall(uefi, &line(folders), true, None).unwrap().pop().unwrap();
-        assert_eq!(name(&["BOOT", "umfa", "ubuntu"]), "--bootloader-id=ubuntu");
+        assert_eq!(name(&["BOOT", "umfa", "debian"]), "--bootloader-id=debian");
         assert_eq!(name(&["Boot", "umfa"]), "--bootloader-id=umfa");
-        assert_eq!(name(&[]), "--bootloader-id=ubuntu");
+        assert_eq!(name(&[]), "--bootloader-id=debian");
         assert!(reinstall(uefi, &[], false, Some("/dev/sda")).is_err());
         let older = "UUID=1 / btrfs subvol=/@ 0 0\n";
         assert_eq!(reinstall(older, &[], true, Some("/dev/sda")).unwrap(), ["grub-install", "--target=i386-pc", "/dev/sda"]);

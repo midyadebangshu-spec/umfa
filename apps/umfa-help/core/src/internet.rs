@@ -3,7 +3,7 @@
 //! fixed from here.
 //!
 //! This is the one check that has to reach outside. It asks NetworkManager to do
-//! the connectivity check Ubuntu already does (connectivity-check.ubuntu.com).
+//! the connectivity check Debian offers (network-test.debian.org).
 //! Only when that fails, it also knocks once on 9.9.9.9 (Quad9) to tell a name
 //! that cannot be looked up from a line that is down. Nothing about the person
 //! is sent.
@@ -18,7 +18,7 @@ use umfa_settings_core::dns;
 
 type Finding = crate::Finding<Fix>;
 
-const CHECKED_AT: &str = "connectivity-check.ubuntu.com";
+const CHECKED_AT: &str = "network-test.debian.org";
 const BY_NUMBER: &str = "9.9.9.9:443";
 
 #[derive(Clone, Debug, PartialEq, Default)]

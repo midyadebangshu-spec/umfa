@@ -1,22 +1,22 @@
 //! Apps arranged for a screen: what is installed, by where it came from, and what
 //! is like the app being looked at.
 
-use crate::{row, size, ubuntu, App, Catalogue, Source};
+use crate::{row, size, debian, App, Catalogue, Source};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
 /// Came with the system and is for looking after it: folded away in Installed.
-/// Only Ubuntu's and Snap's: what a person chose from elsewhere stays in view.
+/// Only Debian's and Snap's: what a person chose from elsewhere stays in view.
 fn system_tool(app: &App, from: Source) -> bool {
-    matches!(from, Source::Ubuntu | Source::Snap)
+    matches!(from, Source::Debian | Source::Snap)
         && app.categories.iter().any(|c| matches!(c.as_str(), "System" | "Settings" | "Monitor" | "PackageManager" | "Core"))
 }
 
 /// The bytes on disk. `disk` holds them by id, and by "deb:<package>" mark
 fn on_disk(app: &App, from: Source, disk: &HashMap<String, u64>) -> u64 {
-    let package = || disk.get(&ubuntu::mark(&app.package));
+    let package = || disk.get(&debian::mark(&app.package));
     let found = match from {
-        Source::Ubuntu | Source::Repository => package(),
+        Source::Debian | Source::Repository => package(),
         _ => disk.get(&app.id).or_else(package),
     };
     found.copied().unwrap_or(0)
@@ -24,7 +24,7 @@ fn on_disk(app: &App, from: Source, disk: &HashMap<String, u64>) -> u64 {
 
 /// {"groups": [{"title", "rows"}], "system": rows, "count"}
 pub fn installed_shelves(catalogue: &Catalogue, installed: &HashSet<String>, disk: &HashMap<String, u64>) -> Value {
-    const TITLES: [&str; 4] = ["From Flathub", "From Ubuntu", "From the Snap Store", "Added by you"];
+    const TITLES: [&str; 4] = ["From Flathub", "From Debian", "From the Snap Store", "Added by you"];
     let mut listed: Vec<usize> = (0..catalogue.apps.len()).filter(|&i| catalogue.apps[i].is_installed(installed)).collect();
     listed.sort_by_key(|&i| catalogue.apps[i].name.to_lowercase());
     let mut groups: [Vec<Value>; 4] = Default::default();
@@ -40,7 +40,7 @@ pub fn installed_shelves(catalogue: &Catalogue, installed: &HashSet<String>, dis
         }
         groups[match from {
             Source::Flathub => 0,
-            Source::Ubuntu => 1,
+            Source::Debian => 1,
             Source::Snap => 2,
             Source::File | Source::GitHub | Source::Repository => 3,
         }]
@@ -102,8 +102,8 @@ mod tests {
     fn groups_what_is_installed_and_folds_system_tools() {
         let all = Catalogue::new(
             vec![
-                app("paint", Source::Ubuntu, &["Graphics"]),
-                app("monitor", Source::Ubuntu, &["System"]),
+                app("paint", Source::Debian, &["Graphics"]),
+                app("monitor", Source::Debian, &["System"]),
                 app("disks", Source::Flathub, &["System"]),
                 app("absent", Source::Flathub, &["Game"]),
             ],
@@ -115,7 +115,7 @@ mod tests {
         assert_eq!(shelves["groups"][0]["rows"][0]["size"], "2.0 GB");
         assert_eq!(shelves["groups"][1]["rows"][0]["size"], "3 MB");
         let titles: Vec<&str> = shelves["groups"].as_array().unwrap().iter().map(|g| g["title"].as_str().unwrap()).collect();
-        assert_eq!(titles, ["From Flathub", "From Ubuntu"]);
+        assert_eq!(titles, ["From Flathub", "From Debian"]);
         assert_eq!(shelves["system"].as_array().unwrap().len(), 1);
         assert_eq!(shelves["system"][0]["id"], "monitor");
         assert_eq!(shelves["count"], 3);

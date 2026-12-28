@@ -1,4 +1,4 @@
-//! Installs and removes Ubuntu's packages through PackageKit, which asks for the
+//! Installs and removes Debian's packages through PackageKit, which asks for the
 //! password itself. Blocks, like the rest of this crate.
 //!
 //! Every change is rehearsed first. If removing or installing one app would take
@@ -159,7 +159,7 @@ pub fn find_installed(package: &str, cancel: &Cancellable) -> Result<Option<Stri
 
 pub fn install(package: &str, cancel: &Cancellable, report: impl Fn(u32) + 'static) -> Result<(), Failure> {
     on_own_loop(|| {
-        let id = resolve(package, NOT_INSTALLED | NEWEST, cancel)?.ok_or_else(|| failure("Ubuntu has no newer package to install."))?;
+        let id = resolve(package, NOT_INSTALLED | NEWEST, cancel)?.ok_or_else(|| failure("Debian has no newer package to install."))?;
         let plan = rehearse_install(&id, cancel)?;
         // Anything taken off to make room, the package's old self aside
         if takes_others(&plan, package) {

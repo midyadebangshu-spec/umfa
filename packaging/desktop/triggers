@@ -1,6 +1,4 @@
 # Their updates bring back files that the setup script changes
-interest-noawait /usr/share/kubuntu-default-settings
-interest-noawait /usr/libexec/change-system-language
 interest-noawait /usr/share/applications/org.kde.dolphin.desktop
 interest-noawait /usr/share/applications/org.kde.ark.desktop
 interest-noawait /usr/share/applications/org.kde.kate.desktop
@@ -18,7 +16,6 @@ interest-noawait /usr/share/applications/org.kde.kdeconnect.app.desktop
 interest-noawait /usr/share/applications/org.kde.kdeconnect.sms.desktop
 interest-noawait /usr/share/applications/org.kde.kcharselect.desktop
 interest-noawait /usr/share/applications/org.kde.ksystemlog.desktop
-interest-noawait /usr/share/applications/org.kubuntu.driver-manager.desktop
 interest-noawait /usr/share/applications/org.kde.kinfocenter.desktop
 interest-noawait /usr/share/applications/usb-creator-kde.desktop
 interest-noawait /usr/share/applications/org.kde.kpat.desktop

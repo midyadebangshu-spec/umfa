@@ -1,0 +1,8 @@
+#!/bin/sh
+# The installer, as root, from the welcome screen. As Debian's own launcher does:
+# the live system's fstab would mislead the partitioner
+[ -f /etc/fstab ] && mv /etc/fstab /etc/fstab.orig.calamares
+QT_QPA_PLATFORMTHEME=kde calamares -D8
+status=$?
+[ -f /etc/fstab.orig.calamares ] && mv /etc/fstab.orig.calamares /etc/fstab
+exit $status

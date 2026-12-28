@@ -4,8 +4,8 @@ Decided 28 December 2026: Umfa's base becomes Debian, whose rules for passing it
 on are simpler than Ubuntu's. The last Umfa on Ubuntu that was built and
 boot-tested is build 29: tag `ubuntu-build-29`, draft release `build-29`.
 
-This is the plan. Stage 1 is written on branch `feature/debian` and has not run
-yet; nothing below has been tried.
+The stages below are written on branch `feature/debian`. What has been seen to
+work is under "Where it stands"; nothing else should be taken to work.
 
 ## The base: Debian 13 "trixie", stable
 
@@ -73,23 +73,32 @@ took about 80 minutes on Ubuntu.
 Stage 5 includes what was never tried on Ubuntu either: Restore on an installed
 system, encrypted or not.
 
-Stage 1 also changed what would not have passed its test: the title bar's plugin
-is `org.kde.kwin.aurorae` in Plasma 6.3 (without `.v2`), `os-release` names
-Debian, and `51umfa-security` is gone, as Debian's own update rule does not
-depend on the system's name.
+## Where it stands
+
+All six stages are written, apart from what only a running image can show
+(stage 3, and the install test of stage 5).
+
+Different from the Ubuntu version:
+
+- Title bar plugin `org.kde.kwin.aurorae` (Plasma 6.3 has no `.v2`).
+- Automatic updates need no rule of our own (`51umfa-security` is gone).
+- 32-bit Windows programs need Debian's `wine32:i386`, added in the image.
+- Help finds missing firmware with `isenkram`. It does not offer NVIDIA's own
+  driver: with Secure Boot on, installing it can leave a black screen.
+- The live session's "Try or Install" does not change the keyboard layout with
+  the language; the installer asks for it.
+- The installed system takes `contrib` and `non-free` updates, and offers
+  Debian's backports.
+- The boot folder is `EFI/debian`, which Debian's signed GRUB needs.
+- The internet check asks network-test.debian.org.
 
 ## Not known until tried
 
-- Whether `live-build` runs in GitHub's runner (it needs a privileged container).
-- Whether Debian's installer settings take Btrfs and encryption as ours do.
+- Whether Debian's installer settings take Btrfs and encryption as written.
+- Whether a later GRUB update, which would use a folder named after Umfa, still
+  starts with Secure Boot on.
 - How much of the look depends on Plasma 6.4 to 6.6.
 - Secure Boot with an image of our own.
-
-## Before stage 1
-
-Commit what is waiting on the Ubuntu side (notification card, deck blur, title
-bar, GPL source archive, AI sizes), so it does not mix with the port, and work on
-a new branch.
 
 ## Later
 

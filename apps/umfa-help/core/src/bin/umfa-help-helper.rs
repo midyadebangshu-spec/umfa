@@ -11,7 +11,7 @@
 use std::fs::File;
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
-use umfa_help_core::{deck, startup};
+use umfa_help_core::{deck, drivers, startup};
 
 /// Keep the settings files already there, so nothing stops to ask a question
 const KEEP: [&str; 4] = ["-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"];
@@ -76,13 +76,20 @@ fn reinstall(package: &str) -> bool {
     run("/usr/bin/apt-get", &[&["-y", "--no-remove"], &KEEP[..], &["install", "--reinstall", package]].concat())
 }
 
-/// The drivers Ubuntu recommends for this computer, chosen by Ubuntu's own tool
+/// The firmware Debian names for this computer and that is not installed
 fn install_drivers() -> bool {
     if Path::new("/etc/snapper/configs/root").exists() {
         run("/usr/bin/snapper", &["-c", "root", "create", "--description", "Before Help installed a driver", "--cleanup-algorithm", "number"]);
     }
     run("/usr/bin/apt-get", &["update"]);
-    run("/usr/bin/ubuntu-drivers", &["install"])
+    let wanted: Vec<String> = drivers::recommended(&said("/usr/bin/isenkram-lookup", &[]))
+        .into_iter()
+        .map(|w| w.package)
+        .filter(|p| !installed(p))
+        .collect();
+    let mut words = vec!["-y", "--no-remove", "install"];
+    words.extend(wanted.iter().map(String::as_str));
+    wanted.is_empty() || run("/usr/bin/apt-get", &words)
 }
 
 /// What a program prints
@@ -136,14 +143,14 @@ fn mend(device: &str) -> Result<(), String> {
     let command = startup::reinstall(&fstab, &folders, Path::new("/sys/firmware/efi").exists(), disk_of(starts_from).as_deref())?;
     let mut inside = vec![AT];
     inside.extend(command.iter().map(String::as_str));
-    // Ubuntu 26.04 has chroot in bin; before that it was in sbin
+    // Debian keeps chroot in sbin
     let chroot = if Path::new("/usr/bin/chroot").exists() { "/usr/bin/chroot" } else { "/usr/sbin/chroot" };
     must(run(chroot, &inside), "grub-install")?;
     must(run(chroot, &[AT, "update-grub"]), "update-grub")
 }
 
 fn repair_startup() -> Result<(), String> {
-    if !Path::new("/cdrom/casper").exists() {
+    if !Path::new("/run/live/medium").exists() {
         return Err("This is done from the Umfa USB stick".into());
     }
     let startup::Disk::Found(device) = startup::disks(&said("/usr/bin/lsblk", &["--json", "-o", "PATH,FSTYPE,UUID"])) else {

@@ -8,8 +8,11 @@ set -e
 [ "x${GRUB_FS}" = "xbtrfs" ] || exit 0
 [ "$(make_system_path_relative_to_its_root /)" = "/@" ] || exit 0
 
+# The newest kernel: Debian keeps the links to it at the top of the system
 kernel=$(readlink -f /boot/vmlinuz)
+[ -f "$kernel" ] || kernel=$(readlink -f /vmlinuz)
 initrd=$(readlink -f /boot/initrd.img)
+[ -f "$initrd" ] || initrd=$(readlink -f /initrd.img)
 [ -f "$kernel" ] && [ -f "$initrd" ] || exit 0
 
 # A text screen: the splash would cover the list

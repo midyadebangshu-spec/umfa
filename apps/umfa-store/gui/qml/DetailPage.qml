@@ -17,7 +17,7 @@ Page {
     readonly property string sizeShown: size ? (here ? size.disk : size.download) : backend.sizing ? "…" : ""
     readonly property string sizeNote: {
         if (!size) return ""
-        if (here) return size.disk && window.source.name === "Ubuntu" ? "Not counting the system libraries it shares with other apps." : ""
+        if (here) return size.disk && window.source.name === "Debian" ? "Not counting the system libraries it shares with other apps." : ""
         if (!size.disk) return ""
         return (size.shared ? "The download includes " + size.shared + " of shared parts, fetched once for all apps that use them. " : "") + "Takes " + size.disk + " on disk."
     }

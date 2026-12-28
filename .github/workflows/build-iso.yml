@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       iso:
-        description: Make the ISO too (not ported to Debian yet, leave unticked)
+        description: Make the ISO too (untick to only build and try the package)
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: write # to create the draft release that holds the ISO
@@ -20,12 +20,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - name: The ISO is not ported to Debian yet
-        if: ${{ inputs.iso }}
-        run: |
-          echo "build-iso.sh still remasters Kubuntu (docs/DEBIAN.md, stage 2): run with the ISO unticked" >&2
-          exit 1
-
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the package's version is the number of commits
@@ -35,10 +29,6 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
           sudo docker image prune -af >/dev/null || true
           df -h / /mnt || true
-
-      - name: Install build tools
-        if: ${{ inputs.iso }}
-        run: sudo apt-get update && sudo apt-get install -y xorriso squashfs-tools initramfs-tools-core
 
       # Compiled inside the same Debian release as the image, so the Qt libraries match.
       # Debian's own Rust is too old for the libraries the apps use: backports has a newer one
@@ -115,14 +105,17 @@ jobs:
       - name: Try the package
         run: docker run --rm -v "$PWD:/umfa:ro" debian:trixie bash /umfa/scripts/test-package.sh /umfa/build/tried /umfa/build/prev
 
+      # live-build, Debian's own tool, makes the image from Debian's packages
       - name: Build
         if: ${{ inputs.iso }}
         run: |
           # Work on whichever disk has more free space
-          dir="$PWD/build"
+          dir="$PWD/build/live"
           if [ "$(df --output=avail /mnt | tail -1)" -gt "$(df --output=avail . | tail -1)" ]; then dir=/mnt/umfa; fi
-          # The very package that was just tried
-          sudo WORK="$dir" OUT="$PWD/build/out" UMFA_PACKAGE_DIR="$PWD/build/tried" ./scripts/build-iso.sh
+          sudo mkdir -p "$dir"
+          # The very package that was just tried. live-build needs its rights opened
+          docker run --rm --privileged -v "$PWD:/umfa" -v "$dir:/work" -e WORK=/work -e UMFA_PACKAGE_DIR=/umfa/build/tried \
+            debian:trixie bash /umfa/scripts/build-iso.sh
 
       # Release files must each be under 2 GiB, so the ISO is split into parts.
       - name: Publish as a draft release
@@ -139,6 +132,7 @@ jobs:
           cp ../tried/*.deb ../source/*.tar.xz .
           printf 'Join the parts, then check them:\n\n    cat %s.part* > %s\n    sha256sum -c SHA256SUMS\n' "$iso" "$iso" > notes.md
           printf '\nSource of Welcome, Documents and Videos (GPL): %s. Offer it wherever the ISO is offered.\n' *.tar.xz >> notes.md
+          printf "\nSource of Debian's programs: https://snapshot.debian.org/, for the versions in packages.manifest.\n" >> notes.md
           gh release create "build-${GITHUB_RUN_NUMBER}" --draft --target "$GITHUB_SHA" \
             --title "Umfa test build ${GITHUB_RUN_NUMBER}" --notes-file notes.md \
             "$iso".part* SHA256SUMS packages.manifest *.deb *.tar.xz

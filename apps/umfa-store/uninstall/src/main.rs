@@ -2,7 +2,7 @@
 //!
 //!     umfa-uninstall <the app's menu entry>
 //!
-//! It asks first. Ubuntu's packages and Flatpak apps are removed as the Store
+//! It asks first. Debian's packages and Flatpak apps are removed as the Store
 //! removes them, and nothing that would take something else with it is. Files in
 //! the Home folder stay.
 
@@ -15,7 +15,7 @@ use umfa_store_install::{self as flatpak, packagekit, Cancellable};
 #[derive(Debug, PartialEq)]
 enum What {
     Flatpak(String),
-    /// Ubuntu's package, and what else in the menu comes with it
+    /// Debian's package, and what else in the menu comes with it
     Package { name: String, others: Vec<String> },
     /// An AppImage the Store added, by the name it is kept under
     AppImage(String),

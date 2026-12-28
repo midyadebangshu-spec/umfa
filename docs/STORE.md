@@ -36,7 +36,7 @@ System; Apps = everything that is not a game.
 ## Network and privacy
 Browsing and searching work offline. The network is used to refresh the
 catalogue, fetch the popular list, load screenshots when an app page is opened,
-and download apps. All of it goes to Flathub, or for Ubuntu's apps to Ubuntu
+and download apps. All of it goes to Flathub, or for Debian's apps to Debian
 (appstream.ubuntu.com and the package mirrors), with no identifiers from us.
 Offline, the popular list is simply not shown.
 
@@ -66,7 +66,7 @@ in this order:
 | Order | Source | What it needs |
 |---|---|---|
 | 1 | Flathub | Version 1, above |
-| 2 | Ubuntu's .deb packages | Ubuntu's app list (DEP-11, which is YAML), installing through PackageKit, password. **Built 2026-12-25:** `appstreamcli` converts the list; every change is rehearsed and refused if it would take other packages off; `firefox`, `thunderbird` and `chromium-browser` (Snap shims) are not offered. The image needs `appstream` and `packagekit` |
+| 2 | Debian's .deb packages | Debian's app list (DEP-11, which is YAML), installing through PackageKit, password. **Built 2026-12-25:** `appstreamcli` converts the list; every change is rehearsed and refused if it would take other packages off; The image needs `appstream` and `packagekit` |
 | 3 | A downloaded .deb or AppImage | "Open with Software Store"; AppImages are saved, added to the menu, removable |
 | 4 | GitHub links and added repositories | Paste a link; release files fetched from GitHub. Signing keys kept per repository |
 | 5 | Snap | `snapd` returns to the image (today `packages/remove.list` purges it and the build fails if it is there); the Firefox and Thunderbird snap shims stay blocked; its network traffic is audited against `PRIVACY.md` |
@@ -83,7 +83,7 @@ warning triangle, no extra "are you sure" for the trusted sources.
 | Source | Text |
 |---|---|
 | Flathub | (none) |
-| Ubuntu | From Ubuntu's own collection. |
+| Debian | From Debian's own collection. |
 | Snap | From the Snap Store, run by Canonical. |
 | A downloaded file | This file didn't come from a store, so nobody here has checked it. Install it if you trust where you got it. |
 | GitHub | Comes straight from the project's GitHub page. Install it if you know the project. |
@@ -98,7 +98,7 @@ warning triangle, no extra "are you sure" for the trusted sources.
   AppImage files (the store already takes a file path as its argument).
 - **Image:** `curl`, `appstream`, `packagekit`, `snapd`, `libfuse2t64`, and
   `kdialog` for the file window. `firefox` and `thunderbird` snap shims stay blocked.
-- **Updates:** Ubuntu's and added sources' apps update with the system and Snaps
+- **Updates:** Debian's and added sources' apps update with the system and Snaps
   update themselves. AppImage and GitHub installs are **not** updated.
 - **Not tried yet:** a real `.deb` install from a file or GitHub, adding a real
   software source, and installing or removing a Snap.

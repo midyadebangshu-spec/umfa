@@ -1,14 +1,149 @@
-# One package per line. Installed on top of the Kubuntu base.
-# Names verified against Ubuntu 26.04 (resolute, amd64) on 2026-12-21.
+# One package per line: what the Umfa image holds, on top of a bare Debian 13
+# (scripts/build-iso.sh). umfa-desktop's own needs are in packaging/desktop.
 
-# App delivery
-flatpak
-plasma-discover-backend-flatpak
+# ---- The desktop ----
+kde-plasma-desktop
+plasma-desktop
+plasma-workspace
+plasma-workspace-wallpapers
+kwin-wayland
+kwin-x11
+xwayland
+sddm
+sddm-theme-breeze
+systemsettings
+plasma-nm
+plasma-pa
+plasma-integration
+bluedevil
+kscreen
+powerdevil
+power-profiles-daemon
+polkit-kde-agent-1
+libpam-kwallet5
+ksshaskpass
+kinfocenter
+kde-config-screenlocker
+kde-config-sddm
+kde-config-gtk-style
+breeze
+breeze-gtk-theme
 xdg-desktop-portal-kde
+xdg-desktop-portal-gtk
+plasma-disks
+plasma-thunderbolt
+plasma-browser-integration
+plasma-widgets-addons
+kwin-addons
+kio-extras
+kio-fuse
+kdegraphics-thumbnailers
+ffmpegthumbs
+milou
+xdg-user-dirs
+xdg-utils
 
-# What the Umfa Store runs: Ubuntu's app list, downloads, and its app service
-appstream
+# ---- Sound, network, Bluetooth, printing, drives ----
+pipewire
+pipewire-audio
+pipewire-pulse
+pipewire-alsa
+wireplumber
+alsa-utils
+pulseaudio-utils
+network-manager
+network-manager-config-connectivity-debian
+network-manager-openvpn
+modemmanager
+wpasupplicant
+bluez
+bluez-obexd
+rfkill
+cups
+cups-client
+cups-bsd
+cups-filters
+printer-driver-gutenprint
+printer-driver-brlaser
+hplip
+sane-airscan
+ipp-usb
+avahi-daemon
+system-config-printer-udev
+skanpage
+udisks2
+upower
+rtkit
+accountsservice
+ntfs-3g
+exfatprogs
+dosfstools
+
+# ---- Graphics ----
+mesa-vulkan-drivers
+va-driver-all
+intel-media-va-driver
+
+# ---- Firmware and processor fixes (non-free-firmware) ----
+firmware-linux
+firmware-linux-nonfree
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-mediatek
+firmware-sof-signed
+firmware-amd-graphics
+firmware-intel-graphics
+firmware-intel-sound
+firmware-intel-misc
+firmware-cirrus
+bluez-firmware
+wireless-regdb
+intel-microcode
+amd64-microcode
+
+# ---- Starting up: the disk's and the installed system's ----
+plymouth
+plymouth-themes
+grub-efi
+grub-efi-amd64-signed
+shim-signed
+grub-pc-bin
+efibootmgr
+os-prober
+cryptsetup
+cryptsetup-initramfs
+keyutils
+
+# ---- The installer and the live session ----
+calamares
+calamares-settings-debian
+user-setup
+sudo
+psmisc
+x11-xserver-utils
+spice-vdagent
+
+# ---- Basics ----
+locales
+console-setup
+keyboard-configuration
+lsb-release
+ca-certificates
 curl
+gnupg
+less
+nano
+
+# ---- App delivery ----
+flatpak
+plasma-discover
+plasma-discover-backend-flatpak
+
+# What the Umfa Store runs: Debian's app list, downloads, and its app service
+appstream
 packagekit
 # The box that asks before "Uninstall" (apps/umfa-store/uninstall)
 kdialog
@@ -19,33 +154,23 @@ restic
 # The memory test in the boot menu
 memtest86+
 
-# Btrfs + snapshots
+# Btrfs + snapshots. Umfa has its own boot menu entry (overlay/etc/grub.d/15_umfa_restore)
 btrfs-progs
 snapper
-# grub-btrfs: NOT in the 26.04 archive (verified). Umfa has its own boot menu entry
-# instead (overlay/etc/grub.d/15_umfa_restore).
 btrfs-assistant
 
-# Codecs, fonts, firmware
-kubuntu-restricted-extras
+# ---- Fonts ----
 fonts-noto
 fonts-noto-color-emoji
 fonts-liberation
 fonts-inter
-sddm-theme-breeze
 # Same letter widths as Calibri and Cambria, so Word documents keep their layout
 fonts-crosextra-carlito
 fonts-crosextra-caladea
-# Tells the user when an update needs a restart (lost when kubuntu-desktop is removed)
-kubuntu-notification-helper
-linux-firmware
 
-# Security
+# ---- Security ----
 ufw
 unattended-upgrades
-# Unlocks an encrypted install at startup, and changes its password from Settings
-cryptsetup
-cryptsetup-initramfs
 # Opened from Settings, Privacy: encrypted folders, and what each app may use
 plasma-vault
 kde-config-flatpak
@@ -70,15 +195,15 @@ poppler-utils
 
 # What Umfa Help (apps/umfa-help) reads a video or song with, and finds drivers with
 ffmpeg
-ubuntu-drivers-common
+isenkram-cli
 # And what it asks about firmware updates
 fwupd
 
-# Windows-app help
+# Windows-app help. 32-bit Windows programs need wine32 too: scripts/image-hook.sh
 wine
 winetricks
 
-# Selected apps (see packages/apps.md)
+# ---- Selected apps (see packages/apps.md) ----
 gwenview
 okular
 dolphin

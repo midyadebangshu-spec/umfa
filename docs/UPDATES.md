@@ -9,12 +9,12 @@ Our apps and widgets were copied into the image, not packaged, so an installed
 computer never got a fix for them. Step 1 makes them a package.
 
 A related fault: the image wrote Umfa's name over `/usr/lib/os-release`, a file
-of Ubuntu's `base-files` package, so its next update put Ubuntu's back. The
+of the `base-files` package, so its next update put the base system's back. The
 package now diverts that file.
 
 ## How it will work
 
-Umfa gets its own signed apt repository. Its updates then arrive with Ubuntu's:
+Umfa gets its own signed apt repository. Its updates then arrive with Debian's:
 
 - in "System Updates" (Discover), as now;
 - by themselves, if automatic updates are on;
@@ -103,7 +103,8 @@ apps' source, with the parts of Umfa they build in and the Rust libraries. The
 build attaches it to the release, and publishing puts it in the public
 repository's `source/` folder, refusing a desktop package without it. Offer it
 beside the ISO wherever that is downloaded. It covers Umfa's programs only: the
-download page must also say where the source of Ubuntu's programs in the ISO is.
+download page must also say where the source of Debian's programs in the ISO is
+(the release notes name snapshot.debian.org).
 
 ## Steps
 
@@ -111,7 +112,7 @@ download page must also say where the source of Ubuntu's programs in the ISO is.
    installs it. `umfa-keyring` is built only when given keys and an address, so
    not until step 3. Tried here with stand-in programs and stand-in Ubuntu
    packages: install, Ubuntu's update, Umfa's update and removal.
-2. **Written, not yet run** (`scripts/test-package.sh`). In CI, inside an Ubuntu 26.04 container: install, then upgrade from the
+2. **Written, not yet run** (`scripts/test-package.sh`). In CI, inside a Debian 13 container: install, then upgrade from the
    previous build.
 3. **Written; needs your setup, below.** `scripts/make-keys.sh`,
    `scripts/publish-repo.sh` and the "Publish update" workflow. Tried here with
@@ -133,8 +134,8 @@ download page must also say where the source of Ubuntu's programs in the ISO is.
    ```
 
    Look at "Starting the computer". Boot loader updates take their folder name
-   from the system's name (`EFI/umfa`), while Ubuntu's signed loader reads its
-   menu from `EFI/ubuntu`. Whether that can stop an installed Umfa from starting
+   from the system's name (`EFI/umfa`), while Debian's signed loader reads its
+   menu from `EFI/debian`. Whether that can stop an installed Umfa from starting
    is **not known**: find out before anyone else installs it.
    Then decide about automatic installation.
 5. **Done** (draft): `PRIVACY.md`.

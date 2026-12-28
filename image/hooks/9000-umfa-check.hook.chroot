@@ -1,0 +1,3 @@
+#!/bin/sh
+# Last: is the image as it should be? Then take the build's own files out
+exec bash /root/umfa/scripts/image-check.sh

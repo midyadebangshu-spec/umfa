@@ -127,14 +127,13 @@ check "another network gets another address" [ -n "$second" -a "$second" != "$fi
 echo "PRIVATE as the app reads it:"
 nmcli -t -f connection.uuid,802-11-wireless.mode,802-11-wireless.cloned-mac-address connection show uuid "$one" uuid "$two"
 
-# Ubuntu saves networks through netplan: does the choice survive being read back?
+# Does the choice survive being read back?
 systemctl restart NetworkManager
 sleep 10
 check "still on after a restart" [ "$(kept "$one")" = stable-ssid ]
 hotspot umfa-one
 again "$one"
 check "the same address after a restart" [ "$(seen)" = "$first" ]
-grep -h -v password /etc/netplan/*"$one"*.yaml 2>/dev/null
 
 check "switching off is accepted" switch_off "$one"
 again "$one"

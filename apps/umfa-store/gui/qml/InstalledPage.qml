@@ -27,7 +27,7 @@ Page {
                     spacing: 8
                     Item { width: 1; height: 8 }
                     Txt { text: shelf.modelData.title; font.pixelSize: 18; font.weight: Font.DemiBold }
-                    Txt { visible: shelf.modelData.title === "From Ubuntu"; text: "Sizes leave out the libraries apps share."; color: window.muted; font.pixelSize: 12 }
+                    Txt { visible: shelf.modelData.title === "From Debian"; text: "Sizes leave out the libraries apps share."; color: window.muted; font.pixelSize: 12 }
                     Grid {
                         columns: 2
                         columnSpacing: 12

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Make a language's locale and set it for the computer: umfa-set-language en IN
+# The welcome screen runs it in the live session, as administrator
+set -e
+case "$1$2" in *[!A-Za-z]*) exit 2 ;; esac
+[ -n "$1" ] && [ -n "$2" ] || exit 2
+locale="${1}_${2}.UTF-8"
+grep -q "^# *$locale UTF-8" /etc/locale.gen && sed -i "s/^# *\($locale UTF-8\)/\1/" /etc/locale.gen
+grep -q "^$locale UTF-8" /etc/locale.gen || { echo "No such locale: $locale" >&2; exit 1; }
+locale-gen >/dev/null
+update-locale LANG="$locale"

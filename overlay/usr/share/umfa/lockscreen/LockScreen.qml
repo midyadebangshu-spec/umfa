@@ -1,5 +1,5 @@
 // Umfa's lock screen, put in place of Plasma's own when the image is built
-// (scripts/customize-chroot.sh). kscreenlocker provides authenticator, wallpaper,
+// (packaging/setup/apply.sh). kscreenlocker provides authenticator, wallpaper,
 // kscreenlocker_userName and kscreenlocker_userImage. If this file fails to load,
 // kscreenlocker shows a plain built-in screen instead.
 //

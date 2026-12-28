@@ -116,9 +116,8 @@ impl qobject::Backend {
     }
 
     pub fn choose_language(self: Pin<&mut Self>, index: i32) {
-        let online = self.rust().found.iter().any(Network::connected);
         if let Ok(index) = usize::try_from(index) {
-            let child = system::set_language(index, online);
+            let child = system::set_language(index);
             self.run(Task::Language, child, "Setting the language…");
         }
     }
@@ -144,7 +143,7 @@ impl qobject::Backend {
         self.as_mut().set_busy(false);
         self.as_mut().set_message(QString::from(""));
         match task {
-            // Closed or crashed: go on to the desktop, as Kubuntu's screen does
+            // Closed or crashed: go on to the desktop
             Task::Installer => self.try_live(),
             Task::Wifi => {
                 self.as_mut().refresh();

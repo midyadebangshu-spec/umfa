@@ -26,8 +26,9 @@ case "$1" in
     umfa-help-helper deck-menus || true
     # The splash at startup
     theme=/usr/share/plymouth/themes/umfa/umfa.plymouth
-    update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$theme" 200 || true
-    update-alternatives --set default.plymouth "$theme" || true
+    if [ -e "$theme" ] && command -v plymouth-set-default-theme >/dev/null; then
+      plymouth-set-default-theme umfa || true
+    fi
     update-initramfs -u || true
     # An installed system: the boot menu's restore entries
     if [ -e /boot/grub/grub.cfg ] && [ -x /usr/sbin/update-grub ]; then update-grub || true; fi

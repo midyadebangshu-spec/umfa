@@ -1,8 +1,8 @@
 # Umfa
 
-A Linux desktop for everyday people, with KDE Plasma. The base is moving from
-Kubuntu 26.04.1 LTS to Debian (decided 28 December 2026, `docs/DEBIAN.md`); the
-last Ubuntu version is build 29, tag `ubuntu-build-29`. One developer with AI
+A Linux desktop for everyday people, with KDE Plasma, built on Debian 13
+(`docs/DEBIAN.md`; decided 28 December 2026). The last version on Kubuntu is
+build 29, tag `ubuntu-build-29`. One developer with AI
 help, a few hours a week. The product is called Umfa; use no other name.
 
 ## Working with the developer
@@ -60,7 +60,8 @@ help, a few hours a week. The product is called Umfa; use no other name.
 |---|---|
 | `apps/` | Our apps, one folder each |
 | `overlay/` | Files copied into the image, including the Plasma widgets |
-| `packages/` | What is added to and removed from Kubuntu |
+| `packages/` | What the image holds on top of a bare Debian |
+| `image/` | The image's hooks and live session |
 | `scripts/` | Image build, boot test, icon and theme generators |
 | `branding/`, `design/` | Logo, wallpaper, screen designs |
 | `docs/` | Plans and decisions (`STORE.md`, `PRIVACY.md`, `PALETTE.md`, …) |
@@ -70,15 +71,14 @@ help, a few hours a week. The product is called Umfa; use no other name.
 ## Building and testing the image
 
 - `.github/workflows/build-iso.yml`, started by hand, builds apps inside Debian
-  13 with backports Rust and `--locked`, so keep every `Cargo.lock` current. It
-  builds and tries the package only: the ISO is not ported yet (`docs/DEBIAN.md`,
-  stage 2).
+  13 with backports Rust and `--locked` (so keep every `Cargo.lock` current),
+  makes `umfa-desktop`, tries it, and builds the ISO with Debian's live-build
+  (`scripts/build-iso.sh`). The result is a draft release `build-N`.
 - Everything of Umfa's own reaches the image in one package, `umfa-desktop`
   (`scripts/build-package.sh`), so that updates can replace it. An app is in it
   only if that workflow builds it and `scripts/package-files.sh` names it, with
   its menu entry. Changes to another package's files go in
-  `packaging/setup/apply.sh`; `scripts/rebrand.sh` is for the installer and live
-  session only.
+  `packaging/setup/apply.sh`; `scripts/rebrand.sh` is for the installer only.
 - `.github/workflows/boot-test.yml` boots a release in a VM. Its `diagnose`
   input runs `scripts/boot-diagnose.sh` inside, to debug the live desktop.
 - A preview here does not prove anything works in Plasma. Only a boot test does.

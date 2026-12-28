@@ -8,7 +8,7 @@ One screen (`UmfaScreen.qml`) with two holders:
 | Lock | `usr/share/umfa/lockscreen/` | kscreenlocker |
 
 The lock screen replaces Plasma's `LockScreen.qml`, with a diversion set up in
-`scripts/customize-chroot.sh`. If a lock screen ever fails to unlock:
+`packaging/setup/apply.sh`. If a lock screen ever fails to unlock:
 Ctrl+Alt+F3, log in, `loginctl unlock-sessions`.
 
 `preview.sh [lock] [light] [plain]` shows either screen with a made-up system

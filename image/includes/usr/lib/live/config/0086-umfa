@@ -1,0 +1,15 @@
+#!/bin/sh
+# Live session only: log in to "Try or Install" first. It runs after
+# live-config's own sddm step, which made /etc/sddm.conf. The session is written
+# here, at the live start, so it never reaches an installed computer
+[ -f /etc/sddm.conf ] && ! [ -e /var/lib/live/config/umfa ] || exit 0
+mkdir -p /usr/share/wayland-sessions
+cat > /usr/share/wayland-sessions/umfa-live.desktop <<SESSION
+[Desktop Entry]
+Type=Application
+Name=Umfa
+Exec=/usr/libexec/umfa-live-session
+DesktopNames=KDE
+SESSION
+sed -i 's/^Session=.*/Session=umfa-live.desktop/' /etc/sddm.conf
+touch /var/lib/live/config/umfa

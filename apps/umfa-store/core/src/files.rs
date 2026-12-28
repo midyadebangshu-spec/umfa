@@ -3,7 +3,7 @@
 //! and added to the app menu. What the store installed is noted down, so that it
 //! can be listed and removed again.
 
-use crate::{ubuntu, App, Source};
+use crate::{debian, App, Source};
 use serde_json::{json, Value};
 use std::fs;
 use std::io::{self, Read};
@@ -347,7 +347,7 @@ impl Library {
             }
             let source = if record["github"] == true { Source::GitHub } else { Source::File };
             let here = match offer.kind {
-                FileKind::Deb => packages.contains(&ubuntu::mark(&offer.package)),
+                FileKind::Deb => packages.contains(&debian::mark(&offer.package)),
                 FileKind::AppImage => self.appimage(&slug(&offer.name)).is_file(),
             };
             let mut app = Library::app(&offer, source);

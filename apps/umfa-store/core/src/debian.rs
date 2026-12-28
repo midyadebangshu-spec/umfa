@@ -1,4 +1,4 @@
-//! Ubuntu's own apps (.deb packages). Ubuntu's list of them is on the computer
+//! Debian's own apps (.deb packages). Debian's list of them is on the computer
 //! already, in the YAML form of AppStream; `appstreamcli` turns it into the XML
 //! the store reads. The result is kept in the cache until the list changes.
 
@@ -12,9 +12,6 @@ use std::process::{Command, Stdio};
 /// Where apt's app lists and their icons are
 pub const DATA: &str = "/var/lib/swcatalog";
 const STATUS: &str = "/var/lib/dpkg/status";
-
-/// These packages only install a Snap, which Umfa does not have
-const SNAP_SHIMS: [&str; 3] = ["firefox", "thunderbird", "chromium-browser"];
 
 /// An installed package is noted as "deb:<name>" beside the Flatpak ids
 pub fn mark(package: &str) -> String {
@@ -107,7 +104,7 @@ fn icon_file(data: &Path, app: &App) -> PathBuf {
         .unwrap_or_default()
 }
 
-/// Ubuntu's apps, one of each. Slow the first time: call it from a thread.
+/// Debian's apps, one of each. Slow the first time: call it from a thread.
 pub fn load(data: &Path, cache: &Path, lang: &str) -> Vec<App> {
     let mut apps: Vec<App> = Vec::new();
     let mut seen: HashMap<String, usize> = HashMap::new();
@@ -115,10 +112,10 @@ pub fn load(data: &Path, cache: &Path, lang: &str) -> Vec<App> {
         let Ok(file) = fs::File::open(list) else { continue };
         let Ok(found) = read_catalogue(BufReader::with_capacity(1 << 16, file), lang) else { continue };
         for mut app in found {
-            if app.package.is_empty() || SNAP_SHIMS.contains(&app.package.as_str()) {
+            if app.package.is_empty() {
                 continue;
             }
-            app.source = Source::Ubuntu;
+            app.source = Source::Debian;
             app.bundle.clear();
             app.package_version = app.version.clone();
             app.icon_file = icon_file(data, &app);
@@ -145,7 +142,7 @@ fn one_per_menu_entry(mut apps: Vec<App>) -> Vec<App> {
     apps
 }
 
-/// Adds Ubuntu's apps to Flathub's: an app both have is shown once, with a
+/// Adds Debian's apps to Flathub's: an app both have is shown once, with a
 /// choice of source
 pub fn merge(catalogue: &mut Catalogue, debs: Vec<App>) {
     let mut known: HashMap<String, usize> = HashMap::new();

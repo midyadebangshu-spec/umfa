@@ -16,7 +16,7 @@ pub mod popular;
 mod shelves;
 pub mod size;
 pub mod snap;
-pub mod ubuntu;
+pub mod debian;
 mod source;
 pub use shelves::{installed_shelves, similar};
 pub use source::Source;
@@ -27,16 +27,16 @@ pub struct App {
     pub id: String,
     /// What Flatpak installs: "app/<id>/<arch>/<branch>"
     pub bundle: String,
-    /// Ubuntu's package, empty if Ubuntu does not have the app
+    /// Debian's package, empty if Debian does not have the app
     pub package: String,
     pub package_version: String,
-    /// The .desktop file that opens the Ubuntu package
+    /// The .desktop file that opens the Debian package
     pub launcher: String,
     /// Other ids the app goes by
     pub provides: Vec<String>,
-    /// Which of Ubuntu's lists it came from: its icons are filed under this
+    /// Which of Debian's lists it came from: its icons are filed under this
     pub origin: String,
-    /// The icon of an app only Ubuntu has
+    /// The icon of an app only Debian has
     pub icon_file: PathBuf,
     /// An icon on the web, for apps with no icon on this computer
     pub icon_url: String,
@@ -72,16 +72,16 @@ impl App {
     pub fn sources(&self) -> Vec<Source> {
         let mut sources = vec![self.source];
         if self.source == Source::Flathub && !self.package.is_empty() {
-            sources.push(Source::Ubuntu);
+            sources.push(Source::Debian);
         }
         sources
     }
 
     /// `installed` holds Flatpak ids, and "deb:<package>" marks
     pub fn installed_from(&self, source: Source, installed: &HashSet<String>) -> bool {
-        let by_package = || !self.package.is_empty() && installed.contains(&ubuntu::mark(&self.package));
+        let by_package = || !self.package.is_empty() && installed.contains(&debian::mark(&self.package));
         match source {
-            Source::Ubuntu | Source::Repository => by_package(),
+            Source::Debian | Source::Repository => by_package(),
             // A .deb is known by its package, everything else by its id
             Source::File | Source::GitHub => by_package() || (self.package.is_empty() && installed.contains(&self.id)),
             Source::Flathub | Source::Snap => installed.contains(&self.id),
@@ -569,7 +569,7 @@ pub fn detail(catalogue: &Catalogue, index: usize, installed: &HashSet<String>) 
             "name": source.name(),
             "note": if app.classic { format!("{} This one is not sandboxed.", source.note()) } else { source.note().to_string() },
             "installed": app.installed_from(source, installed),
-            "version": if source == Source::Ubuntu { &app.package_version } else { &app.version },
+            "version": if source == Source::Debian { &app.package_version } else { &app.version },
         })).collect::<Vec<_>>())),
     ] {
         value[key] = content;
@@ -795,7 +795,7 @@ mod tests {
 
     #[test]
     fn an_app_both_sources_have_is_listed_once() {
-        const DEBS: &str = r#"<components origin="ubuntu-x-main">
+        const DEBS: &str = r#"<components origin="debian-x-main">
           <component type="desktop-application"><id>paint.desktop</id><pkgname>paint</pkgname><name>Paint</name>
             <provides><id>org.example.Paint.desktop</id></provides>
             <launchable type="desktop-id">paint.desktop</launchable><releases><release version="1.9"/></releases></component>
@@ -803,42 +803,42 @@ mod tests {
         </components>"#;
         let mut debs = read_catalogue(DEBS.as_bytes(), "en").unwrap();
         for deb in &mut debs {
-            deb.source = Source::Ubuntu;
+            deb.source = Source::Debian;
             deb.package_version = deb.version.clone();
         }
-        assert_eq!((debs[0].package.as_str(), debs[0].launcher.as_str(), debs[0].origin.as_str()), ("paint", "paint.desktop", "ubuntu-x-main"));
+        assert_eq!((debs[0].package.as_str(), debs[0].launcher.as_str(), debs[0].origin.as_str()), ("paint", "paint.desktop", "debian-x-main"));
         let mut all = catalogue("en");
-        ubuntu::merge(&mut all, debs);
+        debian::merge(&mut all, debs);
         assert_eq!(all.apps.len(), 3);
         let paint = &all.apps[all.find("org.example.Paint").unwrap()];
-        assert_eq!(paint.sources(), [Source::Flathub, Source::Ubuntu]);
+        assert_eq!(paint.sources(), [Source::Flathub, Source::Debian]);
         assert_eq!((paint.version.as_str(), paint.package_version.as_str()), ("2.1", "1.9"));
         let clock = &all.apps[all.find("org.example.Clock").unwrap()];
-        assert_eq!(clock.sources(), [Source::Ubuntu]);
+        assert_eq!(clock.sources(), [Source::Debian]);
 
-        let have = ubuntu::installed_marks("Package: paint\nStatus: install ok installed\n\nPackage: clock\nStatus: deinstall ok config-files\n");
-        assert!(paint.is_installed(&have) && paint.installed_from(Source::Ubuntu, &have));
+        let have = debian::installed_marks("Package: paint\nStatus: install ok installed\n\nPackage: clock\nStatus: deinstall ok config-files\n");
+        assert!(paint.is_installed(&have) && paint.installed_from(Source::Debian, &have));
         assert!(!paint.installed_from(Source::Flathub, &have) && !clock.is_installed(&have));
     }
 
     #[test]
     #[ignore] // reads this computer's lists
-    fn reads_ubuntus_lists() {
-        let cache = std::env::temp_dir().join("umfa-store-ubuntu-test");
+    fn reads_debians_lists() {
+        let cache = std::env::temp_dir().join("umfa-store-debian-test");
         let started = std::time::Instant::now();
-        let debs = ubuntu::load(Path::new(ubuntu::DATA), &cache, "en");
-        println!("{} Ubuntu apps in {:?}", debs.len(), started.elapsed());
+        let debs = debian::load(Path::new(debian::DATA), &cache, "en");
+        println!("{} Debian apps in {:?}", debs.len(), started.elapsed());
         println!("without an icon: {}", debs.iter().filter(|a| a.icon_file.as_os_str().is_empty()).count());
         let mut all = Catalogue::load(&flatpak_folders(), "en").unwrap();
         let flathub = all.apps.len();
-        ubuntu::merge(&mut all, debs);
+        debian::merge(&mut all, debs);
         let both = all.apps.iter().filter(|a| a.sources().len() == 2).count();
-        println!("Flathub {flathub}, both {both}, only Ubuntu {}", all.apps.len() - flathub);
+        println!("Flathub {flathub}, both {both}, only Debian {}", all.apps.len() - flathub);
         let mut have = installed(&flatpak_folders());
-        have.extend(ubuntu::installed());
+        have.extend(debian::installed());
         println!("installed: {}", all.apps.iter().filter(|a| a.is_installed(&have)).count());
         let gimp = &all.apps[all.find("org.gimp.GIMP").unwrap()];
-        println!("GIMP {:?} flathub {} ubuntu {} {}", gimp.sources(), gimp.version, gimp.package_version, gimp.package);
+        println!("GIMP {:?} flathub {} debian {} {}", gimp.sources(), gimp.version, gimp.package_version, gimp.package);
         assert!(all.apps.len() > flathub && both > 50);
     }
 

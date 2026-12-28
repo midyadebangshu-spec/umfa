@@ -114,22 +114,20 @@ pub fn connect_wifi(ssid: &str, password: &str) -> io::Result<Child> {
     Ok(child)
 }
 
-/// Kubuntu's helper generates the locale and sets the keyboard. Extra language packs need internet.
-pub fn set_language(index: usize, online: bool) -> io::Result<Child> {
+/// Makes the locale and sets it for the computer (packaging/desktop/umfa-set-language).
+pub fn set_language(index: usize) -> io::Result<Child> {
     let (_, language, country) = LANGUAGES
         .get(index)
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no such language"))?;
     Command::new("sudo")
-        .args(["/usr/libexec/change-system-language", language, country])
-        .arg(if online { "y" } else { "n" })
+        .args(["/usr/libexec/umfa-set-language", language, country])
         .spawn()
 }
 
 pub fn start_installer() -> io::Result<Child> {
     Command::new("xhost").arg("si:localuser:root").status()?;
-    Command::new("sudo")
-        .args(["QT_QPA_PLATFORMTHEME=kde", "calamares", "-D8"])
-        .spawn()
+    // The live session's own wrapper (image/includes)
+    Command::new("sudo").arg("/usr/libexec/umfa-install").spawn()
 }
 
 /// Ending this temporary compositor lets the live session script go on to the desktop.

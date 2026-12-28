@@ -81,7 +81,7 @@ fn host(address: &str) -> &str {
 }
 
 /// Holds an added source below the system's own (500), so that it can offer new
-/// programs and update them but not replace Ubuntu's
+/// programs and update them but not replace Debian's
 pub fn pin_text(repo: &Repository) -> String {
     format!("Package: *\nPin: origin \"{}\"\nPin-Priority: 100\n", host(&repo.address))
 }
@@ -111,8 +111,8 @@ pub fn write(root: &Path, repo: &Repository, key: &[u8]) -> Result<(), String> {
     check(repo)?;
     let kind = key_kind(key)?;
     let site = host(&repo.address);
-    if site == "ubuntu.com" || site.ends_with(".ubuntu.com") {
-        return Err("Ubuntu's own sources are already part of the system.".into());
+    if ["debian.org", "ubuntu.com"].iter().any(|own| site == *own || site.ends_with(&format!(".{own}"))) {
+        return Err("Debian's own sources are already part of the system, and Ubuntu's do not fit it.".into());
     }
     if already_set_up(root, repo) {
         return Err("This source is already set up on this computer.".into());

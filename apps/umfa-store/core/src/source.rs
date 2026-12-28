@@ -6,7 +6,7 @@
 pub enum Source {
     #[default]
     Flathub,
-    Ubuntu,
+    Debian,
     File,
     GitHub,
     Repository,
@@ -18,7 +18,7 @@ impl Source {
     pub fn name(self) -> &'static str {
         match self {
             Source::Flathub => "Flathub",
-            Source::Ubuntu => "Ubuntu",
+            Source::Debian => "Debian",
             Source::File => "A file on this computer",
             Source::GitHub => "GitHub",
             Source::Repository => "Added repository",
@@ -30,7 +30,7 @@ impl Source {
     pub fn note(self) -> &'static str {
         match self {
             Source::Flathub => "",
-            Source::Ubuntu => "From Ubuntu's own collection.",
+            Source::Debian => "From Debian's own collection.",
             Source::Snap => "From the Snap Store, run by Canonical.",
             Source::File => "This file didn't come from a store, so nobody here has checked it. Install it if you trust where you got it.",
             Source::GitHub => "Comes straight from the project's GitHub page. Install it if you know the project.",
@@ -47,7 +47,7 @@ mod tests {
     fn only_flathub_needs_no_note() {
         assert_eq!(Source::default(), Flathub);
         assert!(Flathub.note().is_empty());
-        for other in [Ubuntu, File, GitHub, Repository, Snap] {
+        for other in [Debian, File, GitHub, Repository, Snap] {
             assert!(!other.note().is_empty() && !other.name().is_empty(), "{other:?}");
         }
     }

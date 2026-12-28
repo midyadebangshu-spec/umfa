@@ -49,7 +49,7 @@ find /usr/share/backgrounds /usr/share/wallpapers -type f \( -name '*.jpg' -o -n
 show photos /usr/bin/umfa-photos "/tmp/photos/$(ls /tmp/photos | head -1)"
 echo "== Dolphin's settings"
 ls -l /usr/share/kxmlgui5/dolphin
-grep -H . /etc/xdg/dolphinrc /usr/share/kubuntu-default-settings/*-settings/dolphinrc
+grep -H . /etc/xdg/dolphinrc
 # A few made-up files, as Dolphin first shows someone's Documents
 files="$(getent passwd "$user" | cut -d: -f6)/Documents"
 sudo -u "$user" mkdir -p "$files/Bills" "$files/School"
@@ -167,7 +167,7 @@ help_says "apps:org.onlyoffice.desktopeditors" apps
 help_says "slow:umfa-test.desktop" slow
 grep Hidden "$home/.config/autostart/umfa-test.desktop"
 rm "$home/.config/autostart/umfa-test.desktop" "$home/.local/share/applications/umfa-test.desktop" "$home/Documents/damaged.mp4" "$home/Documents/tone.wav"
-ubuntu-drivers devices
+isenkram-lookup
 # Warnings before something breaks: a virtual machine has no disk health or battery
 echo "== Help's daily check"
 as_user env HOME="$home" umfa-help-watch; echo "daily check ended with $?"

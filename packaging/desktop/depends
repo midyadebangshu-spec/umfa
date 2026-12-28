@@ -36,9 +36,12 @@ snapper
 cryptsetup
 memtest86+
 ffmpeg
+isenkram-cli
 poppler-utils
 fwupd
 network-manager
+# Tells a sign-in page or a dead line from a working one, as Help does
+network-manager-config-connectivity-debian
 rfkill
 bluez
 cups-client

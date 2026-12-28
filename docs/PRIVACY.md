@@ -5,21 +5,21 @@ Umfa collects **no telemetry**: no usage statistics, no crash reports, no instal
 
 ## What we turn off
 - Firefox: telemetry, studies, Pocket, sponsored suggestions and tiles, first-run and what's-new pages (via `policies.json`).
-- Ubuntu error reporting and usage surveys (apport, whoopsie, popularity-contest, ubuntu-report), removed. VERIFY each on the real image.
-- Ubuntu Pro / ESM advertising messages in `apt` and the login message. VERIFY the exact settings.
+- Debian's package survey (popularity-contest) is not installed; the image build checks it.
 
 ## What still touches the network (and why)
 This is not telemetry, but it does reveal your IP address to the operator:
-- **Looking for updates** (about once a day, even with automatic installing switched off): the computer asks Ubuntu's mirrors, Mozilla and, once it exists, Umfa's repository for their lists of packages, and downloads what is installed. No account and no identifier; the request shows the IP address and apt's version. See "Umfa's updates" below.
+- **Looking for updates** (about once a day, even with automatic installing switched off): the computer asks Debian's mirrors, Mozilla and, once it exists, Umfa's repository for their lists of packages, and downloads what is installed. No account and no identifier; the request shows the IP address and apt's version. See "Umfa's updates" below.
 - **Flatpak apps and updates:** Flathub.
 - **The software store:** each time it opens, it asks Flathub for its list of popular apps (nothing about you is sent). Opening an app's page fetches its screenshots from the address its publisher gives.
 - **Private DNS** (off unless you choose it in Settings): the names of the sites the computer looks up then go to the company you chose (Quad9, Cloudflare, AdGuard or NextDNS), under its own privacy policy.
 - **Firefox updates:** Mozilla's apt repository.
 - **Weather widget** (not on the home screen until you put it there): nothing is sent until you choose a city. Then that city's position (to about 1 km) goes to Open-Meteo, at most once an hour while all is well; Open-Meteo also sees the IP address and keeps its logs for 90 days. No automatic location, and the city search runs on the computer.
 - **Now playing widget** (not on the home screen until you put it there): it only reads what players on the computer say. If a player gives a web address for a song's picture, as Spotify does, the widget fetches that picture from there.
-- **Umfa Help's internet check** (only while Help is open or saving a report): NetworkManager's own check of connectivity-check.ubuntu.com, and, only when that fails, one connection to 9.9.9.9 (Quad9) to tell a broken name lookup from a dead line. Nothing about the person is sent.
-- **Umfa Help's repairs** (only when pressed): repairing an app or installing a driver downloads it from Ubuntu, Mozilla or Flathub.
-- **Firmware news** (only when "Look for firmware updates" is pressed on Help's Health page): fwupd asks fwupd.org. Ubuntu's own timer that does this unasked is switched off. Help's daily health check contacts nothing.
+- **The network's own check:** NetworkManager asks network-test.debian.org every few minutes whether the internet is reachable, to notice a Wi-Fi sign-in page. Nothing about the person is sent.
+- **Umfa Help's internet check** (only while Help is open or saving a report): NetworkManager's own check of network-test.debian.org, and, only when that fails, one connection to 9.9.9.9 (Quad9) to tell a broken name lookup from a dead line. Nothing about the person is sent.
+- **Umfa Help's repairs** (only when pressed): repairing an app or installing a driver downloads it from Debian, Mozilla or Flathub.
+- **Firmware news** (only when "Look for firmware updates" is pressed on Help's Health page): fwupd asks fwupd.org. Debian's own timer that does this unasked is switched off. Help's daily health check contacts nothing.
 - **Time sync (NTP)** and **network connectivity checks** (captive-portal detection). Decide whether to keep or disable the connectivity check; disabling it breaks captive-portal login prompts.
 - **Downloading Umfa:** the server you download the ISO from sees your IP address.
 

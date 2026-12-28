@@ -39,7 +39,7 @@ fi
 # The splash that shows if ours cannot; there is none to take over where it is not installed
 take /usr/share/plymouth/themes/spinner/watermark.png "$SETUP/splash-logo.png"
 
-# The picture a new account starts with, over Kubuntu's. Copied, not diverted: these
+# The picture a new account starts with. Copied, not diverted: these
 # are settings files, which dpkg-divert does not handle
 for f in .face .face.icon; do
   install -D -m 0644 "$ROOT/usr/share/umfa/avatar.png" "$ROOT/etc/skel/$f" || warn "the user picture was not set"
@@ -54,10 +54,7 @@ else
 fi
 
 # "About this System"
-for d in "$ROOT/etc/xdg" "$ROOT"/usr/share/kubuntu-default-settings/*-settings; do
-  [[ -d "$d" ]] || continue
-  printf '[General]\nLogoPath=/usr/share/pixmaps/umfa-logo.png\nWebsite=%s\n' "https://example.invalid/umfa" > "$d/kcm-about-distrorc"
-done
+printf '[General]\nLogoPath=/usr/share/pixmaps/umfa-logo.png\nWebsite=%s\n' "https://example.invalid/umfa" > "$ROOT/etc/xdg/kcm-about-distrorc"
 # KDE's welcome window: treated as already seen, ours is shown instead
 printf '[General]\nLastSeenVersion=99.0.0\nShowUpdatePage=false\n' > "$ROOT/etc/xdg/plasma-welcomerc"
 
@@ -93,7 +90,6 @@ org.kde.kdeconnect.app|Phone
 org.kde.kdeconnect.sms|Phone Messages
 org.kde.kcharselect|Characters
 org.kde.ksystemlog|System Log
-org.kubuntu.driver-manager|Drivers
 org.kde.kinfocenter|About This Computer
 usb-creator-kde|USB Installer
 org.kde.kpat|Solitaire
@@ -101,10 +97,6 @@ org.kde.kmines|Minesweeper
 org.kde.kmahjongg|Mahjong
 org.kde.ksudoku|Sudoku
 NAMES
-
-# Choosing a language must not bring LibreOffice back
-language="$ROOT/usr/libexec/change-system-language"
-[[ -f "$language" ]] && sed -i -E 's/apt-get -y install "libreoffice-l10n-.*$/true/' "$language"
 
 # ---- Defaults for everyone. A person's own settings come before these ----
 ROOT="$ROOT" "$SETUP/apply-kde-defaults.sh" >/dev/null || warn "KDE's defaults were not written"

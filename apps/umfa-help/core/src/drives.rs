@@ -51,7 +51,7 @@ pub fn parse(lsblk: &str) -> (Vec<Drive>, bool) {
                 parts.extend(parts[at]["children"].as_array().into_iter().flatten());
                 at += 1;
             }
-            let system = parts.iter().flat_map(|p| mounts(p)).any(|m| m == "/" || m == "/cdrom" || m.starts_with("/boot"));
+            let system = parts.iter().flat_map(|p| mounts(p)).any(|m| m == "/" || m.starts_with("/run/live") || m.starts_with("/boot"));
             let size = disk["size"].as_u64().unwrap_or(0);
             // An empty card reader is a disk of no size
             if system || size == 0 {

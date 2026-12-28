@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use store::files::{self, FileKind, Library, Offer};
 use store::github::{self, Release};
-use store::{snap, ubuntu, App, Source};
+use store::{snap, debian, App, Source};
 use umfa_store_core as store;
 use umfa_store_install::{self as flatpak, packagekit, Cancellable, CancellableExt, Failure};
 use umfa_store_repo::{self as repo, Repository};
@@ -203,9 +203,9 @@ pub fn sizes(app: &App, installed: &HashSet<String>, disk: &HashMap<String, u64>
     for source in app.sources() {
         let here = app.installed_from(source, installed);
         let on_disk = || {
-            let package = disk.get(&ubuntu::mark(&app.package));
+            let package = disk.get(&debian::mark(&app.package));
             let own = disk.get(&app.id).or(package);
-            let found = if matches!(source, Source::Ubuntu | Source::Repository) { package } else { own };
+            let found = if matches!(source, Source::Debian | Source::Repository) { package } else { own };
             found.copied().unwrap_or(app.installed_size)
         };
         let (download, space, shared) = match source {
@@ -215,7 +215,7 @@ pub fn sizes(app: &App, installed: &HashSet<String>, disk: &HashMap<String, u64>
                 let size = flatpak::size_of(&bundle).unwrap_or_default();
                 (size.download + size.shared_download, size.installed + size.shared_installed, size.shared_download)
             }
-            Source::Ubuntu | Source::Repository => {
+            Source::Debian | Source::Repository => {
                 let (download, space) = store::size::of_package(&app.package);
                 (download, space, 0)
             }
@@ -339,7 +339,7 @@ pub fn opener(app: &App, from: Source) -> Option<Command> {
             let listed = (!app.launcher.is_empty() && !app.launcher.contains('/'))
                 .then(|| Path::new("/usr/share/applications").join(&app.launcher))
                 .filter(|p| p.is_file());
-            listed.or_else(|| ubuntu::desktop_file_of(&app.package)).map(menu_entry)
+            listed.or_else(|| debian::desktop_file_of(&app.package)).map(menu_entry)
         }
     }
 }

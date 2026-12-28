@@ -1,0 +1,9 @@
+#!/bin/sh
+# The live session: "Try or Install" on its own first, then the desktop.
+# "Try" ends this compositor (apps/umfa-welcome), which lets the script go on.
+# Xwayland is for the installer, which runs as root
+kwin_wayland --xwayland --no-lockscreen --exit-with-session /usr/libexec/umfa-welcome-session
+# The language chosen there
+[ -r /etc/default/locale ] && . /etc/default/locale && export LANG
+# Plasma started as its own session file says
+exec sh -c "exec $(sed -n 's/^Exec=//p' /usr/share/wayland-sessions/plasma.desktop | head -1)"

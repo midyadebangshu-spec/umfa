@@ -1,5 +1,5 @@
-//! A missing driver: what Ubuntu recommends and is not installed, and hardware
-//! with nothing driving it. Installing is left to Ubuntu's own tool.
+//! A missing driver: firmware that Debian's `isenkram` names for this computer
+//! and that is not installed, and hardware with nothing driving it.
 
 use crate::space::HELPER;
 use crate::{finish, line, run_all, Check};
@@ -17,7 +17,7 @@ pub struct Wanted {
 
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct Drivers {
-    /// Ubuntu's tool could be asked
+    /// Debian's tool could be asked
     pub known: bool,
     /// Recommended and not installed
     pub wanted: Vec<Wanted>,
@@ -25,28 +25,14 @@ pub struct Drivers {
     pub idle: Vec<&'static str>,
 }
 
-/// The recommended package of each device in `ubuntu-drivers devices`
+/// The firmware packages among those `isenkram-lookup` names, one a line. It also
+/// suggests programs that merely go with a piece of hardware: those are not drivers
 pub fn recommended(said: &str) -> Vec<Wanted> {
-    let mut found = Vec::new();
-    let mut device = String::new();
-    for row in said.lines() {
-        let Some((key, rest)) = row.split_once(':') else {
-            if row.starts_with("==") {
-                device.clear();
-            }
-            continue;
-        };
-        match key.trim() {
-            "model" => device = rest.trim().to_string(),
-            "driver" if rest.trim().ends_with("recommended") => {
-                if let Some(package) = rest.split_whitespace().next() {
-                    found.push(Wanted { device: device.clone(), package: package.to_string() });
-                }
-            }
-            _ => {}
-        }
-    }
-    found
+    said.lines()
+        .map(str::trim)
+        .filter(|p| p.starts_with("firmware-") && p.chars().all(|c| c.is_ascii_alphanumeric() || "-.+".contains(c)))
+        .map(|p| Wanted { device: String::new(), package: p.to_string() })
+        .collect()
 }
 
 /// The kind of a PCI device worth telling about, from its class number
@@ -74,7 +60,7 @@ fn idle() -> Vec<&'static str> {
 
 pub fn read() -> Drivers {
     // It can take ten seconds and more, and prints nothing when nothing is needed
-    let said = finish("ubuntu-drivers", &line(&["devices"]), Duration::from_secs(90)).filter(|done| done.0).map(|done| done.1);
+    let said = finish("isenkram-lookup", &[], Duration::from_secs(90)).filter(|done| done.0).map(|done| done.1);
     let installed = |package: &str| ask("dpkg-query", &["-W", "-f=${db:Status-Status}", package]).is_some_and(|s| s.trim() == "installed");
     let wanted = said.as_deref().map(recommended).unwrap_or_default().into_iter().filter(|w| !installed(&w.package)).collect();
     Drivers { known: said.is_some(), wanted, idle: idle() }
@@ -106,18 +92,18 @@ pub fn diagnose(now: &Drivers) -> Finding {
         return if now.idle.is_empty() { found.maybe() } else { found };
     }
     if let Some(kind) = now.idle.first() {
-        return Finding::wrong(&format!("{kind} has no driver"), "The computer has the hardware but cannot use it.", "Ubuntu has no driver to offer for it right now.",
+        return Finding::wrong(&format!("{kind} has no driver"), "The computer has the hardware but cannot use it.", "Debian has no driver to offer for it right now.",
                                    way(kind, Some((DRIVER, "Driver", "None"))))
             .steps(&["Connect to the internet, by cable or by sharing a phone's connection over USB.", "Install the latest updates, restart, and check again."]);
     }
     if !now.known {
-        return Finding::absent("Drivers cannot be checked here", "Ubuntu's driver tool did not answer.", "");
+        return Finding::absent("Drivers cannot be checked here", "Debian's driver tool did not answer.", "");
     }
     Finding::fine("No driver is missing", "Your hardware has what it needs.", "", way("Found", None))
 }
 
 pub fn sample(which: &str) -> Option<Drivers> {
-    let wanted = vec![Wanted { device: "Sample graphics card".into(), package: "nvidia-driver-580".into() }];
+    let wanted = vec![Wanted { device: "Sample graphics card".into(), package: "firmware-amd-graphics".into() }];
     let fine = Drivers { known: true, ..Drivers::default() };
     Some(match which {
         "driver-wanted" => Drivers { wanted, ..fine },
@@ -171,8 +157,9 @@ mod tests {
 
     #[test]
     fn reads_the_recommended_drivers() {
-        let said = "== /sys/devices/pci0000:00/x ==\nmodalias : pci:v1\nvendor   : Maker\nmodel    : Card A\ndriver   : thing-580 - distro non-free recommended\ndriver   : free-thing - distro free builtin\n== /sys/y ==\nmodel : B\ndriver : other - distro free\n";
-        assert_eq!(recommended(said), [Wanted { device: "Card A".into(), package: "thing-580".into() }]);
+        let said = "firmware-iwlwifi\ntlp\n  firmware-amd-graphics  \nfirmware-x; rm\n";
+        let found: Vec<String> = recommended(said).into_iter().map(|w| w.package).collect();
+        assert_eq!(found, ["firmware-iwlwifi", "firmware-amd-graphics"]);
         assert_eq!((kind("0x030000"), kind("0x028000"), kind("0x060000")), (Some("Graphics"), Some("Wi-Fi"), None));
     }
 

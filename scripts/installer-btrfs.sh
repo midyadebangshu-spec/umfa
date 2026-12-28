@@ -4,9 +4,24 @@
 set -euo pipefail
 dir="${ROOT:-}/etc/calamares/modules"
 
-for name in partition mount; do
-  [[ -f "$dir/$name.conf" ]] || { echo "The installer's $name.conf is not in $dir" >&2; exit 1; }
-done
+[[ -f "$dir/mount.conf" ]] || { echo "The installer's mount.conf is not in $dir" >&2; exit 1; }
+# Debian ships no partition.conf, so Calamares would use what is built into it.
+# luks1: GRUB must open an encrypted disk, and Debian's cannot open the newer kind
+# as it is usually made
+[[ -f "$dir/partition.conf" ]] || cat > "$dir/partition.conf" <<'CONF'
+---
+efi:
+    mountPoint: "/boot/efi"
+    recommendedSize: 300MiB
+    minimumSize: 100MiB
+    label: "EFI"
+userSwapChoices:
+    - none
+    - file
+initialSwapChoice: file
+luksGeneration: luks1
+initialPartitioningChoice: none
+CONF
 
 # Put `text` in place of a top-level key and whatever is listed under it
 set_key() { # file key text
