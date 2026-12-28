@@ -4,7 +4,8 @@ Decided 28 December 2026: Umfa's base becomes Debian, whose rules for passing it
 on are simpler than Ubuntu's. The last Umfa on Ubuntu that was built and
 boot-tested is build 29: tag `ubuntu-build-29`, draft release `build-29`.
 
-This is the plan. Nothing is ported yet, and nothing below has been tried.
+This is the plan. Stage 1 is written on branch `feature/debian` and has not run
+yet; nothing below has been tried.
 
 ## The base: Debian 13 "trixie", stable
 
@@ -65,12 +66,17 @@ took about 80 minutes on Ubuntu.
 | 1. Apps and package | Build in a `debian:trixie` container with backports Rust; fix `depends`; `test-package.sh` on Debian, not updating from build 29's package | The workflow passes with the ISO unticked |
 | 2. Image | The live-build folder, hooks and checks; splash; live user | The boot test reaches the welcome screen and a desktop with the deck |
 | 3. Plasma 6.3 | Fix what differs in the deck, widgets, card mover, popups, title bar, lock screen | Its screenshots match build 29's, plus the newer fixes |
-| 4. Store, Help, updates | Store's "Ubuntu's apps"; Help's driver check (`nvidia-detect`, `isenkram`), internet check and boot-menu name; `51umfa-security`; `os-release` and `check.sh` | Tests pass; each screen seen in the boot test |
+| 4. Store, Help, updates | Store's "Ubuntu's apps"; Help's driver check (`nvidia-detect`, `isenkram`), internet check and boot-menu name; `check.sh` | Tests pass; each screen seen in the boot test |
 | 5. Install to disk | Installer pages, Btrfs layout, encryption, Restore | An installed system starts and passes `check.sh`; Restore brings a day back |
 | 6. Ready to share | GPL source README, release notes, Secure Boot | A build that could be given to someone |
 
 Stage 5 includes what was never tried on Ubuntu either: Restore on an installed
 system, encrypted or not.
+
+Stage 1 also changed what would not have passed its test: the title bar's plugin
+is `org.kde.kwin.aurorae` in Plasma 6.3 (without `.v2`), `os-release` names
+Debian, and `51umfa-security` is gone, as Debian's own update rule does not
+depend on the system's name.
 
 ## Not known until tried
 

@@ -57,7 +57,7 @@ for XDG in "$ROOT/etc/xdg" "$ROOT"/usr/share/kubuntu-default-settings/*-settings
   # (maximise, minimise, close). No side borders; windows still resize at their edges,
   # which needs BorderSizeAuto off
   set_ kdeglobals WM activeFont string "Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
-  set_ kwinrc org.kde.kdecoration2 library string org.kde.kwin.aurorae.v2
+  set_ kwinrc org.kde.kdecoration2 library string org.kde.kwin.aurorae
   set_ kwinrc org.kde.kdecoration2 theme string __aurorae__svg__UmfaDark
   set_ kwinrc org.kde.kdecoration2 ButtonsOnLeft string ""
   set_ kwinrc org.kde.kdecoration2 ButtonsOnRight string AIX

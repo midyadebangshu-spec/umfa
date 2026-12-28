@@ -69,9 +69,10 @@ help, a few hours a week. The product is called Umfa; use no other name.
 
 ## Building and testing the image
 
-- `.github/workflows/build-iso.yml`, started by hand (about 50 minutes), makes a
-  draft release `build-N`. It builds apps inside Ubuntu 26.04 with `--locked`,
-  so keep every `Cargo.lock` current.
+- `.github/workflows/build-iso.yml`, started by hand, builds apps inside Debian
+  13 with backports Rust and `--locked`, so keep every `Cargo.lock` current. It
+  builds and tries the package only: the ISO is not ported yet (`docs/DEBIAN.md`,
+  stage 2).
 - Everything of Umfa's own reaches the image in one package, `umfa-desktop`
   (`scripts/build-package.sh`), so that updates can replace it. An app is in it
   only if that workflow builds it and `scripts/package-files.sh` names it, with

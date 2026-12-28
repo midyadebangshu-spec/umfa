@@ -91,5 +91,5 @@ install -D -m 0644 -t "$setup" branding/png/logo.png branding/png/splash-logo.pn
 for app in videos documents photos winhelper; do
   install -D -m 0644 "apps/umfa-$app/data/mimeapps.list" "$setup/mimeapps/$app.list"
 done
-# The version is filled in now; the Ubuntu release, on the computer it is set up on
+# The version is filled in now; the Debian release, on the computer it is set up on
 sed "s/@VERSION@/$DISTRO_VERSION/g" branding/os-release.in > "$setup/os-release.in"

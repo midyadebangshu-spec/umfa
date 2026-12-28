@@ -27,7 +27,7 @@ take() { # file ours
 
 # ---- Names and pictures ----
 if [[ -e "$ROOT/usr/lib/os-release" ]]; then
-  # Ubuntu's own says which release this is
+  # Debian's own says which release this is
   original="$ROOT/usr/lib/os-release.umfa-orig"
   [[ -e "$original" ]] || original="$ROOT/usr/lib/os-release"
   codename="$(. "$original" && echo "${VERSION_CODENAME:-}")"
@@ -36,11 +36,8 @@ if [[ -e "$ROOT/usr/lib/os-release" ]]; then
   take /usr/lib/os-release "$made"
   rm -f "$made"
 fi
-take /usr/share/pixmaps/kubuntu-logo.png "$SETUP/logo.png" ||
-  install -D -m 0644 "$SETUP/logo.png" "$ROOT/usr/share/pixmaps/kubuntu-logo.png"
-for theme in spinner kubuntu-logo; do
-  take "/usr/share/plymouth/themes/$theme/watermark.png" "$SETUP/splash-logo.png"
-done
+# The splash that shows if ours cannot; there is none to take over where it is not installed
+take /usr/share/plymouth/themes/spinner/watermark.png "$SETUP/splash-logo.png"
 
 # The picture a new account starts with, over Kubuntu's. Copied, not diverted: these
 # are settings files, which dpkg-divert does not handle

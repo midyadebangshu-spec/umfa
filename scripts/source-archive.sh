@@ -66,11 +66,13 @@ three, and are under the same licence as part of them.
 
 The Rust libraries are in \`vendor/\`, each with its own licence.
 
-## Building, on Ubuntu 26.04
+## Building, on Debian 13
 
-From this folder:
+Rust comes from Debian's backports: add trixie-backports to apt's sources first.
+Then, from this folder:
 
-    sudo apt install cargo rustc g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker libmpv-dev libpoppler-glib-dev libpango1.0-dev lld pkg-config
+    sudo apt install -t trixie-backports cargo rustc
+    sudo apt install g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker libmpv-dev libpoppler-glib-dev libpango1.0-dev lld pkg-config
     cargo build --release --offline --locked --manifest-path apps/umfa-welcome/Cargo.toml -p umfa-welcome
     cargo build --release --offline --locked --manifest-path apps/umfa-documents/Cargo.toml -p umfa-documents
     cargo build --release --offline --locked --manifest-path apps/umfa-videos/Cargo.toml -p umfa-videos

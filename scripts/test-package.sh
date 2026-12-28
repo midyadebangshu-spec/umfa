@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Try umfa-desktop as a computer would get it: on a clean Ubuntu 26.04, with only
+# Try umfa-desktop as a computer would get it: on a clean Debian 13, with only
 # the packages it says it needs. Install the last build, update to this one, let
-# Ubuntu and Plasma update over it, and remove it.
+# Debian and Plasma update over it, and remove it.
 # ONLY IN A THROWAWAY CONTAINER: it installs and removes packages.
 # Usage: test-package.sh NEWDIR [PREVIOUSDIR]   (folders holding umfa-desktop_*.deb)
 set -euo pipefail
@@ -35,7 +35,7 @@ shell=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen
 check() {
   [[ "$(dpkg-query -W -f='${db:Status-Status}' umfa-desktop)" == installed ]] || die "umfa-desktop is not fully installed"
   grep -qx 'ID=umfa' /usr/lib/os-release || die "the system does not call itself Umfa"
-  [[ -e /usr/lib/os-release.umfa-orig ]] || die "Ubuntu's own os-release was not kept"
+  [[ -e /usr/lib/os-release.umfa-orig ]] || die "Debian's own os-release was not kept"
   cmp -s "$shell/LockScreen.qml" /usr/share/umfa/lockscreen/LockScreen.qml || die "Plasma's lock screen is showing"
   for f in /usr/lib/os-release "$shell/LockScreen.qml"; do
     [[ "$(dpkg-divert --listpackage "$f")" == umfa-desktop ]] || die "an update would replace $f"
@@ -67,7 +67,7 @@ grep '^umfa-desktop:' "$work/apt.log" || true
 check
 grep -qx 'theme=__aurorae__svg__UmfaDark' /etc/xdg/kwinrc && [[ -f /usr/share/aurorae/themes/UmfaDark/decoration.svg ]] ||
   die "the title bar is not set"
-ls /usr/lib/*/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so >/dev/null || die "nothing draws the title bar"
+ls /usr/lib/*/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.so >/dev/null || die "nothing draws the title bar"
 
 if keyring="$(ls "$1"/umfa-keyring_*.deb 2>/dev/null)"; then
   step "The update source and its keys"
@@ -77,11 +77,11 @@ if keyring="$(ls "$1"/umfa-keyring_*.deb 2>/dev/null)"; then
   [[ -s /etc/apt/sources.list.d/umfa.sources && -s /usr/share/keyrings/umfa-archive-keyring.gpg ]] || die "the source is missing"
 fi
 
-# Asked of the updater itself: under Umfa's name it would take none (51umfa-security)
-step "Automatic updates still take Ubuntu's security fixes"
+# Asked of the updater itself, which must not be put off by Umfa's name
+step "Automatic updates still take Debian's security fixes"
 apt-get install -y -qq --no-install-recommends unattended-upgrades >"$work/apt.log" 2>&1 ||
   { tail -40 "$work/apt.log"; die "unattended-upgrades could not be installed"; }
-python3 - <<'PY' || die "Ubuntu's security updates would not be installed on Umfa"
+python3 - <<'PY' || die "Debian's security updates would not be installed on Umfa"
 import importlib.machinery, importlib.util, sys, apt_pkg
 apt_pkg.init_config()
 loader = importlib.machinery.SourceFileLoader("uu", "/usr/bin/unattended-upgrade")
@@ -89,7 +89,8 @@ uu = importlib.util.module_from_spec(importlib.util.spec_from_loader("uu", loade
 loader.exec_module(uu)
 allowed = [a + "," for a in uu.get_allowed_origins()]
 print(*allowed, sep="\n")
-sys.exit(0 if any("o=Ubuntu," in a and f"a={uu.get_distro_codename()}-security," in a for a in allowed) else 1)
+codename = f"codename={uu.get_distro_codename()}-security,"
+sys.exit(0 if any(codename in a and "label=Debian-Security," in a for a in allowed) else 1)
 PY
 
 step "Every program finds its libraries"
@@ -118,7 +119,7 @@ for p in welcome first-run search winhelper store settings monitor calculator re
 done
 [[ -z "$failed" ]] || die "these screens did not load:$failed"
 
-step "Ubuntu and Plasma update over it"
+step "Debian and Plasma update over it"
 owner="$(dpkg-query -S "$shell/LockScreen.qml" | grep -v '^diversion ' | head -1 | cut -d: -f1)"
 echo "The lock screen is from $owner"
 apt-get install -y -qq --reinstall base-files "$owner" >"$work/apt.log" 2>&1 ||
@@ -127,7 +128,7 @@ check
 
 step "Remove Umfa"
 apt-get remove -y -qq umfa-desktop >"$work/apt.log" 2>&1 || { tail -40 "$work/apt.log"; die "it could not be removed"; }
-grep -qx 'ID=ubuntu' /usr/lib/os-release || die "Ubuntu's name did not come back"
+grep -qx 'ID=debian' /usr/lib/os-release || die "Debian's name did not come back"
 [[ -e "$shell/LockScreen.qml" ]] || die "Plasma's lock screen did not come back"
 ! dpkg-divert --list | grep -q umfa-desktop || die "diversions are left behind"
 
