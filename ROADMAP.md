@@ -193,12 +193,15 @@ Until that is done Okular stays in the image, for forms.
 ## For the future: task cards for terminal tools (added 27 December 2026)
 
 A simple screen for one job of a terminal program, so nobody has to type the
-command. Not started. Build it after installing has been tested.
+command. Not started. Build it after installing has been tested. The plan:
+`docs/TOOL-CARDS.md`.
 
 1. A card is a small description file: the program, a few fields (file, choice,
    slider, tick) and how they make the command. One QML screen draws any card.
 2. A card is one job, not a whole program. AI may draft one from the program's
-   help; a person checks it before it ships. No screens made automatically.
+   help; a person checks it before it ships. No card is made automatically.
+   After version 1, an **Advanced** form reads the help of a tool the person
+   installed; it cannot protect files as cards do (added 28 December 2026).
 3. Start with about ten tools. Where a good app already exists (HandBrake for
    video), the Store offers that first.
 4. Shows the exact command. Runs without a shell and never as administrator.
@@ -214,6 +217,31 @@ with), quality, output file, the command shown, one Convert button.
 - If the output file exists, `ffmpeg` waits for a typed answer: ask on the
   screen first, or the card hangs.
 - Show progress and a Cancel button.
+
+### A small model to help the Advanced form (added 28 December 2026)
+
+Not tested yet. The model **chooses and explains, and never writes a command**:
+it picks the options most people need, rewords their help lines, and matches a
+request ("resume a broken download") to an option. It may answer only with
+options that are in the tool's help. The original line stays visible and the
+warning stays. Optional download, off by default, runs on the computer. Cards
+for popular tools are drafted while Umfa is built and checked by a person, so
+they need no model on the user's computer.
+
+Models to try (sizes and licences from Ollama's library, 28 December 2026):
+
+| Model | Size | Licence | Note |
+|---|---|---|---|
+| Qwen3 0.6B (`qwen3:0.6b`) | 0.52 GB | Apache 2.0 | The lightest |
+| Qwen3 1.7B (`qwen3:1.7b`) | 1.36 GB | Apache 2.0 | |
+| Llama 3.2 1B (`llama3.2:1b`) | 1.3 GB | Meta's own, with conditions | Already on the development PC |
+| Granite 4 350M (`granite4:350m`) | 0.71 GB | Apache 2.0 | Spare, if small matters most |
+| Qwen3.5 0.8B (`qwen3.5:0.8b`) | 1.32 GB | Apache 2.0 | Needs Ollama 0.30 or newer (the PC has 0.14.1) |
+
+The test: give each model the help of `curl` and `rsync`; it picks the common
+options and matches plain requests. Write the answer key first. Record right
+answers, time and memory, on the 4 GB development PC. No command is run. If none
+does well, the plain options form stays.
 
 ## For the future: Umfa Help (added 27 December 2026)
 
