@@ -5,7 +5,7 @@ brightness and battery, opened from the panel.
 
 - The widget: `overlay/usr/share/plasma/plasmoids/org.umfa.quick/`
 - What it reads and changes through: this program, `umfa-quick`
-  (`status`, `set <what> <value>`, `open <page>`)
+  (`status`, `set <what> <value>`, `open <page>`, `pair <address>`)
 
 It stands in the screen's corner, with round buttons on top (screenshot,
 settings, lock, power) and two standing sliders at the side. It is drawn on the
@@ -17,6 +17,22 @@ A place the computer does not have (no battery, no Bluetooth) is left out.
 
 The **Phone** tile opens a phone screen inside the popup: ring, send files,
 pair. It and Settings' Phone page share `src/phone.rs`.
+
+## The Bluetooth card
+
+A card comes up in the corner when a device connects (not with do not disturb on,
+not for phones or computers). The arrow on the **Bluetooth** tile opens it to add
+a device; only then does it look for new ones. KDE's own page is its gear.
+
+- `BluetoothWatch.qml` decides what comes up, through KDE's `BluezQt`;
+  `BluetoothCard.qml` and `BluetoothStage.qml` draw it.
+- A keyboard's code is given only to whoever pairs it, so `umfa-quick pair`
+  does that, through `bluetoothctl` (`src/pair.rs`). It never says yes to a question.
+- The pictures: `scripts/build-bluetooth-art.py`.
+- Try it with pretend devices: `design/bluetooth/preview.sh`; check it with
+  `design/bluetooth/preview.sh test`.
+
+Not yet tried in Plasma or with a real device.
 
 ## Try it on any PC
 

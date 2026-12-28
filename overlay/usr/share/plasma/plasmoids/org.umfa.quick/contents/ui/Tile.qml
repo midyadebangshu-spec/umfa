@@ -9,6 +9,7 @@ Item {
     property bool active: false
     // It has a settings page: an arrow on the right opens it
     property bool more: false
+    property string moreName: title + " settings"
     signal clicked()
     signal openMore()
     // Offers help on a right click or the menu key, where this is something Help looks at
@@ -72,7 +73,7 @@ Item {
             width: 28
             activeFocusOnTab: tile.more
             Accessible.role: Accessible.Button
-            Accessible.name: tile.title + " settings"
+            Accessible.name: tile.moreName
             Keys.onReturnPressed: tile.openMore()
             Rectangle { width: 1; height: 28; anchors.verticalCenter: parent.verticalCenter; color: view.rim }
             Glyph { anchors.centerIn: parent; mark: "next"; size: 14; color: hit.containsMouse || arrow.activeFocus ? view.ink : view.muted }

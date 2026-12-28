@@ -25,6 +25,8 @@ PlasmoidItem {
         }
     ]
 
+    // A hiding deck stays while the panel above it is open
+    Plasmoid.status: popup.visible ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.ActiveStatus
     // The panel button, to know how tall the panel is
     property Item button: null
     // A shortcut "expands" the widget: open our own popup instead
@@ -68,6 +70,10 @@ PlasmoidItem {
                     return
                 }
                 try { root.status = JSON.parse(data.stdout) } catch (e) {}
+            } else if (source === "umfa-quick pair state") {
+                bluetooth.progress(data.stdout)
+            } else if (source.startsWith("umfa-quick pair ")) {
+                bluetooth.ran(source.slice("umfa-quick pair ".length), data["exit code"] === 0)
             } else if (source.startsWith("umfa-quick set ")) {
                 root.read()
             } else if (source.startsWith("umfa-quick phone ")) {
@@ -122,6 +128,47 @@ PlasmoidItem {
         }
         notices.save()
         now = new Date()
+    }
+
+    // Bluetooth: a card in the corner when a device connects, and to add one
+    Loader { id: link; source: "BluetoothLink.qml" }
+    BluetoothWatch {
+        id: bluetooth
+        manager: link.item ? link.item.manager : null
+        hushed: root.quiet
+        onRun: command => shell.connectSource(command)
+        onShownChanged: if (shown) config.connectSource(root.readWallpaper)
+    }
+    PlasmaCore.Dialog {
+        id: cardWindow
+        visible: bluetooth.shown || stage.out > 0.01
+        type: PlasmaCore.Dialog.Notification
+        location: PlasmaCore.Types.Floating
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        hideOnWindowDeactivate: false
+        // A card that comes by itself must not take the keyboard from what is being typed
+        flags: bluetooth.adding ? Qt.WindowStaysOnTopHint : Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+        readonly property var screenArea: Plasmoid.containment.screenGeometry
+        // In the corner, or beside Quick Settings while that stands there
+        x: popup.visible ? popup.x + popup.room - width + stage.gap : screenArea.x + screenArea.width - width
+        y: screenArea.y + screenArea.height - height
+        onVisibleChanged: if (visible && bluetooth.adding) requestActivate()
+
+        mainItem: BluetoothStage {
+            id: stage
+            width: implicitWidth
+            height: implicitHeight
+            watch: bluetooth
+            dark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+            motion: Kirigami.Units.longDuration > 0 ? 1 : 0
+            wallpaper: root.wallpaper
+            screenSize: Qt.size(cardWindow.screenArea.width, cardWindow.screenArea.height)
+            origin: Qt.point(cardWindow.x - cardWindow.screenArea.x, cardWindow.y - cardWindow.screenArea.y)
+            onSettings: {
+                bluetooth.close()
+                shell.connectSource("umfa-quick open bluetooth")
+            }
+        }
     }
 
     compactRepresentation: MouseArea {
@@ -219,7 +266,12 @@ PlasmoidItem {
                 }
                 onOpen: what => {
                     popup.visible = false
-                    shell.connectSource("umfa-quick open " + what)
+                    // The arrow on Bluetooth looks for a new device; KDE's page is a
+                    // button on that card
+                    if (what === "bluetooth" && bluetooth.manager) {
+                        config.connectSource(root.readWallpaper)
+                        bluetooth.add()
+                    } else shell.connectSource("umfa-quick open " + what)
                 }
             }
         }

@@ -128,6 +128,7 @@ Item {
                         detail: entry.detail || ""
                         active: entry.on === true
                         more: !!entry.more
+                        moreName: entry.key === "bluetooth" ? "Add a Bluetooth device" : title + " settings"
                         // A phone is not switched: it has a screen of its own here
                         onClicked: {
                             if (entry.key !== "phone") view.change(entry.key, view.onOff(!entry.on))

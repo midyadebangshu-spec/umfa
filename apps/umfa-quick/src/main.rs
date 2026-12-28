@@ -1,6 +1,8 @@
 //! umfa-quick status
 //! umfa-quick glance                       only Wi-Fi, Bluetooth and battery
 //! umfa-quick set <what> <value>
+//! umfa-quick pair <address>              a keyboard, whose code has to be typed
+//! umfa-quick pair state                  what that pairing has heard
 //! umfa-quick phone search
 //! umfa-quick phone <pair|accept|cancel|ring> <id>
 //! umfa-quick phone send <id> <file address>...
@@ -12,7 +14,7 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, Instant};
-use umfa_quick::{apply, glance, page, phone, pretend, pretend_phone, sample, status, Change};
+use umfa_quick::{apply, glance, page, pair, phone, pretend, pretend_phone, sample, status, Change};
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -31,6 +33,11 @@ fn main() -> ExitCode {
             None => Err("Unknown setting or value.".into()),
         },
         ["open", what] => open(what),
+        ["pair", "state"] => {
+            println!("{}", pair::state());
+            Ok(())
+        }
+        ["pair", address] => pair::run(address),
         ["phone", what] => phone::run(what, "", ""),
         ["phone", what, id, files @ ..] => phone::run(what, id, &files.join("\n")),
         ["watch", folder] => watch(Path::new(folder), false),

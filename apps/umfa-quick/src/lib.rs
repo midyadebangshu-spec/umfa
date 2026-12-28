@@ -4,6 +4,7 @@
 //! Something this computer does not have (no battery, no Bluetooth) is `null`,
 //! and the panel leaves its place out. Every call out has a time limit.
 
+pub mod pair;
 pub mod phone;
 
 use serde_json::{json, Value};
