@@ -13,12 +13,20 @@ PlasmoidItem {
     id: root
     toolTipMainText: "Apps"
     toolTipSubText: ""
-    preferredRepresentation: compactRepresentation
+    // The panel button is all the widget is to Plasma, so that Plasma has no popup of its
+    // own to open. With a "compact" button and a "full" popup, the Windows key showed
+    // Plasma's empty popup on top of our box
+    preferredRepresentation: fullRepresentation
+    compactRepresentation: null
+    activationTogglesExpanded: false
 
     // The panel button, to know where the box belongs
     property Item button: null
-    // The Windows key "expands" the widget: open or close our own box instead
-    onExpandedChanged: if (expanded) { expanded = false; popup.visible = !popup.visible }
+    // The Windows key: open or close our own box
+    Connections {
+        target: Plasmoid
+        function onActivated() { popup.visible = !popup.visible }
+    }
 
     property var apps: []
     property url wallpaper
@@ -45,7 +53,7 @@ PlasmoidItem {
     // Read once at the start so the box opens full, and again each time it opens
     Component.onCompleted: shell.connectSource("umfa-apps list")
 
-    compactRepresentation: MouseArea {
+    fullRepresentation: MouseArea {
         id: press
         Layout.minimumWidth: 44
         Layout.preferredWidth: 44
@@ -67,7 +75,6 @@ PlasmoidItem {
             color: Kirigami.Theme.textColor
         }
     }
-    fullRepresentation: Item {}
 
     // Stands just above its button, on the same glass as the deck
     PlasmaCore.Dialog {
