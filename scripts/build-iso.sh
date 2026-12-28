@@ -94,104 +94,107 @@ chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
   SKIP_RESTRICTED="${SKIP_RESTRICTED:-1}" /bin/bash /root/umfa/scripts/customize-chroot.sh
 
 step "Check the result"
+# Every check runs before the build stops: a run takes an hour, so one should
+# name all that is wrong
+bad=
 installed() { chroot "$ROOTFS" dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
 for p in plasma-desktop calamares firefox flatpak plasma-firewall plasma-vault kde-config-flatpak cryptsetup cryptsetup-initramfs restic memtest86+; do
-  installed "$p" || { echo "Missing package: $p" >&2; exit 1; }
+  installed "$p" || { echo "Missing package: $p" >&2; bad=1; }
 done
 chroot "$ROOTFS" flatpak info --system org.onlyoffice.desktopeditors >/dev/null ||
-  { echo "ONLYOFFICE is not installed" >&2; exit 1; }
+  { echo "ONLYOFFICE is not installed" >&2; bad=1; }
 chroot "$ROOTFS" flatpak info --system org.mozilla.thunderbird >/dev/null ||
-  { echo "Thunderbird is not installed" >&2; exit 1; }
-! installed libreoffice-core || { echo "LibreOffice is still installed" >&2; exit 1; }
-installed umfa-desktop || { echo "Missing package: umfa-desktop" >&2; exit 1; }
-grep -qx 'ID=umfa' "$ROOTFS/usr/lib/os-release" || { echo "The system does not call itself Umfa" >&2; exit 1; }
+  { echo "Thunderbird is not installed" >&2; bad=1; }
+! installed libreoffice-core || { echo "LibreOffice is still installed" >&2; bad=1; }
+installed umfa-desktop || { echo "Missing package: umfa-desktop" >&2; bad=1; }
+grep -qx 'ID=umfa' "$ROOTFS/usr/lib/os-release" || { echo "The system does not call itself Umfa" >&2; bad=1; }
 # With keys and an address, the computer knows where its updates come from
 if compgen -G "$WORK/pkg/umfa-keyring_*.deb" >/dev/null; then
   installed umfa-keyring && [[ -s "$ROOTFS/etc/apt/sources.list.d/umfa.sources" ]] ||
-    { echo "The update source is missing" >&2; exit 1; }
+    { echo "The update source is missing" >&2; bad=1; }
 else
   echo "No keys or address: this image gets no updates for Umfa's own apps"
 fi
 # Ubuntu's and Plasma's updates go beside these, not over them
 for f in /usr/lib/os-release /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreen.qml; do
   [[ "$(chroot "$ROOTFS" dpkg-divert --listpackage "$f")" == umfa-desktop ]] ||
-    { echo "An update would replace Umfa's $f" >&2; exit 1; }
+    { echo "An update would replace Umfa's $f" >&2; bad=1; }
 done
 grep -q umfa-welcome-session "$ROOTFS/usr/libexec/start-kubuntu-live-env" ||
-  { echo "The live session does not start the Umfa welcome screen" >&2; exit 1; }
+  { echo "The live session does not start the Umfa welcome screen" >&2; bad=1; }
 # The live user is "umfa": name whatever still expects the old one
 grep -rIl /home/kubuntu "$ROOTFS/etc" "$ROOTFS/usr/bin" "$ROOTFS/usr/sbin" "$ROOTFS/usr/libexec" 2>/dev/null |
   sed "s|^$ROOTFS|WARNING: still expects /home/kubuntu: |" || true
 grep -rnIiE '(user(name)?|login)[^#]*:[[:space:]]*"?kubuntu"?[[:space:]]*$' "$ROOTFS/etc/calamares" 2>/dev/null |
   sed "s|^$ROOTFS|WARNING: the installer names the user: |" || true
 grep -rhs '^Name.*Kubuntu' "$ROOTFS/usr/share/wayland-sessions" "$ROOTFS/usr/share/xsessions" &&
-  { echo "A desktop on the login screen still says Kubuntu" >&2; exit 1; }
-chroot "$ROOTFS" ldd /usr/bin/umfa-welcome | grep 'not found' && { echo "umfa-welcome is missing libraries" >&2; exit 1; }
-chroot "$ROOTFS" ldd /usr/bin/umfa-first-run | grep 'not found' && { echo "umfa-first-run is missing libraries" >&2; exit 1; }
-chroot "$ROOTFS" ldd /usr/bin/umfa-search | grep 'not found' && { echo "umfa-search is missing libraries" >&2; exit 1; }
+  { echo "A desktop on the login screen still says Kubuntu" >&2; bad=1; }
+chroot "$ROOTFS" ldd /usr/bin/umfa-welcome | grep 'not found' && { echo "umfa-welcome is missing libraries" >&2; bad=1; }
+chroot "$ROOTFS" ldd /usr/bin/umfa-first-run | grep 'not found' && { echo "umfa-first-run is missing libraries" >&2; bad=1; }
+chroot "$ROOTFS" ldd /usr/bin/umfa-search | grep 'not found' && { echo "umfa-search is missing libraries" >&2; bad=1; }
 # Quick Settings' widget is no use without its program
-[[ -x "$ROOTFS/usr/bin/umfa-quick" ]] || { echo "umfa-quick is missing" >&2; exit 1; }
+[[ -x "$ROOTFS/usr/bin/umfa-quick" ]] || { echo "umfa-quick is missing" >&2; bad=1; }
 # Backup's daily run, and its timer switched on for every person
 [[ -x "$ROOTFS/usr/bin/umfa-backup-daily" && -L "$ROOTFS/etc/systemd/user/timers.target.wants/umfa-backup.timer" ]] ||
-  { echo "Backup's daily run is not set up" >&2; exit 1; }
+  { echo "Backup's daily run is not set up" >&2; bad=1; }
 [[ -L "$ROOTFS/etc/systemd/user/timers.target.wants/umfa-help-watch.timer" ]] ||
-  { echo "Help's daily check is not set up" >&2; exit 1; }
+  { echo "Help's daily check is not set up" >&2; bad=1; }
 [[ "$(readlink "$ROOTFS/etc/systemd/system/fwupd-refresh.timer")" == /dev/null ]] ||
-  { echo "Firmware news would be fetched without being asked for" >&2; exit 1; }
+  { echo "Firmware news would be fetched without being asked for" >&2; bad=1; }
 # Likewise the weather widget, which fetches with curl
-[[ -x "$ROOTFS/usr/bin/umfa-weather" ]] || { echo "umfa-weather is missing" >&2; exit 1; }
-[[ -s "$ROOTFS/usr/share/umfa/cities.tsv" ]] || { echo "The weather widget's list of cities is missing" >&2; exit 1; }
+[[ -x "$ROOTFS/usr/bin/umfa-weather" ]] || { echo "umfa-weather is missing" >&2; bad=1; }
+[[ -s "$ROOTFS/usr/share/umfa/cities.tsv" ]] || { echo "The weather widget's list of cities is missing" >&2; bad=1; }
 # A .exe or .msi opens in our helper, which needs Wine. wine-binfmt would run some without asking
-[[ -x "$ROOTFS/usr/bin/umfa-winhelper" ]] || { echo "umfa-winhelper is missing" >&2; exit 1; }
-chroot "$ROOTFS" ldd /usr/bin/umfa-winhelper | grep 'not found' && { echo "umfa-winhelper is missing libraries" >&2; exit 1; }
-installed wine || { echo "Missing package: wine" >&2; exit 1; }
-! installed wine-binfmt || { echo "wine-binfmt is installed" >&2; exit 1; }
+[[ -x "$ROOTFS/usr/bin/umfa-winhelper" ]] || { echo "umfa-winhelper is missing" >&2; bad=1; }
+chroot "$ROOTFS" ldd /usr/bin/umfa-winhelper | grep 'not found' && { echo "umfa-winhelper is missing libraries" >&2; bad=1; }
+installed wine || { echo "Missing package: wine" >&2; bad=1; }
+! installed wine-binfmt || { echo "wine-binfmt is installed" >&2; bad=1; }
 grep -qx 'application/x-msi=org.umfa.winhelper.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
-  { echo "Windows files do not open in umfa-winhelper" >&2; exit 1; }
+  { echo "Windows files do not open in umfa-winhelper" >&2; bad=1; }
 grep -qx 'video/mp4=org.umfa.videos.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
-  { echo "Films do not open in umfa-videos" >&2; exit 1; }
+  { echo "Films do not open in umfa-videos" >&2; bad=1; }
 grep -qx 'application/pdf=org.umfa.documents.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
-  { echo "PDF files do not open in umfa-documents" >&2; exit 1; }
+  { echo "PDF files do not open in umfa-documents" >&2; bad=1; }
 grep -qx 'image/jpeg=org.umfa.photos.desktop' "$ROOTFS/etc/xdg/mimeapps.list" ||
-  { echo "Photos do not open in umfa-photos" >&2; exit 1; }
+  { echo "Photos do not open in umfa-photos" >&2; bad=1; }
 for p in umfa-store umfa-store-repo umfa-uninstall umfa-settings umfa-settings-dns umfa-settings-disk umfa-monitor umfa-calculator umfa-apps umfa-restore umfa-restore-helper umfa-widgets umfa-quicklook umfa-videos umfa-metadata umfa-documents umfa-photos umfa-help umfa-help-helper umfa-help-watch; do
-  [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing" >&2; exit 1; }
-  chroot "$ROOTFS" ldd "/usr/bin/$p" | grep 'not found' && { echo "$p is missing libraries" >&2; exit 1; }
+  [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing" >&2; bad=1; }
+  chroot "$ROOTFS" ldd "/usr/bin/$p" | grep 'not found' && { echo "$p is missing libraries" >&2; bad=1; }
 done
 # Programs the Store runs, and the list of apps it shows
 for p in appstreamcli curl pkexec; do
-  [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing; the Store needs it" >&2; exit 1; }
+  [[ -x "$ROOTFS/usr/bin/$p" ]] || { echo "$p is missing; the Store needs it" >&2; bad=1; }
 done
 for p in wpctl pw-dump pw-play pw-record nmcli rfkill ping snapper dolphin xdg-open xdg-user-dir \
          bluetoothctl lpstat lp cancel cupsenable cupsaccept udisksctl lsblk kscreen-doctor kcmshell6 modprobe \
          ffprobe xdg-mime ubuntu-drivers flatpak busctl fwupdmgr; do
-  [[ -x "$ROOTFS/usr/bin/$p" || -x "$ROOTFS/usr/sbin/$p" ]] || { echo "$p is missing; Help needs it" >&2; exit 1; }
+  [[ -x "$ROOTFS/usr/bin/$p" || -x "$ROOTFS/usr/sbin/$p" ]] || { echo "$p is missing; Help needs it" >&2; bad=1; }
 done
 [[ -x "$ROOTFS/usr/share/kio/servicemenus/umfa-help-media.desktop" ]] ||
-  { echo "A right click on a video offers no help" >&2; exit 1; }
+  { echo "A right click on a video offers no help" >&2; bad=1; }
 [[ -L "$ROOTFS/etc/systemd/system/multi-user.target.wants/umfa-restore-setup.service" ]] ||
-  { echo "Restore would not be set up on an installed system" >&2; exit 1; }
+  { echo "Restore would not be set up on an installed system" >&2; bad=1; }
 # "Get help" on the deck's icons
 [[ -L "$ROOTFS/etc/systemd/system/multi-user.target.wants/umfa-deck-menus.service" && -L "$ROOTFS/etc/systemd/system/paths.target.wants/umfa-deck-menus.path" ]] ||
-  { echo "The deck's menus would not be kept up" >&2; exit 1; }
+  { echo "The deck's menus would not be kept up" >&2; bad=1; }
 for id in org.kde.dolphin firefox org.onlyoffice.desktopeditors org.umfa.store org.umfa.settings; do
   grep -qs '^Exec=umfa-help --about=apps:' "$ROOTFS/var/lib/umfa/deck/applications/$id.desktop" ||
-    { echo "$id on the deck offers no help" >&2; exit 1; }
+    { echo "$id on the deck offers no help" >&2; bad=1; }
 done
 # Uninstall on a right click: the box that asks, and only where an app can go
-[[ -x "$ROOTFS/usr/bin/kdialog" ]] || { echo "Uninstall could not ask first" >&2; exit 1; }
+[[ -x "$ROOTFS/usr/bin/kdialog" ]] || { echo "Uninstall could not ask first" >&2; bad=1; }
 grep -qs '^Exec=umfa-uninstall /usr/share/applications/firefox.desktop' "$ROOTFS/var/lib/umfa/deck/applications/firefox.desktop" ||
-  { echo "Firefox on the deck offers no Uninstall" >&2; exit 1; }
+  { echo "Firefox on the deck offers no Uninstall" >&2; bad=1; }
 if grep -qs '^Exec=umfa-uninstall' "$ROOTFS"/var/lib/umfa/deck/applications/{org.kde.dolphin,org.umfa.settings,org.umfa.store}.desktop; then
-  echo "The deck offers to uninstall what Umfa needs" >&2; exit 1
+  echo "The deck offers to uninstall what Umfa needs" >&2; bad=1
 fi
 # Startup: the boot menu's restore and memory test, and what Help repairs it with
-[[ -x "$ROOTFS/etc/grub.d/15_umfa_restore" ]] || { echo "The boot menu has no earlier days" >&2; exit 1; }
+[[ -x "$ROOTFS/etc/grub.d/15_umfa_restore" ]] || { echo "The boot menu has no earlier days" >&2; bad=1; }
 # Called mt86+x64 since memtest86+ 8, as apps/umfa-help looks for it
 [[ -e "$ROOTFS/boot/mt86+x64" || -e "$ROOTFS/boot/memtest86+x64.efi" ]] ||
-  { echo "The memory test is missing" >&2; chroot "$ROOTFS" dpkg -L memtest86+ >&2; exit 1; }
-for p in usr/sbin/chroot usr/sbin/update-grub usr/sbin/update-initramfs usr/sbin/blkid usr/bin/lsblk usr/bin/mount usr/bin/umount; do
-  [[ -e "$ROOTFS/$p" || -L "$ROOTFS/$p" ]] || { echo "/$p is missing; Help needs it" >&2; exit 1; }
+  { echo "The memory test is missing" >&2; chroot "$ROOTFS" dpkg -L memtest86+ >&2 || true; bad=1; }
+for p in usr/bin/chroot usr/sbin/update-grub usr/sbin/update-initramfs usr/sbin/blkid usr/bin/lsblk usr/bin/mount usr/bin/umount; do
+  [[ -e "$ROOTFS/$p" || -L "$ROOTFS/$p" ]] || { echo "/$p is missing; Help needs it" >&2; bad=1; }
 done
 # An installed system makes its own startup image; make one to see that ours goes in
 kernel="$(ls "$ROOTFS/usr/lib/modules" | sort -V | tail -1)"
@@ -199,27 +202,28 @@ chroot "$ROOTFS" mkinitramfs -o /tmp/umfa-initrd "$kernel"
 chroot "$ROOTFS" lsinitramfs /tmp/umfa-initrd > "$WORK/initrd.list"
 rm "$ROOTFS/tmp/umfa-initrd"
 for f in scripts/local-bottom/umfa-restore bin/umfa-restore-helper bin/btrfs bin/blkid; do
-  grep -q "$f\$" "$WORK/initrd.list" || { echo "The startup image lacks $f" >&2; exit 1; }
+  grep -q "$f\$" "$WORK/initrd.list" || { echo "The startup image lacks $f" >&2; bad=1; }
 done
 compgen -G "$ROOTFS/var/lib/flatpak/appstream/flathub/*/active/appstream.xml" >/dev/null ||
-  { echo "Flathub's list of apps is missing; the Store would be empty" >&2; exit 1; }
+  { echo "Flathub's list of apps is missing; the Store would be empty" >&2; bad=1; }
 # What search relies on: KDE's launcher and one .desktop file per settings page
-[[ -x "$ROOTFS/usr/bin/kioclient" ]] || { echo "kioclient is missing; search cannot start apps" >&2; exit 1; }
+[[ -x "$ROOTFS/usr/bin/kioclient" ]] || { echo "kioclient is missing; search cannot start apps" >&2; bad=1; }
 echo "Settings pages search can find: $(find "$ROOTFS/usr/share/applications" -name 'kcm_*.desktop' | wc -l)"
-compgen -G "$ROOTFS/usr/share/applications/kcm_*.desktop" >/dev/null || { echo "No settings pages for search" >&2; exit 1; }
-! installed snapd || { echo "snapd is still installed" >&2; exit 1; }
+compgen -G "$ROOTFS/usr/share/applications/kcm_*.desktop" >/dev/null || { echo "No settings pages for search" >&2; bad=1; }
+! installed snapd || { echo "snapd is still installed" >&2; bad=1; }
 chroot "$ROOTFS" dpkg-query -W > "$OUT/packages.manifest"
 
 # The home widget reads the chosen search engine through these
-[[ -x "$ROOTFS/usr/bin/kreadconfig6" ]] || { echo "kreadconfig6 is missing" >&2; exit 1; }
+[[ -x "$ROOTFS/usr/bin/kreadconfig6" ]] || { echo "kreadconfig6 is missing" >&2; bad=1; }
 compgen -G "$ROOTFS/usr/lib/*/qt6/qml/org/kde/plasma/plasma5support/qmldir" >/dev/null ||
-  { echo "plasma5support is missing; the home widget would not load" >&2; exit 1; }
+  { echo "plasma5support is missing; the home widget would not load" >&2; bad=1; }
 
 # Everything the overlay touches must belong to root
-(cd overlay && find . -print) | while read -r p; do
+while read -r p; do
   [[ -e "$ROOTFS/$p" ]] || continue
-  [[ "$(stat -c %u "$ROOTFS/$p")" == 0 ]] || { echo "Not owned by root: /${p#./}" >&2; exit 1; }
-done
+  [[ "$(stat -c %u "$ROOTFS/$p")" == 0 ]] || { echo "Not owned by root: /${p#./}" >&2; bad=1; }
+done < <(cd overlay && find . -print)
+[[ -z "$bad" ]] || { echo "The image is not as it should be: see above" >&2; exit 1; }
 
 # The live system boots from the ISO's own initrd, so the splash (and the live
 # user's name) have to be added there too.

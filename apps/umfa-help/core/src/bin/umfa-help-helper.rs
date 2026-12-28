@@ -136,8 +136,10 @@ fn mend(device: &str) -> Result<(), String> {
     let command = startup::reinstall(&fstab, &folders, Path::new("/sys/firmware/efi").exists(), disk_of(starts_from).as_deref())?;
     let mut inside = vec![AT];
     inside.extend(command.iter().map(String::as_str));
-    must(run("/usr/sbin/chroot", &inside), "grub-install")?;
-    must(run("/usr/sbin/chroot", &[AT, "update-grub"]), "update-grub")
+    // Ubuntu 26.04 has chroot in bin; before that it was in sbin
+    let chroot = if Path::new("/usr/bin/chroot").exists() { "/usr/bin/chroot" } else { "/usr/sbin/chroot" };
+    must(run(chroot, &inside), "grub-install")?;
+    must(run(chroot, &[AT, "update-grub"]), "update-grub")
 }
 
 fn repair_startup() -> Result<(), String> {
