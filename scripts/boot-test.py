@@ -104,6 +104,19 @@ def click(x, y):
 def shot(name):
     print(name, qmp("screendump", filename=f"{out}/{name}.png", format="png"), flush=True)
 
+def call_deck(edge_shot, hover_shot):
+    """The deck hides itself. KWin brings it back when the pointer goes on pushing at
+    the screen's edge: one jump there is not enough. y=800 is the last row of pixels"""
+    for i in range(15):
+        move(412 + 3 * (i % 2), 800)
+        time.sleep(0.1)
+    time.sleep(2)
+    shot(edge_shot)
+    move(412, 785)
+    move(412, 768)  # over the second app, for the water drop
+    time.sleep(8)
+    shot(hover_shot)
+
 def button_in(width, height, pixels):
     """The middle of the lowest of Umfa's main buttons in a picture of the dark desktop:
     a run of the accent yellow with the window's dark on both sides of it. The wallpaper
@@ -235,11 +248,7 @@ def run_diagnosis():
     else:
         print("the diagnosis did not finish", flush=True)
     shot("after-diagnosis")
-    move(412, 799)  # the deck hides itself: touch the screen's edge to call it
-    time.sleep(3)
-    move(412, 768)  # over the second app, for the water drop
-    time.sleep(8)
-    shot("hover")
+    call_deck("deck-edge-after", "hover-after")
 
 try:
     for minute in range(1, minutes + 1):
@@ -254,6 +263,10 @@ try:
         shot(f"minute-{minute:02d}")
         if minute == TRY_AFTER:
             click(*TRY_BUTTON)
+    call_deck("deck-edge", "hover")
+    move(640, 400)  # away again: it should hide
+    time.sleep(5)
+    shot("deck-away")
     qmp("send-key", keys=[{"type": "qcode", "data": "meta_l"}])
     time.sleep(20)
     shot("app-menu")
