@@ -23,6 +23,8 @@ Rectangle {
     property url umfaIconsLight
     readonly property bool liquid: glazing.item !== null && glazing.item.active
     property bool dark: true
+    property bool notified: false   // there is something to read: the tray's bell
+    readonly property real bellLeft: row.x + bellIcon.x
     readonly property bool darkInk: !dark
     Binding { when: panel.liquid; target: glazing.item; property: "light"; value: !panel.dark }
     readonly property url icons: dark ? umfaIcons : umfaIconsLight
@@ -137,7 +139,23 @@ Rectangle {
                 + [12, 20, 28].map(y => [12, 20, 28].map(x => '<circle cx="' + x + '" cy="' + y + '" r="2.6"/>').join("")).join("") + '</svg>')
         }
         Item { width: 8; height: 1 }
-        // The tray's arrow: its icons are all under it
+        // Plasma's notification icon, on the deck only while there is something to read
+        Item {
+            id: bellIcon
+            visible: panel.notified
+            width: 22
+            height: 22
+            anchors.verticalCenter: parent.verticalCenter
+            Image {
+                anchors.fill: parent
+                sourceSize: Qt.size(44, 44)
+                source: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">'
+                    + '<g fill="none" stroke="' + panel.ink + '" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'
+                    + '<path d="M5 15.500c1.300-1.400 1.500-2.800 1.500-5.500a4.500 4.500 0 0 1 9 0c0 2.700.200 4.100 1.500 5.500z"/><path d="M9.500 18.200a1.800 1.800 0 0 0 3 0"/></g>'
+                    + '<circle cx="16" cy="6" r="3.200" fill="' + panel.ink + '"/></svg>')
+            }
+        }
+        // The tray's arrow: its other icons are all under it
         Item {
             width: 22
             height: 22
@@ -150,8 +168,9 @@ Rectangle {
         Item { width: 8; height: 1 }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(new Date(), "hh:mm"); color: panel.ink; font.family: "Inter"; font.pixelSize: 14 }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(new Date(), "d MMM yyyy"); color: panel.ink; font.family: "Inter"; font.pixelSize: 11 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(new Date(), "hh:mm"); color: panel.ink; font.family: "Inter"; font.pixelSize: 15 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(new Date(), "d MMM yyyy"); color: panel.ink; font.family: "Inter"; font.pixelSize: 12 }
         }
+        Item { width: 6; height: 1 }
     }
 }

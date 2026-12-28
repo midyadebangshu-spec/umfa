@@ -183,8 +183,16 @@ tr '\0' '\n' < "/proc/$shell_pid/environ" | grep '^XDG_DATA_DIRS='
 # The Bluetooth card cannot be seen here (no radio), but a part that failed to load says so
 echo "== What Plasma complained of in Umfa's widgets"
 journalctl -b -o cat --no-pager "_PID=$shell_pid" | grep 'org\.umfa' | head -30
+echo "== The notification card's mover"
+echo "loaded: $(as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s umfa-notify)"
+echo "the deck noted: $(grep -E '^(bellX|deckTop)=' "$home/.config/plasma-org.kde.plasma.desktop-appletsrc" | tr '\n' ' ')"
+journalctl -b -o cat --no-pager | grep -E 'umfa-notify' | head -20
+echo "== Names in the menu"
+for entry in org.kde.dolphin org.kde.konsole org.kde.discover org.kde.partitionmanager kdesystemsettings org.kde.kpat; do
+  echo "$entry: $(grep -m1 '^Name=' "/usr/share/applications/$entry.desktop")"
+done
 # Uninstall is expected for Firefox and ONLYOFFICE, not for Files
-grep -H '^Actions=' /var/lib/umfa/deck/applications/{org.kde.dolphin,firefox,org.onlyoffice.desktopeditors}.desktop
+for entry in org.kde.dolphin firefox org.onlyoffice.desktopeditors; do grep -H '^Actions=' "/var/lib/umfa/deck/applications/$entry.desktop"; done
 printf '[Desktop Entry]\nType=Application\nName=Umfa new app\nExec=true\n' > /usr/share/applications/umfa-new.desktop
 sleep 8
 echo "added: $(grep -c 'about=apps:umfa-new' /var/lib/umfa/deck/applications/umfa-new.desktop 2>/dev/null || echo 0) (1 expected)"

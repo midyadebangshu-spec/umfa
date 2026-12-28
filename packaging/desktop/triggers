@@ -1,3 +1,27 @@
 # Their updates bring back files that the setup script changes
 interest-noawait /usr/share/kubuntu-default-settings
 interest-noawait /usr/libexec/change-system-language
+interest-noawait /usr/share/applications/org.kde.dolphin.desktop
+interest-noawait /usr/share/applications/org.kde.ark.desktop
+interest-noawait /usr/share/applications/org.kde.kate.desktop
+interest-noawait /usr/share/applications/org.kde.konsole.desktop
+interest-noawait /usr/share/applications/org.kde.spectacle.desktop
+interest-noawait /usr/share/applications/org.keepassxc.KeePassXC.desktop
+interest-noawait /usr/share/applications/org.kde.elisa.desktop
+interest-noawait /usr/share/applications/org.kde.skanpage.desktop
+interest-noawait /usr/share/applications/org.kde.qrca.desktop
+interest-noawait /usr/share/applications/org.remmina.Remmina.desktop
+interest-noawait /usr/share/applications/org.kde.discover.desktop
+interest-noawait /usr/share/applications/org.kde.partitionmanager.desktop
+interest-noawait /usr/share/applications/kdesystemsettings.desktop
+interest-noawait /usr/share/applications/org.kde.kdeconnect.app.desktop
+interest-noawait /usr/share/applications/org.kde.kdeconnect.sms.desktop
+interest-noawait /usr/share/applications/org.kde.kcharselect.desktop
+interest-noawait /usr/share/applications/org.kde.ksystemlog.desktop
+interest-noawait /usr/share/applications/org.kubuntu.driver-manager.desktop
+interest-noawait /usr/share/applications/org.kde.kinfocenter.desktop
+interest-noawait /usr/share/applications/usb-creator-kde.desktop
+interest-noawait /usr/share/applications/org.kde.kpat.desktop
+interest-noawait /usr/share/applications/org.kde.kmines.desktop
+interest-noawait /usr/share/applications/org.kde.kmahjongg.desktop
+interest-noawait /usr/share/applications/org.kde.ksudoku.desktop

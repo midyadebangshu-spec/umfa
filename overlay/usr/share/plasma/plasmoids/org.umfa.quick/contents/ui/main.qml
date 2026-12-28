@@ -141,6 +141,7 @@ PlasmoidItem {
     }
     PlasmaCore.Dialog {
         id: cardWindow
+        title: "umfa-bluetooth"   // the KWin script umfa-notify leaves this one where it is
         visible: bluetooth.shown || stage.out > 0.01
         type: PlasmaCore.Dialog.Notification
         location: PlasmaCore.Types.Floating

@@ -22,9 +22,9 @@ const SCORING: &str = "Plugin-org.kde.ActivityManager.Resources.Scoring";
 
 // The deck is Plasma's panel; only Plasma can say or set how it behaves, through a
 // script of its own kind. Both are fixed: nothing from outside goes into them.
-/// Prints how the deck behaves: "autohide" or "none"
+/// Prints how the deck behaves: "dodgewindows", "autohide" or "none"
 const DECK_ASK: &str = "var p = panels(); for (var i = 0; i < p.length; i++) if (p[i].widgets('org.umfa.deckglass').length) { print(p[i].hiding); break; }";
-const DECK_HIDE: &str = "var p = panels(); for (var i = 0; i < p.length; i++) if (p[i].widgets('org.umfa.deckglass').length) p[i].hiding = 'autohide';";
+const DECK_HIDE: &str = "var p = panels(); for (var i = 0; i < p.length; i++) if (p[i].widgets('org.umfa.deckglass').length) p[i].hiding = 'dodgewindows';";
 const DECK_SHOW: &str = "var p = panels(); for (var i = 0; i < p.length; i++) if (p[i].widgets('org.umfa.deckglass').length) p[i].hiding = 'none';";
 
 fn plasma_script(script: &str) -> Call {
@@ -36,7 +36,8 @@ fn plasma_script(script: &str) -> Call {
 /// What `busctl` gives back for DECK_ASK: `s "autohide\n"`. No deck, no answer
 pub fn hides(said: &str) -> Option<bool> {
     let word = said.split('"').nth(1)?;
-    Some(word.starts_with("autohide")).filter(|_| ["autohide", "none", "dodgewindows"].iter().any(|w| word.starts_with(w)))
+    let is = |mode: &str| word.starts_with(mode);
+    Some(is("dodgewindows") || is("autohide")).filter(|hides| *hides || is("none"))
 }
 
 fn hide_deck() -> Value {
@@ -625,6 +626,7 @@ mod tests {
 
     #[test]
     fn asks_plasma_about_the_deck() {
+        assert_eq!(hides("s \"dodgewindows\\n\"\n"), Some(true));
         assert_eq!(hides("s \"autohide\\n\"\n"), Some(true));
         assert_eq!(hides("s \"none\\n\"\n"), Some(false));
         assert_eq!(hides("s \"\""), None);
@@ -632,7 +634,7 @@ mod tests {
         assert_eq!(Change::parse("hidedeck", "off"), Some(Change::HideDeck(false)));
         let (program, words) = calls(&Change::HideDeck(true)).remove(0);
         assert_eq!(program, "busctl");
-        assert!(words.last().unwrap().ends_with("hiding = 'autohide';"));
+        assert!(words.last().unwrap().ends_with("hiding = 'dodgewindows';"));
     }
 
     #[test]

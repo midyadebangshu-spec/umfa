@@ -64,6 +64,47 @@ done
 # KDE's welcome window: treated as already seen, ours is shown instead
 printf '[General]\nLastSeenVersion=99.0.0\nShowUpdatePage=false\n' > "$ROOT/etc/xdg/plasma-welcomerc"
 
+# Names a person understands. Only the name in the menu entry: a program's own windows
+# keep the name built into it. packaging/desktop/triggers names the same files, so
+# that a program's update is renamed again
+rename() { # entry name
+  local file="$ROOT/usr/share/applications/$1.desktop" renamed
+  [[ -f "$file" ]] || return 0
+  renamed="$(awk -v name="$2" '/^\[/ { main = ($0 == "[Desktop Entry]") }
+    main && /^Name\[/ { next }
+    main && /^Name=/ { print "Name=" name; next }
+    { print }' "$file")"
+  [[ -n "$renamed" ]] && printf '%s\n' "$renamed" > "$file" || warn "$1 was not renamed"
+}
+while IFS='|' read -r entry name; do
+  rename "$entry" "$name"
+done <<'NAMES'
+org.kde.dolphin|Files
+org.kde.ark|Archives
+org.kde.kate|Text Editor
+org.kde.konsole|Terminal
+org.kde.spectacle|Screenshot
+org.keepassxc.KeePassXC|Passwords
+org.kde.elisa|Music
+org.kde.skanpage|Scanner
+org.kde.qrca|QR Scanner
+org.remmina.Remmina|Remote Desktop
+org.kde.discover|System Updates
+org.kde.partitionmanager|Disks
+kdesystemsettings|Advanced Settings
+org.kde.kdeconnect.app|Phone
+org.kde.kdeconnect.sms|Phone Messages
+org.kde.kcharselect|Characters
+org.kde.ksystemlog|System Log
+org.kubuntu.driver-manager|Drivers
+org.kde.kinfocenter|About This Computer
+usb-creator-kde|USB Installer
+org.kde.kpat|Solitaire
+org.kde.kmines|Minesweeper
+org.kde.kmahjongg|Mahjong
+org.kde.ksudoku|Sudoku
+NAMES
+
 # Choosing a language must not bring LibreOffice back
 language="$ROOT/usr/libexec/change-system-language"
 [[ -f "$language" ]] && sed -i -E 's/apt-get -y install "libreoffice-l10n-.*$/true/' "$language"

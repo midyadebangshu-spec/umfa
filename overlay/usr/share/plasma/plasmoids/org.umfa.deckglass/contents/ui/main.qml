@@ -59,6 +59,31 @@ PlasmoidItem {
             }
             for (let i = 0; i < item.children.length; i++) collect(item.children[i], found)
         }
+        // Where the notification bell is, and the top of the deck, in screen pixels:
+        // the KWin script umfa-notify puts Plasma's cards by these
+        function bell(item) {
+            const source = item.isMask !== undefined && item.fallback !== undefined ? String(item.source) : ""
+            // The bell, or the "do not disturb" sign in its place, whichever is shown
+            if (source.startsWith("notification") && item.parent && item.parent.visible) return item
+            for (let i = 0; i < item.children.length; i++) {
+                const found = bell(item.children[i])
+                if (found) return found
+            }
+            return null
+        }
+        function noteBell() {
+            const win = slot.Window.window
+            if (!win || Plasmoid.location !== PlasmaCore.Types.BottomEdge) return
+            const screen = Plasmoid.containment.screenGeometry
+            const icon = bell(win.contentItem)
+            // Worked out from the edge, as the glass is: the deck is centred on it
+            const x = icon ? Math.round(screen.x + (screen.width - win.width) / 2 + icon.mapToItem(null, 0, 0).x) : -1
+            const top = Math.round(screen.y + screen.height - win.height)
+            if (Plasmoid.configuration.bellX !== x) Plasmoid.configuration.bellX = x
+            if (Plasmoid.configuration.deckTop !== top) Plasmoid.configuration.deckTop = top
+        }
+        Timer { interval: 300; repeat: true; running: slot.shown !== null; triggeredOnStart: true; onTriggered: slot.noteBell() }
+
         // Plasma's task manager would give each app its own width and round its icon
         // down. The deck is designed with 40 px icons 46 px apart (as preview-home.sh
         // shows it), and no setting gets there, so both are set on each app here.

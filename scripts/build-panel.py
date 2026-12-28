@@ -95,8 +95,8 @@ for folder in ("widgets", "translucent/widgets"):
     "[BlurBehindEffect]\nenabled=true\n\n[ContrastEffect]\nenabled=true\ncontrast=0.9\nintensity=1.1\nsaturation=1.7\n")
 
 # Popups (Quick Settings, the tray's, the calendar): the same glass, a touch more
-# solid for reading, with rounder corners than a tooltip and a soft shadow.
-def popup_svg(r=28, mid=16, fill=0.66, sheen=0.05, reach=20, dark=0.30):
+# solid for reading, with a soft shadow.
+def popup_svg(r=20, mid=16, fill=0.66, sheen=0.05, reach=20, dark=0.30):
     size = 2 * r + mid
     far = r + mid
     body = lambda d: (f'<path class="ColorScheme-Background" fill="currentColor" fill-opacity="{fill}" d="{d}"/>'
@@ -147,8 +147,11 @@ def popup_svg(r=28, mid=16, fill=0.66, sheen=0.05, reach=20, dark=0.30):
     assert not any("stroke" in part for part in parts)
     hints = []
     for i, side in enumerate(("top", "bottom", "left", "right")):
-        hints.append(f'<rect id="hint-{side}-margin" x="{i * 10}" y="{size + 4}" width="6" height="6" fill="#ff00ff"/>')
-        hints.append(f'<rect id="shadow-hint-{side}-margin" x="{i * (reach + 4) + 48}" y="{size + 4}" width="{reach}" height="{reach}" fill="#ff00ff"/>')
+        # Room inside the popup. A notification's text sat against the rounded corners
+        # with less, and Plasma takes a notification's padding from here alone
+        w, h = (14, 6) if side in ("left", "right") else (6, 12)
+        hints.append(f'<rect id="hint-{side}-margin" x="{i * 18}" y="{size + 4}" width="{w}" height="{h}" fill="#ff00ff"/>')
+        hints.append(f'<rect id="shadow-hint-{side}-margin" x="{i * (reach + 4) + 80}" y="{size + 4}" width="{reach}" height="{reach}" fill="#ff00ff"/>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{4 * (big + 4)}" height="{size + 16 + reach + 2 * big}">'
             '<style type="text/css" id="current-color-scheme">.ColorScheme-Background{color:#0e1014;}</style>'
             '<defs>' + "".join(gradients) + "</defs>" + "".join(parts)

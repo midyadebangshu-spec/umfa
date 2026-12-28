@@ -134,7 +134,7 @@ Page {
         Setting {
             icon: "display"
             title: "Hide the deck"
-            detail: "It slides away until the pointer reaches the bottom of the screen"
+            detail: "It moves out of the way when a window needs the space"
             visible: typeof window.system.hidedeck === "boolean"
             Toggle { Accessible.name: "Hide the deck"; on: window.system.hidedeck === true; onFlipped: on => window.flip("hidedeck", on) }
         }

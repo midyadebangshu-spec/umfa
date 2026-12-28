@@ -105,7 +105,7 @@ def shot(name):
     print(name, qmp("screendump", filename=f"{out}/{name}.png", format="png"), flush=True)
 
 def call_deck(edge_shot, hover_shot):
-    """The deck hides itself. KWin brings it back when the pointer goes on pushing at
+    """The deck hides while a window needs its space. KWin brings it back when the pointer goes on pushing at
     the screen's edge: one jump there is not enough. y=800 is the last row of pixels"""
     for i in range(15):
         move(412 + 3 * (i % 2), 800)
@@ -263,10 +263,20 @@ try:
         shot(f"minute-{minute:02d}")
         if minute == TRY_AFTER:
             click(*TRY_BUTTON)
-    call_deck("deck-edge", "hover")
-    move(640, 400)  # away again: it should hide
+    shot("deck-desktop")  # nothing is in its space: it should be there
+    move(412, 768)  # over the second app, for the water drop
+    time.sleep(8)
+    shot("hover")
+    move(640, 400)
+    press("ctrl", "alt", "t")  # a window over the deck's space: it should hide
+    time.sleep(30)
+    press("meta_l", "pgup")
     time.sleep(5)
-    shot("deck-away")
+    shot("deck-covered")
+    call_deck("deck-over-window", "deck-over-hover")
+    move(640, 400)
+    press("alt", "f4")
+    time.sleep(5)
     qmp("send-key", keys=[{"type": "qcode", "data": "meta_l"}])
     time.sleep(20)
     shot("app-menu")
