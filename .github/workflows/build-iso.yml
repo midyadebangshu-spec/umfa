@@ -84,6 +84,10 @@ jobs:
       - name: Build the package
         run: UMFA_SHLIBS="$PWD/apps/target/shlibs.depends" ./scripts/build-package.sh build/tried
 
+      # What the GPL asks for, beside every ISO and package (scripts/source-archive.sh)
+      - name: Archive the GPL source
+        run: ./scripts/source-archive.sh build/source
+
       - name: Get the package of the last build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -119,8 +123,9 @@ jobs:
           split -b 1900M -d "$iso" "$iso.part"
           rm "$iso"
           # The next build tries updating from this one
-          cp ../tried/*.deb .
+          cp ../tried/*.deb ../source/*.tar.xz .
           printf 'Join the parts, then check them:\n\n    cat %s.part* > %s\n    sha256sum -c SHA256SUMS\n' "$iso" "$iso" > notes.md
+          printf '\nSource of Welcome, Documents and Videos (GPL): %s. Offer it wherever the ISO is offered.\n' *.tar.xz >> notes.md
           gh release create "build-${GITHUB_RUN_NUMBER}" --draft --target "$GITHUB_SHA" \
             --title "Umfa test build ${GITHUB_RUN_NUMBER}" --notes-file notes.md \
-            "$iso".part* SHA256SUMS packages.manifest *.deb
+            "$iso".part* SHA256SUMS packages.manifest *.deb *.tar.xz

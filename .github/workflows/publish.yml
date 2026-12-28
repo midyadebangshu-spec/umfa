@@ -40,8 +40,8 @@ jobs:
           RELEASE: ${{ inputs.release }}
         run: |
           [[ -n "$RELEASE" ]] || { echo "Name the build to publish" >&2; exit 1; }
-          gh release download "$RELEASE" -p '*.deb' -D built
-          ls built/umfa-desktop_*.deb built/umfa-keyring_*.deb
+          gh release download "$RELEASE" -p '*.deb' -p 'umfa-gpl-source_*.tar.xz' -D built
+          ls built/umfa-desktop_*.deb built/umfa-keyring_*.deb built/umfa-gpl-source_*.tar.xz
 
       - name: Sign and lay out
         env:
@@ -54,7 +54,7 @@ jobs:
           trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
           printf '%s\n' "$KEY" | gpg --batch --quiet --import
           if [[ "$WHAT" == testing ]]; then
-            ./scripts/publish-repo.sh published add built/*.deb
+            ./scripts/publish-repo.sh published add built/*.deb built/umfa-gpl-source_*.tar.xz
           else
             ./scripts/publish-repo.sh published promote
           fi

@@ -6,9 +6,11 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
+import org.kde.kwindowsystem
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
+import org.kde.taskmanager as TaskManager
 
 PlasmoidItem {
     id: root
@@ -139,6 +141,35 @@ PlasmoidItem {
                 opacity: kind === "normal" ? 0.7 : 1
             }
         }
+        // Is a window behind the deck? The glass bends a copy of the wallpaper, which is
+        // wrong then: it steps aside, and Plasma's own blur, under it, shows the window.
+        // Found as Plasma's panel finds the windows it has to move away from
+        readonly property bool covered: under.count > 0 && !KWindowSystem.showingDesktop
+        TaskManager.VirtualDesktopInfo { id: desktops }
+        TaskManager.ActivityInfo { id: activities }
+        TaskManager.TasksModel {
+            id: under
+            filterByVirtualDesktop: true
+            filterByActivity: true
+            filterByRegion: TaskManager.RegionFilterMode.Intersect
+            filterHidden: true
+            filterMinimized: true
+            groupMode: TaskManager.TasksModel.GroupDisabled
+            virtualDesktop: desktops.currentDesktop
+            activity: activities.currentActivity
+            screenGeometry: Plasmoid.containment.screenGeometry
+            // The deck's window, from the edge it sits on, as the glass works out its own place
+            regionGeometry: {
+                const win = slot.Window.window, screen = Plasmoid.containment.screenGeometry
+                if (!win) return Qt.rect(0, 0, 0, 0)
+                const x = Plasmoid.location === PlasmaCore.Types.LeftEdge ? screen.x
+                    : Plasmoid.location === PlasmaCore.Types.RightEdge ? screen.x + screen.width - win.width : screen.x + (screen.width - win.width) / 2
+                const y = Plasmoid.location === PlasmaCore.Types.TopEdge ? screen.y
+                    : Plasmoid.location === PlasmaCore.Types.BottomEdge ? screen.y + screen.height - win.height : screen.y + (screen.height - win.height) / 2
+                return Qt.rect(x, y, win.width, win.height)
+            }
+        }
+
         // The drop under the pointer
         Loader {
             parent: slot.shown
@@ -152,7 +183,7 @@ PlasmoidItem {
                     if (slot.shown) slot.collect(slot.shown.parent, found)
                     return found
                 }
-                behind: glass.item
+                behind: slot.covered ? null : glass.item   // a plain patch of light over a window
                 light: Kirigami.Theme.backgroundColor.hslLightness >= 0.5
                 duration: Kirigami.Units.longDuration * 1.2
             }
@@ -179,6 +210,9 @@ PlasmoidItem {
             parent: slot.shown
             anchors.fill: parent
             active: slot.shown !== null
+            opacity: slot.covered ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Kirigami.Units.longDuration } }
             sourceComponent: DeckGlass {
                 // The panel's window ends at the deck, and a shadow cut off there showed as a box
                 shade: 0

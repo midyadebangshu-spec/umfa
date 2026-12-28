@@ -1,8 +1,9 @@
 # Umfa
 
-A Linux desktop for everyday people: a remix of Kubuntu 26.04.1 LTS with KDE
-Plasma. One developer with AI help, a few hours a week. The product is called
-Umfa; use no other name.
+A Linux desktop for everyday people, with KDE Plasma. The base is moving from
+Kubuntu 26.04.1 LTS to Debian (decided 28 December 2026, `docs/DEBIAN.md`); the
+last Ubuntu version is build 29, tag `ubuntu-build-29`. One developer with AI
+help, a few hours a week. The product is called Umfa; use no other name.
 
 ## Working with the developer
 

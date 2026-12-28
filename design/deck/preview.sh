@@ -2,7 +2,8 @@
 # The deck with a notification: the bell, the clock and the notification card. The
 # deck is the preview's stand-in; the card is drawn here with the values of
 # scripts/build-panel.py, as Plasma's own cannot run without Plasma.
-# Usage: design/deck/preview.sh <folder>     one picture of the screen
+# Usage: design/deck/preview.sh <folder>     deck.png, and over.png: the deck over a window,
+# where it is a tint over Plasma's blur and no longer glass on the wallpaper
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 QML="$(command -v qml6 || echo /usr/lib/qt6/bin/qml)"
@@ -20,6 +21,8 @@ padded() { # out size candidate-logos...
 firefox="$(padded "$TMP/firefox.svg" 88 /usr/share/icons/hicolor/128x128/apps/firefox.png)"
 office="$(padded "$TMP/office.svg" 80 {/var/lib,"$HOME"/.local/share}/flatpak/appstream/flathub/x86_64/*/icons/128x128/org.onlyoffice.desktopeditors.png)"
 wallpaper="$REPO/overlay/usr/share/wallpapers/Umfa/contents/images/2000x1333.jpg"
+for picture in deck over; do
+[[ $picture == over ]] && over=true || over=false
 cat > "$TMP/preview.qml" <<QML
 import QtQuick
 import QtQuick.Window
@@ -27,7 +30,18 @@ import QtQuick.Window
 Window {
     id: screen
     visible: true; width: 1366; height: 768
+    readonly property bool over: $over
     Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: "file://$wallpaper" }
+    // A terminal filling the screen, down to its edge
+    Rectangle {
+        anchors.fill: parent
+        visible: screen.over
+        color: "#232629"
+        Rectangle { width: parent.width; height: 62; color: "#14161a" }
+        Text { anchors.horizontalCenter: parent.horizontalCenter; y: 10; text: "~ : bash — Konsole"; color: "#f1f3f6"; font { family: "Inter"; pixelSize: 13 } }
+        Text { x: 12; y: 38; text: "File     Edit     View     Bookmarks     Settings     Help"; color: "#c4c8cf"; font { family: "Inter"; pixelSize: 12 } }
+        Text { x: 6; y: 70; text: "umfa@umfa:~\\\$"; color: "#3ddc97"; font { family: "monospace"; pixelSize: 13 } }
+    }
 
     PreviewPanel {
         id: deck
@@ -50,7 +64,7 @@ Window {
                 }
             }
         }
-        backdrop: "file://$wallpaper"
+        backdrop: screen.over ? "" : "file://$wallpaper"   // over a window: the tint alone
         windowWidth: parent.width
         windowHeight: parent.height
     }
@@ -59,6 +73,7 @@ Window {
     // at the bell. Plasma puts the heading against the top edge whatever the room is
     Rectangle {
         id: card
+        visible: !screen.over
         width: 324 + 28
         height: column.height + 12
         x: deck.x + deck.bellLeft
@@ -99,8 +114,9 @@ Window {
 
     Timer {
         interval: 700; running: true
-        onTriggered: screen.contentItem.grabToImage(picture => { picture.saveToFile("$out/deck.png"); Qt.quit() })
+        onTriggered: screen.contentItem.grabToImage(picture => { picture.saveToFile("$out/$picture.png"); Qt.quit() })
     }
 }
 QML
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 30 "$QML" "$TMP/preview.qml"
+done

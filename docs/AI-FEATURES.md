@@ -1,6 +1,39 @@
 # Umfa local AI features
 
-Optional, on-device features. No chat bots. Listed from memory on 2026-12-24: candidates, sizes and licences are **not yet verified or tested**.
+Optional, on-device features. No chat bots. The lists below the rules were made from memory on 2026-12-24: their sizes and licences are **not verified or tested**.
+
+## Chosen (28 December 2026)
+
+Sizes are the download, read from each project's own listing that day. None is
+downloaded, built or tested yet. MB is a million bytes.
+
+| Job | Model | MB | Licence |
+|---|---|---|---|
+| Explain a tool's options | Qwen3 0.6B | 523 | Apache 2.0 |
+| Search files and settings by meaning | multilingual-e5-small, 8-bit | 135 | MIT |
+| Text from images | Tesseract: English, Hindi, Bengali, page direction | 7 | not checked |
+| Voice typing, live captions | Whisper base, 5-bit (small is 190) | 60 | MIT |
+| Search photos (English only) | CLIP ViT-B/32, 8-bit | 156 | MIT |
+| Group photos by face | YuNet, SFace 8-bit | 10 | MIT, Apache 2.0 |
+| Read aloud: English, Hindi | Kokoro 82M, 8-bit, two voices | 93 | Apache 2.0 |
+| Read aloud: Bengali | Piper `bn_BD-google-medium` | 77 | data CC BY-SA 4.0 |
+| Translate English with Hindi and Bengali | Firefox's models, four directions | 89 | MPL 2.0 |
+| Cleaner microphone | DeepFilterNet's ready LADSPA plugin | 53 | not checked |
+| Webcam background | MediaPipe selfie segmenter | 0.25 | not checked |
+| Cut out a background | U²-Net small (full: 176) | 5 | Apache 2.0 |
+| Enlarge a photo | Real-ESRGAN general x4 | 5 | not checked |
+| Erase an object | LaMa | 208 | Apache 2.0 |
+
+About 1.4 GB if everything is turned on. Engines from Ubuntu 26.04 (ONNX
+Runtime, llama.cpp, whisper.cpp, Tesseract, eSpeak NG) add about 27 MB. Ollama
+(1.76 GB) is not needed on a user's computer.
+
+**Do not use these Piper voices:** `en_US-lessac` (research licence only),
+`en_US-hfc_female`, `hi_IN-pratham` and `hi_IN-priyamvada` (non-commercial).
+
+**Not packaged in Ubuntu, so to be built:** the translation engine (Bergamot)
+and the webcam and enlarging engines. Real-ESRGAN's model needs converting to
+ONNX first.
 
 ## Rules
 - Off by default. Each model is downloaded only when the user turns the feature on.

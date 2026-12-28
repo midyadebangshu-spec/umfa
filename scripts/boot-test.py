@@ -230,6 +230,9 @@ def picture_screens(report):
     if reported(report, "UMFA-SHOW notice", 72):
         time.sleep(8)
         shot("backup-notice")
+        # The card and the deck in one picture: does the card start at the bell?
+        call_deck("notice-and-deck", "notice-and-deck-hover")
+        move(640, 400)
     if reported(report, "UMFA-SHOW backup", 24):
         time.sleep(20)
         shot("backup-screen")

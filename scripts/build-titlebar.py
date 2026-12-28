@@ -7,8 +7,8 @@ import os
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "overlay/usr/share/aurorae/themes")
 
-HEIGHT = 34     # of the title bar
-RADIUS = 11     # of its two top corners
+HEIGHT = 28     # of the title bar
+RADIUS = 10     # of its two top corners
 PAD = 32        # room round the window for its shadow
 BUTTON = 20     # a button's square; the circle in it is 13 wide
 GAP = 2         # between those squares
@@ -18,12 +18,12 @@ LOOKS = {
     "UmfaDark": dict(
         name="Umfa Dark", ink=(241, 243, 246), ink_inactive=(155, 163, 175),
         # glass, its opacity, the shine at the top, the top rim, the bottom line, the shadow
-        active=dict(fill="#1A1D25", opacity=0.72, shine=0.09, rim=0.20, line=("#000000", 0.45), shadow=0.36),
-        inactive=dict(fill="#14161C", opacity=0.86, shine=0.0, rim=0.09, line=("#000000", 0.35), shadow=0.20)),
+        active=dict(fill="#1A1D25", opacity=0.90, shine=0.09, rim=0.20, line=("#000000", 0.45), shadow=0.36),
+        inactive=dict(fill="#14161C", opacity=0.95, shine=0.0, rim=0.09, line=("#000000", 0.35), shadow=0.20)),
     "UmfaLight": dict(
         name="Umfa Light", ink=(20, 21, 26), ink_inactive=(95, 102, 115),
-        active=dict(fill="#F7F8FA", opacity=0.70, shine=0.55, rim=0.95, line=("#000000", 0.11), shadow=0.22),
-        inactive=dict(fill="#F1F2F4", opacity=0.88, shine=0.0, rim=0.60, line=("#000000", 0.08), shadow=0.12)),
+        active=dict(fill="#F7F8FA", opacity=0.90, shine=0.55, rim=0.95, line=("#000000", 0.11), shadow=0.22),
+        inactive=dict(fill="#F1F2F4", opacity=0.95, shine=0.0, rim=0.60, line=("#000000", 0.08), shadow=0.12)),
 }
 
 # Green, yellow, red from left to right: maximise, minimise, close

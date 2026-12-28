@@ -1,0 +1,91 @@
+# Moving to Debian
+
+Decided 28 December 2026: Umfa's base becomes Debian, whose rules for passing it
+on are simpler than Ubuntu's. The last Umfa on Ubuntu that was built and
+boot-tested is build 29: tag `ubuntu-build-29`, draft release `build-29`.
+
+This is the plan. Nothing is ported yet, and nothing below has been tried.
+
+## The base: Debian 13 "trixie", stable
+
+| | Ubuntu 26.04 (now) | Debian 13 |
+|---|---|---|
+| Plasma | 6.6 | 6.3.6 |
+| Qt | | 6.8.2 |
+| Kernel | | 6.12; 7.3 in backports |
+| Rust | | 1.85; 1.93 to 1.99 in backports |
+
+Rust comes from backports: 37 of the locked libraries need newer than 1.85, the
+highest 1.92. Debian testing has Plasma 6.7 and the AI engines, but it changes
+daily and has no release date.
+
+Ubuntu is dropped, not kept beside it: one base, and the tag holds the old one.
+A computer installed from build 29 cannot be updated to Debian; it is installed
+again.
+
+## How the image is made
+
+Today `build-iso.sh` opens Kubuntu's ISO and changes it. Debian's live KDE ISO
+(13.8.0, 3.9 GB) is a poor start for that: 3,056 packages, with LibreOffice,
+KMail, Akregator, Konqueror and JuK to take out again.
+
+So build it with `live-build`, Debian's own tool: we list what goes in.
+
+| Now | With live-build |
+|---|---|
+| `fetch-base.sh`, the ISO address in `config.sh` | Gone: packages come from Debian's archive |
+| `build-iso.sh` unpacks and repacks | A live-build folder: package lists, the `umfa-desktop` package, hooks |
+| `customize-chroot.sh` | A hook (Flatpak apps, Firefox from Mozilla, firewall) |
+| `initrd-splash.sh` | Gone: the splash goes into the startup image as it is made, and the live user's name is set on the boot line |
+| `rebrand.sh`, `installer-btrfs.sh` | Rewritten for Debian's installer settings (`calamares-settings-debian`) |
+
+## Packages
+
+- **Start the list from build 29's `packages.manifest`**, which names what
+  Kubuntu brought without being asked: network, sound, Bluetooth, power and
+  screen settings, the login screen.
+- **Desktop:** `kde-plasma-desktop` plus those parts, not Debian's full KDE.
+- **Firmware** (needs the `non-free-firmware` area): `firmware-linux`, the
+  Wi-Fi, sound and graphics ones Debian's live ISO carries, and both microcodes.
+- **Not in Debian 13:** `kubuntu-restricted-extras` (Debian's video codecs are
+  ordinary packages; Microsoft's fonts stay out), `kubuntu-notification-helper`,
+  `ubuntu-drivers-common`, `linux-firmware`, and `kwin-style-aurorae` (part of
+  `kwin-common` there, so it leaves `packaging/desktop/depends`).
+- **No longer needed:** `remove.list`'s snap and Ubuntu reporting entries.
+- **Unchanged:** Flathub with ONLYOFFICE and Thunderbird; Firefox from
+  Mozilla's own repository.
+
+## Stages
+
+Each ends with a run on GitHub, and the next waits for it to pass. A full image
+took about 80 minutes on Ubuntu.
+
+| | Work | Done when |
+|---|---|---|
+| 1. Apps and package | Build in a `debian:trixie` container with backports Rust; fix `depends`; `test-package.sh` on Debian, not updating from build 29's package | The workflow passes with the ISO unticked |
+| 2. Image | The live-build folder, hooks and checks; splash; live user | The boot test reaches the welcome screen and a desktop with the deck |
+| 3. Plasma 6.3 | Fix what differs in the deck, widgets, card mover, popups, title bar, lock screen | Its screenshots match build 29's, plus the newer fixes |
+| 4. Store, Help, updates | Store's "Ubuntu's apps"; Help's driver check (`nvidia-detect`, `isenkram`), internet check and boot-menu name; `51umfa-security`; `os-release` and `check.sh` | Tests pass; each screen seen in the boot test |
+| 5. Install to disk | Installer pages, Btrfs layout, encryption, Restore | An installed system starts and passes `check.sh`; Restore brings a day back |
+| 6. Ready to share | GPL source README, release notes, Secure Boot | A build that could be given to someone |
+
+Stage 5 includes what was never tried on Ubuntu either: Restore on an installed
+system, encrypted or not.
+
+## Not known until tried
+
+- Whether `live-build` runs in GitHub's runner (it needs a privileged container).
+- Whether Debian's installer settings take Btrfs and encryption as ours do.
+- How much of the look depends on Plasma 6.4 to 6.6.
+- Secure Boot with an image of our own.
+
+## Before stage 1
+
+Commit what is waiting on the Ubuntu side (notification card, deck blur, title
+bar, GPL source archive, AI sizes), so it does not mix with the port, and work on
+a new branch.
+
+## Later
+
+llama.cpp and whisper.cpp (the AI helper and voice typing) are not in Debian 13:
+build them, or wait for Debian 14 (`AI-FEATURES.md`).

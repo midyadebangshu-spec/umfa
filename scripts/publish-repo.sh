@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Keep Umfa's apt repository: plain files, served by any web server.
-#   publish-repo.sh REPO add PACKAGE.deb...   into "testing"
+#   publish-repo.sh REPO add PACKAGE.deb... [umfa-gpl-source_VERSION.tar.xz]
+#                                             into "testing"
 #   publish-repo.sh REPO promote              what is in "testing" goes to "stable"
 # Signs with the secret key that gpg holds (GNUPGHOME). UMFA_SIGNING_PASSWORD:
 # that key's password, if it has one, as the spare key does.
@@ -57,6 +58,16 @@ prune() { # suite
   done
 }
 
+# The GPL source of a version stays as long as a package of that version does
+prune_sources() {
+  local f v
+  for f in "$repo"/source/umfa-gpl-source_*.tar.xz; do
+    [[ -e "$f" ]] || continue
+    v="${f##*_}"
+    compgen -G "$repo/pool/*/umfa-desktop_${v%.tar.xz}_*.deb" >/dev/null || rm "$f"
+  done
+}
+
 index() { # suite
   local suite="$1" dists="$repo/dists/$1" made
   mkdir -p "$dists/main/binary-amd64" "$repo/pool/$suite"
@@ -76,14 +87,27 @@ index() { # suite
 
 case "$what" in
   add)
-    (($#)) || die "no packages to add"
-    # All or none: every one is checked before the first is copied
-    for deb in "$@"; do
-      there="$(newest testing "$(field "$deb" Package)")"
-      [[ -z "$there" ]] || dpkg --compare-versions "$(field "$deb" Version)" gt "$there" ||
-        die "$(field "$deb" Package) $(field "$deb" Version) is not newer than $there in testing"
+    debs=() sources=()
+    for file in "$@"; do
+      case "${file##*/}" in
+        umfa-gpl-source_*.tar.xz) sources+=("$file") ;;
+        *) debs+=("$file") ;;
+      esac
     done
-    for deb in "$@"; do put testing "$deb"; done
+    ((${#debs[@]})) || die "no packages to add"
+    # All or none: every one is checked before the first is copied
+    for deb in "${debs[@]}"; do
+      name="$(field "$deb" Package)" version="$(field "$deb" Version)"
+      there="$(newest testing "$name")"
+      [[ -z "$there" ]] || dpkg --compare-versions "$version" gt "$there" ||
+        die "$name $version is not newer than $there in testing"
+      # The GPL: the desktop never goes out without the source of the same version
+      [[ "$name" == umfa-desktop ]] || continue
+      want="umfa-gpl-source_$version.tar.xz"
+      [[ -f "$repo/source/$want" || " ${sources[*]##*/} " == *" $want "* ]] || die "add its source too: $want"
+    done
+    for file in "${sources[@]}"; do install -D -m 0644 "$file" "$repo/source/${file##*/}"; done
+    for deb in "${debs[@]}"; do put testing "$deb"; done
     changed=testing
     ;;
   promote)
@@ -104,6 +128,7 @@ esac
 : > "$repo/.umfa-packages"
 : > "$repo/.nojekyll" # GitHub Pages: serve the files as they are
 prune "$changed"
+prune_sources
 index "$changed"
 # Both lists must exist, or apt would report an error for the empty one
 for suite in testing stable; do [[ -e "$repo/dists/$suite/Release" ]] || index "$suite"; done

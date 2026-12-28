@@ -98,9 +98,12 @@ Decided 27 December 2026: Umfa's own code is closed and free of charge
 (`LICENSE`). Welcome, Documents and Videos are GPL: Documents uses Poppler,
 Videos uses libmpv, and Welcome started from Lubuntu's and Kubuntu's code.
 
-**Still to build, before anything is public:** an archive of those three apps'
-source (with the Rust libraries and the parts of Umfa they build in), made by the
-build, and offered wherever the ISO and the packages are downloaded.
+**Written, not yet run in CI:** `scripts/source-archive.sh` archives those three
+apps' source, with the parts of Umfa they build in and the Rust libraries. The
+build attaches it to the release, and publishing puts it in the public
+repository's `source/` folder, refusing a desktop package without it. Offer it
+beside the ISO wherever that is downloaded. It covers Umfa's programs only: the
+download page must also say where the source of Ubuntu's programs in the ISO is.
 
 ## Steps
 
