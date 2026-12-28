@@ -9,8 +9,8 @@ ForegroundVisited=201,162,39
 ForegroundNegative=255,107,107
 ForegroundNeutral=255,169,77
 ForegroundPositive=76,208,139
-DecorationFocus=255,204,0
-DecorationHover=255,204,0
+DecorationFocus=155,163,175
+DecorationHover=155,163,175
 
 [Colors:Window]
 BackgroundNormal=14,16,20
@@ -23,8 +23,8 @@ ForegroundVisited=201,162,39
 ForegroundNegative=255,107,107
 ForegroundNeutral=255,169,77
 ForegroundPositive=76,208,139
-DecorationFocus=255,204,0
-DecorationHover=255,204,0
+DecorationFocus=155,163,175
+DecorationHover=155,163,175
 
 [Colors:Button]
 BackgroundNormal=21,24,30
@@ -37,8 +37,8 @@ ForegroundVisited=201,162,39
 ForegroundNegative=255,107,107
 ForegroundNeutral=255,169,77
 ForegroundPositive=76,208,139
-DecorationFocus=255,204,0
-DecorationHover=255,204,0
+DecorationFocus=155,163,175
+DecorationHover=155,163,175
 
 [Colors:Tooltip]
 BackgroundNormal=21,24,30
@@ -51,8 +51,8 @@ ForegroundVisited=201,162,39
 ForegroundNegative=255,107,107
 ForegroundNeutral=255,169,77
 ForegroundPositive=76,208,139
-DecorationFocus=255,204,0
-DecorationHover=255,204,0
+DecorationFocus=155,163,175
+DecorationHover=155,163,175
 
 [Colors:Header]
 BackgroundNormal=14,16,20
@@ -65,8 +65,8 @@ ForegroundVisited=201,162,39
 ForegroundNegative=255,107,107
 ForegroundNeutral=255,169,77
 ForegroundPositive=76,208,139
-DecorationFocus=255,204,0
-DecorationHover=255,204,0
+DecorationFocus=155,163,175
+DecorationHover=155,163,175
 
 [Colors:Complementary]
 BackgroundNormal=14,16,20
@@ -79,8 +79,8 @@ ForegroundVisited=201,162,39
 ForegroundNegative=255,107,107
 ForegroundNeutral=255,169,77
 ForegroundPositive=76,208,139
-DecorationFocus=255,204,0
-DecorationHover=255,204,0
+DecorationFocus=155,163,175
+DecorationHover=155,163,175
 
 [Colors:Selection]
 BackgroundNormal=65,72,86
@@ -93,8 +93,8 @@ ForegroundVisited=236,211,130
 ForegroundNegative=255,180,180
 ForegroundNeutral=255,200,140
 ForegroundPositive=150,230,190
-DecorationFocus=255,204,0
-DecorationHover=255,204,0
+DecorationFocus=155,163,175
+DecorationHover=155,163,175
 
 [General]
 ColorScheme=UmfaDark
