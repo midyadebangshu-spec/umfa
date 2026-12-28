@@ -15,6 +15,9 @@ the wallpaper: over an open window it shows the wallpaper, not the window.
 
 A place the computer does not have (no battery, no Bluetooth) is left out.
 
+The **Phone** tile opens a phone screen inside the popup: ring, send files,
+pair. It and Settings' Phone page share `src/phone.rs`.
+
 ## Try it on any PC
 
     apps/umfa-quick/preview.sh            # or: preview.sh light

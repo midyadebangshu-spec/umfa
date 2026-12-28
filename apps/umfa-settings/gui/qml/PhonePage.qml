@@ -12,6 +12,16 @@ Page {
     property string leaving: ""
     onCurrentChanged: leaving = ""
 
+    // With no paired phone in reach, KDE Connect is asked to look again for as long
+    // as this page is on show. Not while pairing, so that nothing cuts it off
+    Timer {
+        interval: 8000
+        repeat: true
+        triggeredOnStart: true
+        running: page.current && !!page.all && !page.mine.some(p => p.reachable) && !page.near.some(p => p.asked || p.asking)
+        onTriggered: window.phone("search")
+    }
+
     Surface {
         width: parent.width
         height: how.height + 32

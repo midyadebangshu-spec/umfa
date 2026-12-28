@@ -1,6 +1,9 @@
 //! umfa-quick status
 //! umfa-quick glance                       only Wi-Fi, Bluetooth and battery
 //! umfa-quick set <what> <value>
+//! umfa-quick phone search
+//! umfa-quick phone <pair|accept|cancel|ring> <id>
+//! umfa-quick phone send <id> <file address>...
 //! umfa-quick open <page>
 //! umfa-quick watch <folder> [--sample]   for preview.sh
 
@@ -9,7 +12,7 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, Instant};
-use umfa_quick::{apply, glance, page, pretend, sample, status, Change};
+use umfa_quick::{apply, glance, page, phone, pretend, pretend_phone, sample, status, Change};
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -28,6 +31,8 @@ fn main() -> ExitCode {
             None => Err("Unknown setting or value.".into()),
         },
         ["open", what] => open(what),
+        ["phone", what] => phone::run(what, "", ""),
+        ["phone", what, id, files @ ..] => phone::run(what, id, &files.join("\n")),
         ["watch", folder] => watch(Path::new(folder), false),
         ["watch", folder, "--sample"] => watch(Path::new(folder), true),
         _ => Err("usage: umfa-quick status | glance | set <what> <value> | open <page>".into()),
@@ -108,6 +113,15 @@ fn watch(folder: &Path, all_sample: bool) -> Result<(), String> {
         for line in latest(&lines) {
             match line.split_whitespace().collect::<Vec<_>>().as_slice() {
                 ["open", what] => println!("would open: {what}"),
+                ["phone", what, rest @ ..] => {
+                    let id = rest.first().copied().unwrap_or_default();
+                    if samples.iter().any(|s| s == "phone") {
+                        pretend_phone(&mut pretended, what, id);
+                        println!("sample only: phone {what} {id}");
+                    } else if let Err(why) = phone::run(what, id, "") {
+                        println!("phone {what}: {why}");
+                    }
+                }
                 [key, value] => {
                     let Some(change) = Change::parse(key, value) else { continue };
                     if samples.iter().any(|s| s == umfa_quick::place(change)) {

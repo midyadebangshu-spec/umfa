@@ -1,8 +1,17 @@
 # Phone: trying what is there (ROADMAP 5.1)
 
-Not run yet. It needs a computer running Umfa (a live USB stick is enough), an
+Not yet run on Umfa. It needs a computer running Umfa (a live USB stick is enough), an
 Android phone with the KDE Connect app (Google Play or F-Droid), and both on the
 same Wi-Fi. A guest network often stops two devices from seeing each other.
+
+## Tried on the development PC (27 December 2026)
+
+Not Umfa: Ubuntu 24.04 with GNOME and KDE Connect 23.08, with the Phone page in
+its preview and a Galaxy M14 5G.
+
+- Pairing worked, and so did the phone as a mouse and sending files.
+- The two take a while to find each other. The page now asks for a search by
+  itself while no paired phone is in reach; whether that helps is not measured.
 
 ## The firewall
 

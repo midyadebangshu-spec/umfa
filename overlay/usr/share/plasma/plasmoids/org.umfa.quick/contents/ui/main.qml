@@ -31,10 +31,28 @@ PlasmoidItem {
     onExpandedChanged: if (expanded) { expanded = false; popup.visible = true }
 
     property var status: ({})
+    // What the last phone button led to
+    property string said: ""
+
+    function quoted(word) { return "'" + String(word).replace(/'/g, "'\\''") + "'" }
+    // The popup closes, so that the file chooser is not under it
+    function chooseFiles(id) {
+        popup.visible = false
+        picker.active = false
+        picker.setSource("FilePick.qml", { device: id })
+        picker.active = true
+    }
+    Loader { id: picker; active: false }
+    Connections {
+        target: picker.item
+        function onPicked(device, files) { shell.connectSource("umfa-quick phone send " + device + " " + files.map(root.quoted).join(" ")) }
+    }
+
     // Only what the deck itself shows: looked at all the time, so kept small
     property var glance: ({})
 
-    // The commands are fixed words and whole numbers: nothing typed goes into them
+    // The commands are fixed words, whole numbers and device ids. File names, when
+    // sending, are quoted
     P5Support.DataSource {
         id: shell
         engine: "executable"
@@ -51,6 +69,12 @@ PlasmoidItem {
                 }
                 try { root.status = JSON.parse(data.stdout) } catch (e) {}
             } else if (source.startsWith("umfa-quick set ")) {
+                root.read()
+            } else if (source.startsWith("umfa-quick phone ")) {
+                const what = source.split(" ")[2]
+                // A search is asked again and again: it says nothing, and must not wipe what was said
+                if (what !== "search") root.said = data["exit code"] !== 0 ? data.stderr.trim()
+                    : what === "ring" ? "Ringing." : what === "send" ? "Sending." : ""
                 root.read()
             }
         }
@@ -139,6 +163,7 @@ PlasmoidItem {
         x: screenArea.x + screenArea.width - width
         y: below ? screenArea.y + screenArea.height - height - panel : screenArea.y + panel
         onVisibleChanged: if (visible) {
+            root.said = ""
             root.now = new Date()
             view.reset()
             config.connectSource(root.readWallpaper)
@@ -181,6 +206,10 @@ PlasmoidItem {
                 focus: true
                 Keys.onEscapePressed: popup.visible = false
                 status: root.status
+                shown: popup.visible
+                said: root.said
+                onPhone: (what, id) => shell.connectSource("umfa-quick phone " + what + (id ? " " + id : ""))
+                onSend: id => root.chooseFiles(id)
                 quiet: root.quiet
                 dark: parent.dark
                 motion: Kirigami.Units.longDuration > 0 ? 1 : 0
