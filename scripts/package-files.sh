@@ -61,7 +61,7 @@ menu_entry umfa-calculator "Calculator" "Sums and unit changes" accessories-calc
 menu_entry umfa-widgets "Widgets" "Put widgets on your home screen" preferences-desktop-plasma "Utility;"
 menu_entry umfa-restore "Restore" "Take the system back to how it was" document-revert "System;"
 menu_entry umfa-backup "Backup" "Keep a copy of your files on another drive" drive-harddisk "System;"
-menu_entry umfa-bring "Bring my files" "Copy your files from a Windows drive" document-import "System;"
+menu_entry umfa-bring "Bring my files" "Copy your files from a Windows drive" umfa-bring "System;"
 menu_entry umfa-help "Help" "Find out what is wrong and put it right" umfa-help "System;"
 
 for app in quicklook videos documents photos winhelper metadata; do

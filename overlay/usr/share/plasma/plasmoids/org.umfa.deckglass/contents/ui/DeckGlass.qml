@@ -14,6 +14,7 @@ Item {
     property alias corner: pane.corner
     property alias frost: pane.frost
     property alias thicken: pane.thicken
+    property alias shade: pane.shade
 
     // Laid out as the desktop lays out its wallpaper; drawn only through the glass
     Image {

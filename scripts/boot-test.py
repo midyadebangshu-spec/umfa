@@ -235,6 +235,8 @@ def run_diagnosis():
     else:
         print("the diagnosis did not finish", flush=True)
     shot("after-diagnosis")
+    move(412, 799)  # the deck hides itself: touch the screen's edge to call it
+    time.sleep(3)
     move(412, 768)  # over the second app, for the water drop
     time.sleep(8)
     shot("hover")

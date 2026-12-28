@@ -1,10 +1,11 @@
 var panel = new Panel;
 panel.location = "bottom";
 panel.height = 56;
-panel.floating = true;
+panel.floating = false;   // on the screen's bottom edge; org.umfa.deckglass keeps it a capsule
 panel.opacity = "translucent";   // stays glass when a window touches it
 panel.alignment = "center";
 panel.lengthMode = "fit";
+panel.hiding = "autohide";   // slides away; Settings, Appearance turns this off
 panel.addWidget("org.umfa.deckglass");   // takes no room; draws the glass under the icons
 var tasks = panel.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];

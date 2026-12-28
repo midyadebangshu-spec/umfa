@@ -96,7 +96,7 @@ Window {
             id: deck
             dark: $dark
             x: (parent.width - width) / 2
-            y: parent.height - height - 8
+            y: parent.height - height
             umfaIcons: "file://$REPO/overlay/usr/share/icons/Umfa/scalable/apps/"
             umfaIconsLight: "file://$REPO/overlay/usr/share/icons/Umfa-light/scalable/apps/"
             appIcons: ["$firefox", "$office"]

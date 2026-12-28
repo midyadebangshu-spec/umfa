@@ -101,11 +101,14 @@ def popup_svg(r=28, mid=16, fill=0.66, sheen=0.05, reach=20, dark=0.30):
     far = r + mid
     body = lambda d: (f'<path class="ColorScheme-Background" fill="currentColor" fill-opacity="{fill}" d="{d}"/>'
                       f'<path fill="#ffffff" fill-opacity="{sheen}" d="{d}"/>')
+    # The lit edge is a filled band. As a stroked line its ends reach past the slice,
+    # Plasma sizes the slice to take them in, and faint lines show inside the corners.
+    w, q = 1.2, f"{r - 1.2:g} {r - 1.2:g} 0 0"
     corner = {  # outline, lit edge, how bright it is
-        "topleft": (f"M0 {r}A{r} {r} 0 0 1 {r} 0V{r}Z", f"M0.6 {r}A{r - .6} {r - .6} 0 0 1 {r} 0.6", 0.55),
-        "topright": (f"M{far} 0A{r} {r} 0 0 1 {size} {r}H{far}Z", f"M{far} 0.6A{r - .6} {r - .6} 0 0 1 {size - .6} {r}", 0.26),
-        "bottomright": (f"M{size} {far}A{r} {r} 0 0 1 {far} {size}V{far}Z", f"M{size - .6} {far}A{r - .6} {r - .6} 0 0 1 {far} {size - .6}", 0.38),
-        "bottomleft": (f"M{r} {size}A{r} {r} 0 0 1 0 {far}H{r}Z", f"M{r} {size - .6}A{r - .6} {r - .6} 0 0 1 0.6 {far}", 0.18),
+        "topleft": (f"M0 {r}A{r} {r} 0 0 1 {r} 0V{r}Z", f"M0 {r}A{r} {r} 0 0 1 {r} 0V{w}A{q} 0 {w} {r}Z", 0.55),
+        "topright": (f"M{far} 0A{r} {r} 0 0 1 {size} {r}H{far}Z", f"M{far} 0A{r} {r} 0 0 1 {size} {r}H{size - w:g}A{q} 0 {far} {w}Z", 0.26),
+        "bottomright": (f"M{size} {far}A{r} {r} 0 0 1 {far} {size}V{far}Z", f"M{size} {far}A{r} {r} 0 0 1 {far} {size}V{size - w:g}A{q} 0 {size - w:g} {far}Z", 0.38),
+        "bottomleft": (f"M{r} {size}A{r} {r} 0 0 1 0 {far}H{r}Z", f"M{r} {size}A{r} {r} 0 0 1 0 {far}H{w}A{q} 0 {r} {size - w:g}Z", 0.18),
     }
     edge = {  # area, lit line
         "top": ((r, 0, mid, r), (r, 0, mid, 1.2), 0.34),
@@ -116,8 +119,7 @@ def popup_svg(r=28, mid=16, fill=0.66, sheen=0.05, reach=20, dark=0.30):
     }
     parts, masks = [], []
     for name, (shape, line, strength) in corner.items():
-        parts.append(f'<g id="{name}">{body(shape)}<path fill="none" stroke="#ffffff" '
-                     f'stroke-opacity="{strength}" stroke-width="1.2" d="{line}"/></g>')
+        parts.append(f'<g id="{name}">{body(shape)}{light(line, strength)}</g>')
         masks.append(f'<path id="mask-{name}" fill="#000000" d="{shape}"/>')
     for name, (area, line, strength) in edge.items():
         lit = light(rect(*line), strength) if line else ""
@@ -142,6 +144,7 @@ def popup_svg(r=28, mid=16, fill=0.66, sheen=0.05, reach=20, dark=0.30):
                          f'<stop offset="0" stop-color="#000000" stop-opacity="{dark}"/>'
                          f'<stop offset="1" stop-color="#000000" stop-opacity="0"/></linearGradient>')
         shadows.append(f'<rect id="shadow-{name}" x="{i * (big + 4)}" y="{big + 4}" width="{w}" height="{h}" fill="url(#shade-{name})"/>')
+    assert not any("stroke" in part for part in parts)
     hints = []
     for i, side in enumerate(("top", "bottom", "left", "right")):
         hints.append(f'<rect id="hint-{side}-margin" x="{i * 10}" y="{size + 4}" width="6" height="6" fill="#ff00ff"/>')

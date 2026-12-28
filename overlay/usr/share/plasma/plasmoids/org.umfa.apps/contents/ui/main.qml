@@ -22,6 +22,8 @@ PlasmoidItem {
 
     // The panel button, to know where the box belongs
     property Item button: null
+    // A hiding deck comes up for the box and stays while it is open
+    Plasmoid.status: popup.visible ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.ActiveStatus
     // The Windows key: open or close our own box
     Connections {
         target: Plasmoid

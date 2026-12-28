@@ -1,8 +1,8 @@
 # Umfa palette (replaces PALETTE.md)
 | Role | Light | Dark |
 |---|---|---|
-| Background | #FFFFFF | #000000 |
-| Surface | #FFFFFF | #0E1014 |
+| Background | #FFFFFF | #0E1014 |
+| Surface | #FFFFFF | #15181E |
 | Text | #14171C | #F1F3F6 |
 | Accent (fills only, with #14151A text) | #FFCC00 | #FFCC00 |
 | Accent text and outlines | #7A5600 | #FFCC00 |

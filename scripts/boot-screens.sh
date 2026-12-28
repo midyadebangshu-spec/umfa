@@ -122,6 +122,10 @@ udevadm settle
 mkdir -p /tmp/half/DEBIAN
 printf 'Package: umfa-test-half\nVersion: 1\nArchitecture: all\nMaintainer: Umfa test <test@example.invalid>\nDescription: left half installed on purpose\n' > /tmp/half/DEBIAN/control
 dpkg-deb -b /tmp/half /tmp/half.deb && dpkg --unpack /tmp/half.deb
+echo "== what dpkg says is unfinished"
+as_user dpkg --audit
+echo "dpkg --audit ended with $?"
+dpkg-query -W -f='${Package} ${Status}\n' umfa-test-half
 echo "== Help, with six things broken"
 # In the session's own environment, so that the screens can be asked about
 as_user systemd-run --user --pipe --wait --collect --quiet umfa-help --report
@@ -176,6 +180,9 @@ echo "== The deck's menus"
 systemctl is-active umfa-deck-menus.path
 shell_pid="$(pidof -s plasmashell)"
 tr '\0' '\n' < "/proc/$shell_pid/environ" | grep '^XDG_DATA_DIRS='
+# The Bluetooth card cannot be seen here (no radio), but a part that failed to load says so
+echo "== What Plasma complained of in Umfa's widgets"
+journalctl -b -o cat --no-pager "_PID=$shell_pid" | grep 'org\.umfa' | head -30
 # Uninstall is expected for Firefox and ONLYOFFICE, not for Files
 grep -H '^Actions=' /var/lib/umfa/deck/applications/{org.kde.dolphin,firefox,org.onlyoffice.desktopeditors}.desktop
 printf '[Desktop Entry]\nType=Application\nName=Umfa new app\nExec=true\n' > /usr/share/applications/umfa-new.desktop

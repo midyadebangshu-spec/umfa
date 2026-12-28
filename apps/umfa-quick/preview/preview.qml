@@ -166,7 +166,7 @@ Window {
     PreviewPanel {
         id: deck
         dark: window.dark
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
         umfaIcons: window.repo + "/overlay/usr/share/icons/Umfa/scalable/apps/"
         umfaIconsLight: window.repo + "/overlay/usr/share/icons/Umfa-light/scalable/apps/"
         appIcons: ["file:///usr/share/icons/hicolor/128x128/apps/firefox.png", window.given("office") ? "file://" + window.given("office") : "file:///usr/share/icons/hicolor/128x128/apps/firefox.png"]

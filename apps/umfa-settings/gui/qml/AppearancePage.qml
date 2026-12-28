@@ -15,7 +15,7 @@ Page {
         spacing: 14
         visible: !!window.system.theme
         Repeater {
-            model: [["light", "Light", "Bright, soft and calm"], ["dark", "Dark", "True black, easy on the eyes"], ["automatic", "Automatic", "Switches at sunset"]]
+            model: [["light", "Light", "Bright, soft and calm"], ["dark", "Dark", "Deep and calm, easy on the eyes"], ["automatic", "Automatic", "Switches at sunset"]]
             ThemeCard {
                 required property var modelData
                 width: Math.floor((themes.width - 2 * themes.spacing) / 3)
@@ -130,6 +130,13 @@ Page {
             detail: "Smooth transitions when windows open and close"
             visible: typeof window.system.animations === "boolean"
             Toggle { Accessible.name: "Animations"; on: window.system.animations === true; onFlipped: on => window.flip("animations", on) }
+        }
+        Setting {
+            icon: "display"
+            title: "Hide the deck"
+            detail: "It slides away until the pointer reaches the bottom of the screen"
+            visible: typeof window.system.hidedeck === "boolean"
+            Toggle { Accessible.name: "Hide the deck"; on: window.system.hidedeck === true; onFlipped: on => window.flip("hidedeck", on) }
         }
         Setting {
             icon: "tune"

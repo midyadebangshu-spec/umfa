@@ -77,6 +77,9 @@ def glyphs():
                  + arc("M48 46v4a16 16 0 0 0 32 0v-4", 9),
         "terminal": body(box(20, 28, 88, 72, 12)) + paint("M34 48l8-8 24 24-24 24-8-8 16-16Z")
                     + paint(box(68, 76, 28, 10, 3), MID),
+        # Files coming in to a tray
+        "bring": body("M20 66h24a5 5 0 0 1 5 5 15 15 0 0 0 30 0 5 5 0 0 1 5-5h24v30a12 12 0 0 1-12 12H32a12 12 0 0 1-12-12Z")
+                 + paint("M57 20h14a4 4 0 0 1 4 4v18h11a3 3 0 0 1 2.3 5L66.3 69a3 3 0 0 1-4.6 0L39.7 47a3 3 0 0 1 2.3-5h11V24a4 4 0 0 1 4-4Z"),
         "phone": body(box(30, 20, 68, 88, 14)) + paint(dot(64, 82, 7))
                  + arc("M50 66a20 20 0 0 1 28 0M42 52a32 32 0 0 1 44 0", 8) + paint(box(54, 96, 20, 5, 2.5), MID),
     }
@@ -96,6 +99,7 @@ NAMES = {
     "terminal": ["konsole", "utilities-terminal"],
     "phone": ["kdeconnect"],
     "help": ["umfa-help"],
+    "bring": ["umfa-bring"],
 }
 
 for theme, (BODY, MID) in LOOKS.items():

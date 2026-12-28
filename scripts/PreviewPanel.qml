@@ -93,6 +93,7 @@ Rectangle {
     onYChanged: glass.requestPaint()
 
     Loader { id: glazing; anchors.fill: parent; sourceComponent: panel.pane }
+    Binding { when: glazing.item !== null; target: glazing.item; property: "shade"; value: 0 }
     Loader { anchors.fill: parent; sourceComponent: panel.waterDrop }
 
     Repeater {

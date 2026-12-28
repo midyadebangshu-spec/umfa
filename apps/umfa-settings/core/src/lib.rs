@@ -20,7 +20,30 @@ pub const LOCK_MINUTES: [u32; 6] = [0, 1, 5, 10, 15, 30];
 const MODES: [&str; 3] = ["power-saver", "balanced", "performance"];
 const SCORING: &str = "Plugin-org.kde.ActivityManager.Resources.Scoring";
 
+// The deck is Plasma's panel; only Plasma can say or set how it behaves, through a
+// script of its own kind. Both are fixed: nothing from outside goes into them.
+/// Prints how the deck behaves: "autohide" or "none"
+const DECK_ASK: &str = "var p = panels(); for (var i = 0; i < p.length; i++) if (p[i].widgets('org.umfa.deckglass').length) { print(p[i].hiding); break; }";
+const DECK_HIDE: &str = "var p = panels(); for (var i = 0; i < p.length; i++) if (p[i].widgets('org.umfa.deckglass').length) p[i].hiding = 'autohide';";
+const DECK_SHOW: &str = "var p = panels(); for (var i = 0; i < p.length; i++) if (p[i].widgets('org.umfa.deckglass').length) p[i].hiding = 'none';";
+
+fn plasma_script(script: &str) -> Call {
+    call("busctl", &["--user", "--timeout=2", "call", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", "s", script])
+}
+
 // ---------------------------------------------------------------- reading
+
+/// What `busctl` gives back for DECK_ASK: `s "autohide\n"`. No deck, no answer
+pub fn hides(said: &str) -> Option<bool> {
+    let word = said.split('"').nth(1)?;
+    Some(word.starts_with("autohide")).filter(|_| ["autohide", "none", "dodgewindows"].iter().any(|w| word.starts_with(w)))
+}
+
+fn hide_deck() -> Value {
+    let (program, arguments) = plasma_script(DECK_ASK);
+    let words: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    json!(ask(program, &words).as_deref().and_then(hides))
+}
 
 fn config_home() -> PathBuf {
     std::env::var_os("XDG_CONFIG_HOME")
@@ -193,6 +216,7 @@ pub fn state() -> Value {
             ("wallpaper", wallpaper),
             ("wallpapers", || json!(wallpapers_in(&wallpaper_folder()))),
             ("animations", animations),
+            ("hidedeck", hide_deck),
             ("recent", recent),
             ("encryption", encryption::state),
             ("firewall", firewall),
@@ -231,6 +255,8 @@ pub enum Change {
     Theme(&'static str),
     Accent(&'static str),
     Animations(bool),
+    /// The deck slides away until the pointer asks for it
+    HideDeck(bool),
     RecentFiles(bool),
     LockAfter(u32),
     Power(&'static str),
@@ -253,6 +279,7 @@ impl Change {
             "theme" => Change::Theme(one_of(&["light", "dark", "automatic"])?),
             "accent" => Change::Accent(one_of(&ACCENTS)?),
             "animations" => Change::Animations(switch()?),
+            "hidedeck" => Change::HideDeck(switch()?),
             "recent" => Change::RecentFiles(switch()?),
             "lock" => Change::LockAfter(value.parse().ok().filter(|m| LOCK_MINUTES.contains(m))?),
             "power" => Change::Power(one_of(&MODES)?),
@@ -276,6 +303,7 @@ impl Change {
             Change::Theme(_) => "theme",
             Change::Accent(_) => "accent",
             Change::Animations(_) => "animations",
+            Change::HideDeck(_) => "hidedeck",
             Change::RecentFiles(_) => "recent",
             Change::LockAfter(_) => "lock",
             Change::Power(_) => "power",
@@ -312,6 +340,7 @@ pub fn calls(change: &Change) -> Vec<Call> {
             call("plasma-apply-lookandfeel", &["--apply", &format!("org.umfa.{which}")]),
         ],
         Change::Accent(colour) => vec![call("plasma-apply-colorscheme", &["--accent-color", colour])],
+        Change::HideDeck(on) => vec![plasma_script(if *on { DECK_HIDE } else { DECK_SHOW })],
         Change::Animations(on) => vec![write("kdeglobals", "KDE", "AnimationDurationFactor", if *on { "1" } else { "0" }), reload_windows],
         Change::RecentFiles(on) => vec![write("kactivitymanagerd-pluginsrc", SCORING, "what-to-remember", if *on { "0" } else { "2" })],
         Change::LockAfter(minutes) => {
@@ -405,6 +434,7 @@ pub fn sample() -> Value {
         ("accent", json!(ACCENTS[0])),
         ("wallpaper", Value::Null),
         ("animations", json!(true)),
+        ("hidedeck", json!(true)),
         ("recent", json!(true)),
         ("lock", json!(5)),
         ("power", json!({ "now": "balanced", "modes": MODES })),
@@ -431,6 +461,7 @@ fn pretend(state: &mut Value, change: &Change) {
         Change::Theme(which) => state["theme"] = json!(which),
         Change::Accent(colour) => state["accent"] = json!(colour),
         Change::Animations(on) => state["animations"] = json!(on),
+        Change::HideDeck(on) => state["hidedeck"] = json!(on),
         Change::RecentFiles(on) => state["recent"] = json!(on),
         Change::LockAfter(minutes) => state["lock"] = json!(minutes),
         Change::Power(mode) => state["power"]["now"] = json!(mode),
@@ -590,6 +621,18 @@ mod tests {
         assert_eq!(field("MemTotal:  4000 kB", "MemTotal"), Some("4000 kB"));
         assert!(firewall_in("# ufw.conf\nENABLED=yes\nLOGLEVEL=low\n"));
         assert!(!firewall_in("ENABLED=no\n") && !firewall_in(""));
+    }
+
+    #[test]
+    fn asks_plasma_about_the_deck() {
+        assert_eq!(hides("s \"autohide\\n\"\n"), Some(true));
+        assert_eq!(hides("s \"none\\n\"\n"), Some(false));
+        assert_eq!(hides("s \"\""), None);
+        assert_eq!(hides(""), None);
+        assert_eq!(Change::parse("hidedeck", "off"), Some(Change::HideDeck(false)));
+        let (program, words) = calls(&Change::HideDeck(true)).remove(0);
+        assert_eq!(program, "busctl");
+        assert!(words.last().unwrap().ends_with("hiding = 'autohide';"));
     }
 
     #[test]

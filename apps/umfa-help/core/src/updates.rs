@@ -36,6 +36,15 @@ pub fn locked(locks: &str, number: u64) -> bool {
     locks.lines().any(|row| row.split_whitespace().find(|word| word.matches(':').count() == 2).and_then(|at| at.rsplit(':').next()?.parse::<u64>().ok()) == Some(number))
 }
 
+/// Whether the package list names anything unpacked or set up only in part. It is read
+/// here and not asked of `dpkg --audit`, which in the boot test of build 27 did not say so
+pub fn unfinished(status: &str) -> bool {
+    status.lines().filter_map(|row| row.strip_prefix("Status: ")).any(|row| {
+        let words: Vec<&str> = row.split_whitespace().collect();
+        matches!(words[..], [_, "reinstreq", _] | [_, _, "half-installed" | "unpacked" | "half-configured" | "triggers-awaited" | "triggers-pending"])
+    })
+}
+
 /// The last "End-Date: 2026-12-24  10:00:00" of apt's history, as "24 December"
 pub fn last_change(history: &str) -> Option<String> {
     let date = history.lines().rev().find_map(|row| row.strip_prefix("End-Date: "))?.split_whitespace().next()?;
@@ -51,7 +60,7 @@ pub fn read() -> Updates {
     let said = |program: &str, words: &[&str]| finish(program, &line(words), Duration::from_secs(60));
     // dpkg keeps a journal of what it had not finished writing down
     let journal = std::fs::read_dir("/var/lib/dpkg/updates").into_iter().flatten().flatten().any(|e| e.file_name().to_string_lossy().chars().all(|c| c.is_ascii_digit()));
-    let half = !busy && (journal || said("dpkg", &["--audit"]).is_some_and(|done| !done.1.trim().is_empty()));
+    let half = !busy && (journal || std::fs::read_to_string("/var/lib/dpkg/status").is_ok_and(|list| unfinished(&list)));
     // Takes no lock, so it needs no password
     let broken = !busy && !half && said("apt-get", &["-o", "Debug::NoLocking=true", "check", "-q"]).is_some_and(|done| !done.0);
     let changed = std::fs::read_to_string("/var/log/apt/history.log").ok().as_deref().and_then(last_change).unwrap_or_default();
@@ -169,6 +178,17 @@ mod tests {
         let locks = "1: POSIX  ADVISORY  WRITE 812 103:02:5243 0 EOF\n2: FLOCK  ADVISORY  WRITE 99 00:19:77 0 EOF\n";
         assert!(locked(locks, 5243) && locked(locks, 77));
         assert!(!locked(locks, 524));
+    }
+
+    #[test]
+    fn finds_software_left_unfinished_in_the_package_list() {
+        let list = |status: &str| format!("Package: a\nStatus: install ok installed\n\nPackage: b\nStatus: {status}\n");
+        for status in ["install ok unpacked", "install ok half-configured", "install ok half-installed", "install ok triggers-pending", "install reinstreq installed"] {
+            assert!(unfinished(&list(status)), "{status}");
+        }
+        for status in ["install ok installed", "deinstall ok config-files", "purge ok not-installed", "hold ok installed"] {
+            assert!(!unfinished(&list(status)), "{status}");
+        }
     }
 
     #[test]

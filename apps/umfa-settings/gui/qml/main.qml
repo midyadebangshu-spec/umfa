@@ -84,7 +84,7 @@ Window {
     // What can be searched for: the words, and the page they are on
     readonly property var index: [
         ["Theme: light, dark or automatic", "appearance"], ["Wallpaper and background picture", "appearance"],
-        ["Accent colour", "appearance"], ["Animations", "appearance"],
+        ["Accent colour", "appearance"], ["Animations", "appearance"], ["Hide the deck", "appearance"],
         ["Brightness", "display"], ["Night light", "display"], ["Resolution, scaling and screens", "display"],
         ["Wi-Fi network", "network"], ["Bluetooth devices", "network"],
         ["Pair a phone", "phone"], ["Ring your phone", "phone"], ["Send files to your phone", "phone"],

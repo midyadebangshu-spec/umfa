@@ -58,7 +58,7 @@ Window {
     PreviewPanel {
         id: deck
         dark: $dark
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
         umfaIcons: "file://$REPO/overlay/usr/share/icons/Umfa/scalable/apps/"
         umfaIconsLight: "file://$REPO/overlay/usr/share/icons/Umfa-light/scalable/apps/"
         appIcons: ["$firefox", "$office"]

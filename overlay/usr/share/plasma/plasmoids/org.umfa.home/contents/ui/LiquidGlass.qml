@@ -16,6 +16,7 @@ Item {
     property real corner: 0      // radius of the corners; 0 makes a capsule
     property real frost: 7       // how much the middle is softened
     property real thicken: 0     // more cover, where a pane holds much lettering
+    property real shade: 1       // its shadow; 0 where the window ends at the glass and would cut it off
     // The pointer is on it: it brightens, and a glint lies where the pointer is
     property real wake: 0
     property real glow: 0
@@ -46,6 +47,7 @@ Item {
         property real glow: glass.glow
         property real corner: glass.corner
         property real frost: glass.frost
+        property real shade: glass.shade
         property point glint: Qt.point(glass.glintAt.x + glass.margin, glass.glintAt.y + glass.margin)
         property vector4d limit: glass.source
             ? Qt.vector4d(glass.margin - glass.area.x + 1, glass.margin - glass.area.y + 1,

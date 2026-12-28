@@ -16,6 +16,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 glint;     // where it lies, in pixels of this effect
     float corner;   // radius of the corners; 0 for a capsule
     float frost;    // how far the middle is softened, in pixels
+    float shade;    // how much of its shadow to draw: none where the window cannot hold it
 };
 layout(binding = 1) uniform sampler2D source;
 
@@ -34,7 +35,7 @@ void main()
     vec2 reach = size * 0.5 - margin;
     float d = capsule(p, reach);
     float inside = 1.0 - smoothstep(-0.5, 0.5, d);
-    float shadow = (0.13 + 0.10 * wake) * exp(-pow(max(capsule(p - vec2(0.0, 5.0), reach), 0.0) / (11.0 + 3.0 * wake), 2.0));
+    float shadow = shade * (0.13 + 0.10 * wake) * exp(-pow(max(capsule(p - vec2(0.0, 5.0), reach), 0.0) / (11.0 + 3.0 * wake), 2.0));
 
     vec2 out_ = normalize(vec2(capsule(p + vec2(1.0, 0.0), reach) - capsule(p - vec2(1.0, 0.0), reach),
                                capsule(p + vec2(0.0, 1.0), reach) - capsule(p - vec2(0.0, 1.0), reach)) + 1e-5);

@@ -36,6 +36,10 @@ PlasmoidItem {
             if (!Window.window) return
             const found = []
             search(Window.window.contentItem, found)
+            // The deck sits on the screen's edge, where Plasma leaves off the side of its
+            // background that touches it. All four stay (15: top, bottom, left, right), so
+            // that it is a capsule like the glass, and the blur behind it follows
+            for (const item of found) item.enabledBorders = 15
             backgrounds = found
         }
         Timer {
@@ -151,6 +155,8 @@ PlasmoidItem {
             anchors.fill: parent
             active: slot.shown !== null
             sourceComponent: DeckGlass {
+                // The panel's window ends at the deck, and a shadow cut off there showed as a box
+                shade: 0
                 wallpaper: slot.wallpaper
                 screenSize: Qt.size(Plasmoid.containment.screenGeometry.width, Plasmoid.containment.screenGeometry.height)
                 // A panel window cannot ask where it is on Wayland: work it out from the edge it sits on
