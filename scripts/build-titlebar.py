@@ -104,16 +104,18 @@ def bar(svg, piece, x, y, w, look):
     if piece == "topleft":
         edge = x + PAD
         shape = f"M{edge} {bottom}V{top + RADIUS}A{RADIUS} {RADIUS} 0 0 1 {edge + RADIUS} {top}H{x + w}V{bottom}Z"
-        rim = f"M{edge + .5} {bottom}V{top + RADIUS}A{RADIUS - .5} {RADIUS - .5} 0 0 1 {edge + RADIUS} {top + .5}H{x + w}"
+        rim = (f"M{edge} {bottom}V{top + RADIUS}A{RADIUS} {RADIUS} 0 0 1 {edge + RADIUS} {top}H{x + w}V{top + 1}"
+               f"H{edge + RADIUS}A{RADIUS - 1} {RADIUS - 1} 0 0 0 {edge + 1} {top + RADIUS}V{bottom}Z")
         line = (edge, w - PAD)
     elif piece == "topright":
         edge = x + RADIUS
         shape = f"M{x} {top}A{RADIUS} {RADIUS} 0 0 1 {edge} {top + RADIUS}V{bottom}H{x}Z"
-        rim = f"M{x} {top + .5}A{RADIUS - .5} {RADIUS - .5} 0 0 1 {edge - .5} {top + RADIUS}V{bottom}"
+        rim = (f"M{x} {top}A{RADIUS} {RADIUS} 0 0 1 {edge} {top + RADIUS}V{bottom}H{edge - 1}V{top + RADIUS}"
+               f"A{RADIUS - 1} {RADIUS - 1} 0 0 0 {x} {top + 1}Z")
         line = (x, RADIUS)
     else:
         shape = f"M{x} {top}H{x + w}V{bottom}H{x}Z"
-        rim = f"M{x} {top + .5}H{x + w}"
+        rim = f"M{x} {top}H{x + w}V{top + 1}H{x}Z"
         line = (x, w)
     parts = [f'<path d="{shape}" fill="{look["fill"]}" fill-opacity="{look["opacity"]}"/>']
     if look["shine"]:
@@ -122,7 +124,10 @@ def bar(svg, piece, x, y, w, look):
         parts.append(f'<path d="{shape}" fill="{svg.gradient(stops, 0, top, 0, top + HEIGHT * 0.62)}"/>')
     rim_stops = (f'<stop offset="0" stop-color="#fff" stop-opacity="{look["rim"]}"/>'
                  f'<stop offset="1" stop-color="#fff" stop-opacity="{look["rim"] * 0.15:.3f}"/>')
-    parts.append(f'<path d="{rim}" fill="none" stroke="{svg.gradient(rim_stops, 0, top, 0, bottom)}" stroke-width="1"/>')
+    # The rim is a filled shape, never a stroked line: Qt counts half a stroke's width past
+    # each end into the piece's size, and the top piece, stretched across the window, then
+    # leaves a gap of some 14 px at both ends
+    parts.append(f'<path d="{rim}" fill="{svg.gradient(rim_stops, 0, top, 0, bottom)}"/>')
     parts.append(rect(line[0], bottom - 1, line[1], 1, *look["line"]))
     return parts
 
@@ -198,6 +203,7 @@ def decoration(path, look):
     for n, (prefix, state) in enumerate((("decoration-maximized", "active"), ("decoration-maximized-inactive", "inactive"))):
         colour = look[state]
         svg.element(f"{prefix}-center", n * 40, row * 3, 32, 32, [rect(n * 40, row * 3, 32, 32, colour["fill"], colour["opacity"])])
+    assert not any("stroke" in part for part in svg.body), "a stroke changes the size Qt gives a piece"
     svg.body.append('<rect id="hint-stretch-borders" x="0" y="0" width="1" height="1" fill-opacity="0"/>')
     svg.write(path, width, row * 3 + 40)
 
