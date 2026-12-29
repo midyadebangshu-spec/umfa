@@ -23,13 +23,17 @@ echo "Mozilla signing key fingerprint (compare with https://support.mozilla.org/
 gpg -n -q --import --import-options import-show /etc/apt/keyrings/packages.mozilla.org.asc || true
 echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" \
   > /etc/apt/sources.list.d/mozilla.list
+# Only the browser itself is preferred: with everything preferred, apt would
+# swap Debian's packages for Mozilla's older ones of the same name
 cat > /etc/apt/preferences.d/mozilla <<'PIN'
-Package: *
+Package: firefox firefox-l10n-*
 Pin: origin packages.mozilla.org
 Pin-Priority: 1000
 PIN
 apt-get update
 apt-get install -y firefox
+# The desktop's packages bring Debian's long-support Firefox along: one is enough
+apt-get purge -y firefox-esr
 # Policies (zero telemetry) come from overlay/etc/firefox/policies/policies.json
 
 echo "==> Zero telemetry"

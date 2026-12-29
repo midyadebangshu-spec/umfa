@@ -18,7 +18,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,6 +29,10 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
           sudo docker image prune -af >/dev/null || true
           df -h / /mnt || true
+
+      # What the GPL asks for, beside every ISO and package (scripts/source-archive.sh)
+      - name: Archive the GPL source
+        run: ./scripts/source-archive.sh build/source
 
       # Compiled inside the same Debian release as the image, so the Qt libraries match.
       # Debian's own Rust is too old for the libraries the apps use: backports has a newer one
@@ -85,10 +89,6 @@ jobs:
       - name: Build the package
         run: UMFA_SHLIBS="$PWD/apps/target/shlibs.depends" ./scripts/build-package.sh build/tried
 
-      # What the GPL asks for, beside every ISO and package (scripts/source-archive.sh)
-      - name: Archive the GPL source
-        run: ./scripts/source-archive.sh build/source
-
       - name: Get the package of the last build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -131,7 +131,7 @@ jobs:
           # The next build tries updating from this one
           cp ../tried/*.deb ../source/*.tar.xz .
           printf 'Join the parts, then check them:\n\n    cat %s.part* > %s\n    sha256sum -c SHA256SUMS\n' "$iso" "$iso" > notes.md
-          printf '\nSource of Welcome, Documents and Videos (GPL): %s. Offer it wherever the ISO is offered.\n' *.tar.xz >> notes.md
+          printf '\nSource of Umfa (GPL): %s. Offer it wherever the ISO is offered.\n' *.tar.xz >> notes.md
           printf "\nSource of Debian's programs: https://snapshot.debian.org/, for the versions in packages.manifest.\n" >> notes.md
           gh release create "build-${GITHUB_RUN_NUMBER}" --draft --target "$GITHUB_SHA" \
             --title "Umfa test build ${GITHUB_RUN_NUMBER}" --notes-file notes.md \

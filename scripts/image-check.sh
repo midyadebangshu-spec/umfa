@@ -12,7 +12,7 @@ for p in plasma-desktop plasma-workspace kwin-wayland sddm calamares firefox fla
          grub-efi-amd64-signed shim-signed live-boot live-config; do
   installed "$p" || fail "Missing package: $p"
 done
-for p in snapd popularity-contest libreoffice-core wine-binfmt; do
+for p in snapd popularity-contest libreoffice-core wine-binfmt firefox-esr; do
   ! installed "$p" || fail "$p is installed"
 done
 flatpak info --system org.onlyoffice.desktopeditors >/dev/null || fail "ONLYOFFICE is not installed"
