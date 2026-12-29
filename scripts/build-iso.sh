@@ -68,6 +68,9 @@ sed -i 's/^timeout 0$/timeout 50/' config/bootloaders/isolinux/isolinux.cfg
 # over it: live-build takes the title away only for its own picture
 install -m 0644 "$REPO/image/bootloaders/splash.svg" config/bootloaders/splash.svg
 sed -i 's|^title-text:.*|title-text: ""|' config/bootloaders/grub-pc/live-theme/theme.txt
+# GRUB blanks its text window while it loads the system: below the logo, not over it
+printf 'terminal-left: "0"\nterminal-top: "48%%"\nterminal-width: "100%%"\nterminal-height: "36%%"\nterminal-border: "0"\n' \
+  >> config/bootloaders/grub-pc/live-theme/theme.txt
 
 step "Build"
 lb build

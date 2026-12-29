@@ -42,6 +42,8 @@ fwupd
 network-manager
 # Tells a sign-in page or a dead line from a working one, as Help does
 network-manager-config-connectivity-debian
+# Settings' Private DNS
+systemd-resolved
 rfkill
 bluez
 cups-client

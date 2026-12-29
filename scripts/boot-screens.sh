@@ -198,14 +198,14 @@ sleep 8
 echo "added: $(grep -c 'about=apps:umfa-new' /var/lib/umfa/deck/applications/umfa-new.desktop 2>/dev/null || echo 0) (1 expected)"
 rm /usr/share/applications/umfa-new.desktop
 sleep 8
-echo "removed: $([[ -e /var/lib/umfa/deck/applications/umfa-new.desktop ]] && echo still there || echo gone)"
+echo "removed: $([ -e /var/lib/umfa/deck/applications/umfa-new.desktop ] && echo still there || echo gone)"
 
 # Startup. From the stick, Help looks for an installed system; there is none yet
 as_user env HOME="$home" umfa-help --pick=startup: |
     python3 -I -c 'import json,sys; v=json.load(sys.stdin)["startup"]; print("startup |", v["title"])'
 # "Go back to an earlier day", on a real Btrfs disk made for the purpose
 echo "== The boot menu's restore"
-image=/root/umfa-btrfs.img at=/mnt/umfa-test
+image=/root/umfa-btrfs.img at=/run/umfa-test
 truncate -s 300M "$image" && mkfs.btrfs -q "$image" && mkdir -p "$at"
 loop="$(losetup -f --show "$image")"
 mount "$loop" "$at"
@@ -219,12 +219,19 @@ echo "an earlier day" > "$at/@snapshots/1/snapshot/etc/fstab"
 echo '<snapshot><type>single</type><num>1</num><date>2026-12-26 05:12:40</date><description>Saved by you</description></snapshot>' > "$at/@snapshots/1/info.xml"
 umount "$at"
 # As at a real start, the system is already mounted, read-only, when the list shows
-mkdir -p /mnt/umfa-root && mount -o ro,subvol=@ "$loop" /mnt/umfa-root
+mkdir -p /run/umfa-root && mount -o ro,subvol=@ "$loop" /run/umfa-root
 printf '1\ny\n' | /usr/bin/umfa-restore-helper boot-menu "$loop"
-echo "boot menu ended with $? (10 means restored)"
-umount /mnt/umfa-root
+ended=$?
+echo "boot menu ended with $ended (10 means restored)"
+umount /run/umfa-root
 mount -o subvolid=5 "$loop" "$at"
-echo "now: $(cat "$at/@/etc/fstab"), kept: $(cat "$at/@before-restore/etc/fstab")"
+now=$(cat "$at/@/etc/fstab") kept=$(cat "$at/@before-restore/etc/fstab")
+echo "now: $now, kept: $kept"
+if [ "$ended" = 10 ] && [ "$now" = "an earlier day" ] && [ "$kept" = today ]; then
+    echo "RESTORE PASS"
+else
+    echo "RESTORE FAIL"
+fi
 umount "$at"
 echo "== Help's repair refuses a disk with no system to repair"
 /usr/bin/umfa-help-helper repair-startup; echo "repair ended with $? (1 means refused)"

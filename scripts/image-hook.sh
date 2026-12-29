@@ -66,6 +66,14 @@ taken="$(dpkg-deb --fsys-tarfile pkg/umfa-desktop_*.deb | tar -t | grep -v '/$' 
 # umfa-keyring is there too, once there are keys and an address for updates
 apt-get install -y -o Dpkg::Options::=--force-confnew ./pkg/*.deb
 
+# What systemd-resolved's setup put aside: the build machine's own DNS servers
+rm -f /etc/.resolv.conf.systemd-resolved.bak
+
+echo "==> Extras the desktop brings along"
+# Second browsers, editors and tools a person here does not need. Debian only
+# recommends them, so nothing else goes with them (scripts/image-check.sh)
+apt-get purge -y konqueror keditbookmarks kwrite kfind kmenuedit khelpcenter kwalletmanager kcalc
+
 echo "==> Installer and live session"
 ./scripts/rebrand.sh
 

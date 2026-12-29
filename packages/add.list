@@ -54,6 +54,8 @@ pulseaudio-utils
 network-manager
 network-manager-config-connectivity-debian
 network-manager-openvpn
+# Settings' Private DNS is one of its settings files
+systemd-resolved
 modemmanager
 wpasupplicant
 bluez
@@ -207,7 +209,6 @@ winetricks
 gwenview
 okular
 dolphin
-kcalc
 kclock
 plasma-systemmonitor
 kate

@@ -288,3 +288,13 @@ try:
         run_diagnosis()
 finally:
     vm.kill()
+
+# The screenshots are kept either way (boot-test.yml)
+if diagnose:
+    said = open(f"{out}/serial.log", errors="replace").read().splitlines()
+    wrong = [line for line in said if line.startswith(("PRIVATE FAIL", "PRIVATE SKIP", "RESTORE FAIL", "BACKUP-FAILED"))]
+    # A check that never ran says nothing, so each must also say it got to its end
+    wrong += [f"never reported: {end}" for end in ("PRIVATE DONE", "RESTORE PASS", "BACKUP-OK", "UMFA-DONE")
+              if not any(line.startswith(end) for line in said) and not (end == "RESTORE PASS" and "RESTORE FAIL" in said)]
+    if wrong:
+        sys.exit("Checks failed:\n  " + "\n  ".join(wrong))

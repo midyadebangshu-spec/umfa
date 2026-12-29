@@ -1,0 +1,20 @@
+#!/bin/sh
+# Sharing this computer's internet (a Wi-Fi hotspot, or a cable to another one).
+# The firewall turns away whatever is asked of this computer, so a device that
+# joined got no address and no internet. Opened on that interface alone, while
+# the sharing is on: the address it is given, name lookups, and the way out.
+iface=$1
+case "$2" in up | down) ;; *) exit 0 ;; esac
+command -v ufw >/dev/null && [ -n "$iface" ] || exit 0
+
+if [ "$2" = up ] &&
+    [ "$(nmcli -g ipv4.method connection show uuid "$CONNECTION_UUID" 2>/dev/null)" = shared ]; then
+    ufw allow in on "$iface" to any port 67 proto udp comment umfa-hotspot
+    ufw allow in on "$iface" to any port 53 comment umfa-hotspot
+    ufw route allow in on "$iface" comment umfa-hotspot
+# Sharing has ended, or the interface is used for something else now
+elif ufw show added | grep -q "on $iface .*umfa-hotspot"; then
+    ufw delete allow in on "$iface" to any port 67 proto udp
+    ufw delete allow in on "$iface" to any port 53
+    ufw route delete allow in on "$iface"
+fi

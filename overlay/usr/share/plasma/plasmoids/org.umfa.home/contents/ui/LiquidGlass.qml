@@ -58,8 +58,10 @@ Item {
 
     // Judge the wallpaper from a small picture of it. Looked at again now and then,
     // as the user may change the wallpaper or move the widget.
+    // A hidden deck's window has no picture to give
+    readonly property bool shown: Window.window !== null && Window.window.visible
     function measure() {
-        if (!source || !probe.available || source.width <= 0 || source.height <= 0) return
+        if (!shown || !source || !probe.available || source.width <= 0 || source.height <= 0) return
         // The picture lives only as long as this callback, so it is read here
         source.grabToImage(result => {
             probe.loadImage(result.url)
@@ -78,9 +80,10 @@ Item {
             glass.bright = light > (glass.bright ? 0.45 : 0.55)
         }, Qt.size(160, 100))
     }
-    Timer { interval: 4000; repeat: true; running: glass.source !== null; onTriggered: glass.measure() }
+    Timer { interval: 4000; repeat: true; running: glass.source !== null && glass.shown; onTriggered: glass.measure() }
     Timer { id: soon; interval: 300; onTriggered: glass.measure() }
     onSourceChanged: soon.restart()
+    onShownChanged: soon.restart()
     onAreaChanged: soon.restart()
     Canvas {
         id: probe

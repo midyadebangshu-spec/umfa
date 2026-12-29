@@ -8,7 +8,7 @@
 | 4 | Images | Umfa Photos (`apps/umfa-photos`); Gwenview stays until ours is seen to work | ours; apt `gwenview` 25.12.3 | Ours not yet tried in an image |
 | 5 | Documents | Umfa Documents (`apps/umfa-documents`); Okular stays until ours has filled in real forms | ours, on Poppler; apt `okular` 25.12.3 | Ours not yet tried in an image |
 | 6 | Files | Dolphin with Umfa defaults | apt `dolphin` 25.12.3 | Verified |
-| 7 | Basics | KCalc, KClock, Plasma System Monitor | apt `kcalc`, `kclock`, `plasma-systemmonitor` | Verified |
+| 7 | Basics | Umfa Calculator (`apps/umfa-calculator`) in place of KCalc; KClock, Plasma System Monitor | ours; apt `kclock`, `plasma-systemmonitor` | KCalc dropped 2026-12-29 |
 
 ## Still to decide
 - ONLYOFFICE: confirm licence terms for rebranded distribution, and audit its network behaviour against the zero-telemetry promise.

@@ -24,6 +24,8 @@ set_ kdeglobals KDE SingleClick bool false
 # VERIFY on the real image that both shortcuts took.
 shortcut_() { "$KW" --file "$XDG/kglobalshortcutsrc" --group services --group "$1" --key _launch "$2"; }
 shortcut_ org.umfa.search.desktop $'Alt+Space\tSearch'
+# The keyboard's Calculator key
+shortcut_ org.umfa.calculator.desktop Calculator
 shortcut_ org.kde.krunner.desktop "Alt+F2"
 
 # ---- Dolphin (file manager) -------------------------------------------------

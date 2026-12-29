@@ -9,10 +9,11 @@ installed() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx
 
 for p in plasma-desktop plasma-workspace kwin-wayland sddm calamares firefox flatpak plasma-firewall plasma-vault \
          kde-config-flatpak cryptsetup cryptsetup-initramfs restic memtest86+ umfa-desktop wine wine32:i386 \
-         grub-efi-amd64-signed shim-signed live-boot live-config; do
+         grub-efi-amd64-signed shim-signed live-boot live-config systemd-resolved; do
   installed "$p" || fail "Missing package: $p"
 done
-for p in snapd popularity-contest libreoffice-core wine-binfmt firefox-esr; do
+for p in snapd popularity-contest libreoffice-core wine-binfmt firefox-esr \
+         konqueror keditbookmarks kwrite kfind kmenuedit khelpcenter kwalletmanager kcalc; do
   ! installed "$p" || fail "$p is installed"
 done
 flatpak info --system org.onlyoffice.desktopeditors >/dev/null || fail "ONLYOFFICE is not installed"

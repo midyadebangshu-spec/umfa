@@ -60,6 +60,7 @@ menu_entry umfa-store "Store" "Get and remove apps" plasmadiscover "System;Packa
 menu_entry umfa-settings "Settings" "Change how the computer looks and works" systemsettings "Settings;"
 menu_entry umfa-monitor "Monitor" "See what the computer is doing" utilities-system-monitor "System;Monitor;"
 menu_entry umfa-calculator "Calculator" "Sums and unit changes" accessories-calculator "Utility;Calculator;"
+echo 'X-KDE-Shortcuts=Calculator' >> "$ROOT/usr/share/applications/org.umfa.calculator.desktop"
 menu_entry umfa-widgets "Widgets" "Put widgets on your home screen" preferences-desktop-plasma "Utility;"
 menu_entry umfa-restore "Restore" "Take the system back to how it was" document-revert "System;"
 menu_entry umfa-backup "Backup" "Keep a copy of your files on another drive" drive-harddisk "System;"

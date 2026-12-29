@@ -34,6 +34,8 @@ answered() { echo "$1" | grep -q "^example.com:"; }
 encrypted() { echo "$1" | grep -q "encrypted transport: yes"; }
 to_quad9() { echo "$1" | grep -q "Current DNS Server: .*#dns.quad9.net"; }
 
+# Programs read this file: without the link, Private DNS would pass them by
+check "programs ask the resolver" [ "$(readlink -f /etc/resolv.conf)" = /run/systemd/resolve/stub-resolv.conf ]
 echo "PRIVATE DNS helper installed: $([ -x "$helper" ] && echo yes || echo "no, writing the file by hand")"
 answer=$(look); echo "$answer"
 check "a lookup works to begin with" answered "$answer"
@@ -71,13 +73,16 @@ hotspot() {
         802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 1 \
         ipv4.method shared ipv6.method disabled wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$password" >/dev/null
     nmcli connection up umfa-test-router >/dev/null
-    sleep 3
+    sleep 5
+    echo "PRIVATE firewall for the router: $(ufw show added | grep -c "on $router .*umfa-hotspot") rules (3 expected)"
 }
 # Join for the first time, as the welcome screen does
 join() {
     for _ in 1 2 3 4 5 6; do
         nmcli device wifi rescan ifname "$client" 2>/dev/null
         sleep 5
+        # A try that failed leaves a profile that the next one trips over
+        nmcli connection delete "umfa-test-$1" >/dev/null 2>&1
         nmcli device wifi connect "$1" password "$password" ifname "$client" name "umfa-test-$1" && break
     done
 }
@@ -100,6 +105,7 @@ kept() { nmcli -g 802-11-wireless.cloned-mac-address connection show uuid "$1"; 
 
 hotspot umfa-one
 join umfa-one
+check "a device joining the hotspot gets an address" [ -n "$(seen)" ]
 one=$(uuid_of umfa-one)
 address=$(seen)
 echo "PRIVATE off: router sees $address, was told the name '$(told "$address")'"
