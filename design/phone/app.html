@@ -1,0 +1,240 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Umfa phone app: design</title>
+<style>
+  :root { --bg:#0E1014; --surface:#1A1E26; --text:#F1F3F6; --muted:#9AA3B2; --line:#FFFFFF14; --board:#05060A; --on-accent:#14151A; }
+  .light { --bg:#F4F5F7; --surface:#FFFFFF; --text:#14171C; --muted:#5B6270; --line:#14171C14; --board:#DFE2E8; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--board); color:var(--text); font-family:Inter,sans-serif; width:1330px; height:1868px; padding:24px 40px; }
+  #board { display:grid; grid-template-columns:repeat(3,390px); gap:24px 40px; }
+  figcaption { font-size:15px; font-weight:600; margin-bottom:10px; }
+  .phone { position:relative; width:390px; height:844px; border-radius:44px; overflow:hidden; background:var(--bg); outline:1px solid var(--line); }
+  .phone > * { position:absolute; }
+  canvas { position:absolute; pointer-events:none; }
+  svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; width:24px; height:24px; flex:none; }
+  .bar { top:14px; left:30px; right:30px; display:flex; justify-content:space-between; font-size:14px; font-weight:600; }
+  .home-line { bottom:8px; left:131px; width:128px; height:4px; border-radius:2px; background:var(--text); opacity:.55; }
+  .title { top:56px; left:20px; right:20px; height:40px; display:flex; align-items:center; gap:10px; font-size:24px; font-weight:700; letter-spacing:-.01em; }
+  .title .end { margin-left:auto; color:var(--muted); }
+  .title img { width:30px; height:30px; }
+  .stage { left:16px; width:358px; border-radius:28px; overflow:hidden; }
+  .name { left:20px; right:20px; text-align:center; font-size:24px; font-weight:700; }
+  .said { left:32px; right:32px; text-align:center; font-size:15px; line-height:22px; color:var(--muted); }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:4px; background:#FFCC00; margin-right:8px; vertical-align:1px; }
+  .light .dot { box-shadow:0 0 0 1px #7A5600; }
+  .main { left:16px; width:358px; height:56px; border-radius:28px; background:#FFCC00; color:var(--on-accent); display:flex; align-items:center; justify-content:center; gap:10px; font-size:16px; font-weight:600; }
+  .quiet { left:16px; width:358px; height:52px; border-radius:26px; background:var(--surface); display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:600; }
+  .list { left:16px; width:358px; border-radius:22px; background:var(--surface); }
+  .row { height:60px; display:flex; align-items:center; gap:14px; padding:0 18px; font-size:15px; }
+  .row + .row { border-top:1px solid var(--line); }
+  .row small { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+  .row .end { margin-left:auto; color:var(--muted); font-size:13px; }
+  .switch { margin-left:auto; width:46px; height:28px; border-radius:14px; background:#FFCC00; position:relative; flex:none; }
+  .switch:after { content:""; position:absolute; width:22px; height:22px; border-radius:11px; background:#fff; right:3px; top:3px; box-shadow:0 1px 3px #0005; }
+  .nav { left:63px; bottom:28px; width:264px; height:64px; display:flex; }
+  .nav div.item { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; font-weight:600; }
+  .nav svg { width:22px; height:22px; }
+  .drop-icon { width:44px; height:44px; stroke-width:1.5; }
+  .drop-name { width:120px; text-align:center; font-size:13px; font-weight:600; }
+  .thumb { width:44px; height:44px; border-radius:10px; flex:none; }
+  .progress { height:4px; border-radius:2px; background:var(--line); margin-top:8px; width:210px; }
+  .progress i { display:block; height:4px; border-radius:2px; background:#FFCC00; width:62%; }
+</style>
+<div id="board"></div>
+<script>
+const theme = new URLSearchParams(location.search).get('theme') || 'dark'
+const light = theme === 'light'
+document.documentElement.className = theme
+const S = 2, W = 390, H = 844
+const paths = {
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  computer: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/>',
+  home: '<path d="M4 11 12 4l8 7M6 10v10h12V10"/>',
+  photos: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="m4 17 5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9" r="1.3"/>',
+  remote: '<path d="m7 4 11 8-5 1-2.500 5z"/>',
+  gear: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800"/>',
+  send: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  ring: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>',
+  alerts: '<path d="M4 6h16v10H9l-5 4z"/>',
+  check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  keyboard: '<rect x="2.500" y="6" width="19" height="12" rx="2.500"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
+  prev: '<path d="M18 6 9 12l9 6zM6 6v12"/>', next: '<path d="m6 6 9 6-9 6zM18 6v12"/>', pause: '<path d="M9 6v12M15 6v12"/>',
+  volume: '<path d="M4 9.500h3L12 5v14l-5-4.500H4zM16 9a4 4 0 0 1 0 6"/>',
+  back: '<path d="M14.500 6 8.500 12l6 6"/>',
+  place: '<path d="M12 21s6.500-5.800 6.500-11a6.500 6.500 0 1 0-13 0c0 5.200 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.200"/>',
+}
+const icon = (n, cls = '', style = '') => `<svg class="${cls}" style="${style}" viewBox="0 0 24 24">${paths[n]}</svg>`
+
+// ---- glass: the same bending as org.umfa.home's liquidglass.frag, worked out here
+const paper = new Image()
+let sharp, soft
+function prepare() {
+  const make = blur => {
+    const c = document.createElement('canvas'); c.width = W * S; c.height = H * S
+    const g = c.getContext('2d')
+    const k = Math.max(c.width / paper.width, c.height / paper.height)
+    if (blur) g.filter = `blur(${blur * S}px)`
+    const pad = blur * S * 3
+    g.drawImage(paper, (c.width - paper.width * k) / 2 - pad, (c.height - paper.height * k) / 2 - pad, paper.width * k + pad * 2, paper.height * k + pad * 2)
+    return { c, data: g.getImageData(0, 0, c.width, c.height).data }
+  }
+  sharp = make(0); soft = make(7)
+}
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+const rounded = (x, y, w, h, r) => (px, py) => {
+  const qx = Math.abs(px - x - w / 2) - w / 2 + r, qy = Math.abs(py - y - h / 2) - h / 2 + r
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r
+}
+const circle = (cx, cy, r) => (px, py) => Math.hypot(px - cx, py - cy) - r
+// Two drops of water that run into one when they are near
+const join = (a, b, k) => (px, py) => { const d = a(px, py), e = b(px, py), h = Math.max(k - Math.abs(d - e), 0) / k; return Math.min(d, e) - h * h * h * k / 6 }
+
+function glass(phone, sdf, box, { cover = light ? .42 : .50, shade = 1, tint = null } = {}) {
+  const room = 30, x0 = box[0] - room, y0 = box[1] - room, w = box[2] + room * 2, h = box[3] + room * 2
+  const c = document.createElement('canvas'); c.width = w * S; c.height = h * S
+  c.style.cssText = `left:${x0}px;top:${y0}px;width:${w}px;height:${h}px`
+  const g = c.getContext('2d'), out = g.createImageData(c.width, c.height), o = out.data
+  const tone = tint || (light ? [255, 255, 255] : [13, 15, 20])
+  const look = (src, x, y, ch) => src.data[(clamp(Math.round(y * S), 0, H * S - 1) * W * S + clamp(Math.round(x * S), 0, W * S - 1)) * 4 + ch]
+  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) {
+    const px = x0 + (i + .5) / S, py = y0 + (j + .5) / S, d = sdf(px, py), at = (j * c.width + i) * 4
+    const inside = 1 - smooth(-.6, .6, d)
+    const shadow = shade * .16 * Math.exp(-Math.pow(Math.max(sdf(px, py - 5), 0) / 11, 2))
+    if (inside <= 0) { o[at + 3] = shadow * 255; continue }
+    let nx = sdf(px + 1, py) - sdf(px - 1, py), ny = sdf(px, py + 1) - sdf(px, py - 1)
+    const n = Math.hypot(nx, ny) || 1; nx /= n; ny /= n
+    const rim = clamp(1 + d / 18, 0, 1), bend = rim * rim * rim * 22
+    const col = [1.1, 1, .9].map((f, ch) => {
+      const x = px + nx * bend * f, y = py + ny * bend * f
+      return look(soft, x, y, ch) * (1 - rim) + look(sharp, x, y, ch) * rim
+    })
+    const grey = col[0] * .2126 + col[1] * .7152 + col[2] * .0722
+    const facing = Math.abs(nx * -.45 + ny * -.9), line = 1 - smooth(0, 1.8, -d)
+    for (let ch = 0; ch < 3; ch++) {
+      let v = clamp(grey + (col[ch] - grey) * 1.4, 0, 255)
+      v += (tone[ch] - v) * cover
+      v += (255 - v) * .16 * rim * rim * facing * facing
+      v += (255 - v) * line * (.22 + .73 * facing * facing * facing)
+      o[at + ch] = v
+    }
+    o[at + 3] = (inside + shadow * (1 - inside)) * 255
+  }
+  g.putImageData(out, 0, 0)
+  phone.appendChild(c)
+}
+
+// ---- pieces
+function add(phone, cls, css, html = '') {
+  const e = document.createElement('div'); e.className = cls; e.style.cssText = css; e.innerHTML = html
+  phone.appendChild(e); return e
+}
+function screen(name) {
+  const fig = document.createElement('figure')
+  fig.innerHTML = `<figcaption>${name}</figcaption>`
+  const phone = document.createElement('div'); phone.className = 'phone'
+  fig.appendChild(phone); document.getElementById('board').appendChild(fig)
+  add(phone, 'bar', '', '<span>9:41</span><span>82%</span>')
+  add(phone, 'home-line', '')
+  return phone
+}
+const title = (p, html) => add(p, 'title', '', html)
+// The computer's wallpaper, which the drops lie on
+function stage(p, top, height) {
+  const e = add(p, 'stage', `top:${top}px;height:${height}px`)
+  const c = document.createElement('canvas'); c.width = 358 * S; c.height = height * S; c.style.cssText = `width:358px;height:${height}px`
+  const g = c.getContext('2d'); g.drawImage(sharp.c, 16 * S, top * S, 358 * S, height * S, 0, 0, 358 * S, height * S)
+  g.fillStyle = light ? 'rgba(255,255,255,.08)' : 'rgba(8,10,14,.30)'; g.fillRect(0, 0, c.width, c.height)
+  e.appendChild(c)
+}
+function link(p, cy, near, { sending = false } = {}) {
+  const r = 58, gap = near ? 6 : 76, a = 195 - r - gap / 2, b = 195 + r + gap / 2
+  glass(p, join(circle(a, cy, r), circle(b, cy, r), near ? 72 : 24), [a - r, cy - r, b - a + r * 2, r * 2], { cover: light ? .50 : .56 })
+  const ink = light ? '#14171C' : '#FFFFFF'
+  add(p, '', `left:${a - 22}px;top:${cy - 22}px;color:${ink}`, icon('phone', 'drop-icon'))
+  add(p, '', `left:${b - 22}px;top:${cy - 22}px;color:${ink};opacity:${near ? 1 : .45}`, icon('computer', 'drop-icon'))
+  if (sending) [[-8, 9], [9, 5], [-20, 3.5]].forEach(([dx, size]) =>
+    add(p, '', `left:${195 + dx - size}px;top:${cy - size}px;width:${size * 2}px;height:${size * 2}px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF3B8,#FFCC00 55%,#E0A800);box-shadow:0 2px 6px #0005`))
+}
+// The bar at the bottom, as the deck is on the computer
+function nav(p, on) {
+  const x = 63, y = H - 28 - 64
+  glass(p, rounded(x, y, 264, 64, 32), [x, y, 264, 64], { cover: light ? .84 : .74, shade: light ? .5 : 1 })
+  const items = [['home', 'Home'], ['photos', 'Photos'], ['remote', 'Remote']]
+  const bar = add(p, 'nav', '')
+  bar.innerHTML = items.map(([i, t]) => `<div class="item">${t === on ? `<span style="position:absolute;inset:6px 8px;border-radius:26px;background:${light ? '#14171C14' : '#FFFFFF26'};box-shadow:inset 0 2px 3px ${light ? '#FFFFFF' : '#FFFFFF40'},0 2px 6px #0003"></span>` : ''}<span style="position:relative">${icon(i)}</span><span style="position:relative">${t}</span></div>`).join('')
+}
+const row = (i, main, end = '', sub = '') => `<div class="row">${i ? icon(i) : ''}<div>${main}${sub ? `<small>${sub}</small>` : ''}</div>${end}</div>`
+const list = (p, top, rows) => add(p, 'list', `top:${top}px`, rows)
+const thumb = (a, b, c, s = '') => `<svg class="thumb" viewBox="0 0 40 40" preserveAspectRatio="none" style="stroke:none;${s}"><rect width="40" height="40" fill="${a}"/><circle cx="29" cy="11" r="5" fill="#fff" opacity=".8"/><path d="M0 40V27l11-9 12 11 6-5 11 9v7z" fill="${b}"/><path d="M0 40v-7l14-6 26 13z" fill="${c}"/></svg>`
+const pictures = [['#7FB2D9', '#40705A', '#2C4A3C'], ['#F2B27A', '#A8553F', '#5E3029'], ['#B9C4E8', '#66708F', '#3F475F'], ['#9ED0C4', '#3F7F86', '#265159'], ['#E9C86B', '#B07B35', '#6E4A22'], ['#C9A9D6', '#75568C', '#473357']]
+
+function draw() {
+  let p = screen('Pair: scan the code on the computer')
+  title(p, `${icon('back')}<span>Add your computer</span>`)
+  // What the camera sees: a computer showing the code
+  add(p, '', 'left:16px;top:112px;width:358px;height:460px;border-radius:28px;background:radial-gradient(circle at 50% 42%,#4A505C,#14161B 75%)')
+  add(p, '', 'left:58px;top:190px;width:274px;height:262px;border-radius:12px;background:#F4F5F7;border:8px solid #07080A')
+  add(p, '', 'left:176px;top:452px;width:38px;height:34px;background:#07080A')
+  add(p, '', 'left:128px;top:484px;width:134px;height:8px;border-radius:4px;background:#07080A')
+  let seed = 7, cells = ''
+  const n = 25, finder = (x, y) => [[0, 0], [n - 7, 0], [0, n - 7]].some(([a, b]) => x >= a - 1 && x < a + 8 && y >= b - 1 && y < b + 8)
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { seed = (seed * 16807) % 2147483647; if (!finder(x, y) && seed % 100 < 47) cells += `M${x} ${y}h1v1h-1z` }
+  for (const [a, b] of [[0, 0], [n - 7, 0], [0, n - 7]]) cells += `M${a} ${b}h7v7h-7zM${a + 1} ${b + 1}v5h5v-5zM${a + 2} ${b + 2}h3v3h-3z`
+  add(p, '', 'left:107px;top:233px', `<svg viewBox="0 0 25 25" style="width:176px;height:176px;stroke:none;fill:#14151A" fill-rule="evenodd"><path d="${cells}"/></svg>`)
+  for (const [x, y, t] of [[87, 213, 'border-width:3px 0 0 3px;border-radius:16px 0 0 0'], [269, 213, 'border-width:3px 3px 0 0;border-radius:0 16px 0 0'], [87, 395, 'border-width:0 0 3px 3px;border-radius:0 0 0 16px'], [269, 395, 'border-width:0 3px 3px 0;border-radius:0 0 16px 0']])
+    add(p, '', `left:${x}px;top:${y}px;width:34px;height:34px;border:solid #fff;${t}`)
+  add(p, 'name', 'top:604px;font-size:20px', 'Point at the code')
+  add(p, 'said', 'top:640px', 'On your computer, open Settings,<br>then Phone, then Add a phone.')
+  add(p, 'quiet', 'top:736px', 'Pick the computer from a list')
+
+  p = screen('Home: connected')
+  title(p, '<img src="../../branding/logo/umfa-mark-on-' + (light ? 'light' : 'dark') + '.svg"><span>Umfa</span><span class="end">' + icon('gear') + '</span>')
+  stage(p, 108, 190); link(p, 203, true)
+  add(p, 'name', 'top:316px', 'Study PC')
+  add(p, 'said', 'top:350px', '<span class="dot"></span>Connected on your Wi-Fi')
+  add(p, 'main', 'top:390px', icon('send') + 'Send files')
+  list(p, 462, row('copy', 'Send copied text') + row('ring', 'Ring the computer') + row('alerts', 'Phone alerts on computer', '<span class="switch"></span>'))
+  nav(p, 'Home')
+
+  p = screen('Sending files')
+  title(p, `${icon('back')}<span>Sending 3 files</span>`)
+  stage(p, 108, 190); link(p, 203, true, { sending: true })
+  add(p, 'said', 'top:316px', 'They go to the Downloads folder on Study PC')
+  list(p, 358,
+    row('', 'Beach.jpg', `<span class="end">${icon('check')}</span>`, '3.2 MB, sent').replace('<div>', thumb(...pictures[0]) + '<div>') +
+    `<div class="row" style="height:74px">${thumb(...pictures[1])}<div>Holiday video.mp4<small>52 of 84 MB</small><div class="progress"><i></i></div></div></div>` +
+    row('', 'Ticket.pdf', '', 'Waiting').replace('<div>', thumb('#D7DAE0', '#B4BAC6', '#9AA1AF') + '<div>'))
+  add(p, 'quiet', 'top:600px', 'Stop sending')
+
+  p = screen('Photos: copied to the computer')
+  title(p, '<span>Photos</span>')
+  list(p, 112, row('', 'Copy new photos', '<span class="switch"></span>', 'To Study PC, on your Wi-Fi only'))
+  add(p, 'said', 'top:190px', '<span class="dot"></span>All copied. The last one at 9:38')
+  add(p, '', 'left:16px;top:230px;width:358px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:18px;overflow:hidden',
+    Array.from({ length: 12 }, (_, i) => thumb(...pictures[(i * 5 + (i > 5)) % 6], 'width:100%;height:104px;border-radius:0')).join(''))
+  add(p, 'said', 'top:672px;font-size:13px', 'Deleting a photo here keeps it on the computer.')
+  nav(p, 'Photos')
+
+  p = screen('Remote: the phone as mouse')
+  title(p, '<span>Remote</span><span class="end">' + icon('keyboard') + '</span>')
+  add(p, 'list', 'top:112px;height:396px;border-radius:28px;display:flex;align-items:flex-end;justify-content:center;padding:22px;font-size:13px;color:var(--muted);text-align:center;line-height:20px', 'Tap to click. Use two fingers to scroll.')
+  add(p, 'list', 'top:524px;height:176px', `
+    <div style="padding:16px 20px 0;font-size:15px;font-weight:600">Morning playlist<small style="display:block;font-weight:400;font-size:13px;color:var(--muted)">Playing on Study PC</small></div>
+    <div style="display:flex;justify-content:center;gap:52px;margin-top:14px">${icon('prev')}${icon('pause')}${icon('next')}</div>
+    <div style="display:flex;align-items:center;gap:12px;padding:18px 20px 0">${icon('volume')}<div class="progress" style="flex:1;margin:0"><i style="width:55%;background:var(--text)"></i></div></div>`)
+  nav(p, 'Remote')
+
+  p = screen('Away: the computer is not here')
+  title(p, '<img src="../../branding/logo/umfa-mark-on-' + (light ? 'light' : 'dark') + '.svg"><span>Umfa</span><span class="end">' + icon('gear') + '</span>')
+  stage(p, 108, 190); link(p, 203, false)
+  add(p, 'name', 'top:316px', 'Study PC is not here')
+  add(p, 'said', 'top:352px', 'Check that it is switched on and on<br>the same Wi-Fi as this phone.')
+  add(p, 'main', 'top:414px', 'Look again')
+  list(p, 486, row('place', 'Where you last reached it', '', 'Today at 8:12, kept on this phone only'))
+  nav(p, 'Home')
+}
+paper.onload = () => document.fonts.ready.then(() => { prepare(); draw() })
+paper.src = '../../overlay/usr/share/wallpapers/Umfa/contents/images/2000x1333.jpg'
+</script>

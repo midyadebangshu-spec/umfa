@@ -1,0 +1,47 @@
+name: Phone app
+
+# Builds the Android app (docs/PHONE-APP.md). Runs when the phone app's own branch
+# is pushed with a change to it; "Run workflow" appears once this file is on main.
+# A private repository has a limited number of free minutes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/phone-app]
+    paths:
+      - apps/umfa-phone/**
+      - .github/workflows/phone-app.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # KDE's Gradle files ask for Java 25
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+
+      # gradle-wrapper.jar is the one binary that runs from the repository
+      - uses: gradle/actions/wrapper-validation@v6
+
+      # A test build, signed with KDE's public debug key, so a new one installs over the old
+      - name: Build the app
+        working-directory: apps/umfa-phone/engine
+        run: ./gradlew --no-daemon --console=plain assembleDebug
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: umfa-phone
+          path: apps/umfa-phone/engine/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

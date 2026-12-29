@@ -46,6 +46,7 @@ a Phone tile; not tried here with a real phone.
 
 - Build it from KDE Connect's Android app, changed: it is GPL, as Umfa is, so
   its source goes with every copy. Writing our own would be much more work.
+  Its screens are written in Jetpack Compose. Code plan: `docs/PHONE-APP.md`.
 - Pairing in about a minute: the computer shows a code, the phone scans it.
 - Files and notifications, working every time; read and reply to texts.
 - Shared clipboard (phone to computer often needs a tap, as Android limits it),

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="umfa_add_computer">Add your computer</string>
+    <string name="umfa_pick_help">Pick your computer from the list, then press Accept on it.</string>
+    <string name="umfa_pick">Pick a computer</string>
+</resources>

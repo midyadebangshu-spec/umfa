@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- branding/logo/umfa-mark-on-light.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="68dp" android:height="74.4dp"
+    android:viewportWidth="680" android:viewportHeight="744">
+    <group android:translateX="-300" android:translateY="-268">
+        <path android:fillColor="#FFCC00" android:pathData="M320 379C437 379 532 474 532 591V689C532 821 639 928 771 928C794 928 817 924 838 917C783 964 712 992 636 992C461 992 320 851 320 681Z" />
+        <path android:fillColor="#14151A" android:pathData="M960 288V676C960 783 876 870 772 870C717 870 668 845 634 806C697 805 748 753 748 689V498C748 382 843 288 960 288Z" />
+    </group>
+</vector>
