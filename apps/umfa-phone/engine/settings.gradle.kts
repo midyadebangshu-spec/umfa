@@ -30,7 +30,3 @@ buildscript {
 }
 
 rootProject.name = "umfa-phone"
-
-// Umfa's own screens, kept apart from KDE Connect's code
-include(":ui")
-project(":ui").projectDir = file("../ui")

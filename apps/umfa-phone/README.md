@@ -5,7 +5,7 @@ The plan is in `docs/PHONE-APP.md`. Android only.
 | Folder | What is there |
 |---|---|
 | `engine/` | KDE Connect's Android app, changed. This is what Gradle builds |
-| `ui/` | Umfa's screens (Compose). They know nothing of KDE Connect |
+| `ui/` | Umfa's screens (Compose). They use nothing of KDE Connect's code |
 
 ## Where `engine/` comes from
 
@@ -21,7 +21,8 @@ Changed, so far:
 - No longer downloads Google's list of phones to find the phone's shop name.
 - Three places that had KDE's app id written out now use the app's own.
 - No "report a bug" link to KDE.
-- `ui/` is part of the build (`settings.gradle.kts`, `build.gradle.kts`).
+- `ui/` is compiled into the app (`build.gradle.kts`). It is not a Gradle module,
+  because KDE's licence report cannot read one.
 - Left out: `.gitlab*` and `fastlane/` (KDE's own checks and store pages).
 
 Still KDE's: every screen after the first, the About page's authors and links,

@@ -39,7 +39,7 @@ app stays. Writing the protocol again was the other way: much more work.
 apps/umfa-phone/
   engine/    KDE Connect's Android app, one released version, changed little
     …/org/umfa/phone/   our code that joins the screens to KDE's classes
-  ui/        our own Gradle module: screens, glass, pretend data, screen pictures
+  ui/        our screens, glass and pretend data, compiled into the same app
 ```
 
 Changes to KDE's code: the app's name and id, the launcher opens our screens,
@@ -48,7 +48,7 @@ the share sheet, permission questions and settings keep KDE's look.
 
 ### Screens and engine
 
-`ui/` knows nothing of KDE. It holds one Kotlin interface, `Phone`:
+`ui/` uses none of KDE's code. It holds one Kotlin interface, `Phone`:
 
 | Screens ask | Engine tells |
 |---|---|

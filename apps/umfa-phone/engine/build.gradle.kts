@@ -54,6 +54,10 @@ android {
 
     sourceSets.getByName("main") {
         res.directories += licenseResDir
+        // Umfa's own screens, kept apart from KDE Connect's code. Not a Gradle module:
+        // KDE's licence report cannot read one
+        kotlin.directories += "../ui/src/main/java"
+        res.directories += "../ui/src/main/res"
     }
 
     compileOptions {
@@ -262,9 +266,6 @@ dependencies {
     // See `FixPosixFilePermissionClassVisitorFactory` for more details.
     coreLibraryDesugaring(libs.android.desugarJdkLibsNio)
 
-    // Umfa's screens
-    implementation(project(":ui"))
-
     // Compose
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons)
@@ -332,8 +333,6 @@ dependencies {
 }
 
 licenseReport {
-    // Gradle 9 does not let this project read :ui's libraries; :ui has none of its own
-    projects = arrayOf(project)
     configurations = arrayOf("releaseRuntimeClasspath", "coreLibraryDesugaring")
     renderers = arrayOf<ReportRenderer>(TextReportRenderer())
 }

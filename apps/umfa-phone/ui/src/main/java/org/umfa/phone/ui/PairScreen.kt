@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+// The one thing shared with KDE Connect: the app's resources have its namespace
+import org.kde.kdeconnect_tp.R
 
 /**
  * The first screen. Scanning the computer's code and the glass come later
