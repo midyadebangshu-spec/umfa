@@ -1,4 +1,7 @@
-# Tool cards: plan (2026-12-28; not started)
+# Tool cards: plan (2026-12-28)
+
+Step 1, the engine, is written (2026-12-29, `apps/umfa-tools/core`). No screen,
+not in the image.
 
 A simple screen for one job of a terminal program, so nobody has to type the
 command. The decisions are in `ROADMAP.md` ("task cards for terminal tools");
@@ -40,9 +43,8 @@ A card is a JSON file. One QML screen draws any card.
     { "id": "silent", "kind": "tick", "label": "Leave out the sound", "words": ["-an"] },
     { "id": "output", "kind": "save", "name": "{input.name} converted.mp4" }
   ],
-  "command": ["-nostdin", "-protocol_whitelist", "file", "-i", "{input}",
-              "-c:v", "libx264", "-crf", "{quality}", "-c:a", "aac",
-              "{silent}", "{output}"],
+  "command": ["-i", "{input}", "-c:v", "libx264", "-crf", "{quality}",
+              "-c:a", "aac", "{silent}", "{output}"],
   "progress": "ffmpeg"
 }
 ```
@@ -55,9 +57,12 @@ A card is a JSON file. One QML screen draws any card.
 | `tick` | Its words when ticked, nothing when not |
 | `number`, `time` | What was typed, checked first |
 | `save` | Where the result goes |
+| `folder` | A new folder, for a job with several results (cards 8 and 9) |
 
 A card can say `"each": true`: the command then runs once for every file, and
-the progress counts them.
+the progress counts them. `"must_shrink": true` keeps the result only if it is
+smaller, and `"span": ["from", "to"]` names the times a piece is cut between, for
+the progress bar.
 
 ## Rules the engine keeps
 
@@ -72,7 +77,8 @@ A card is a way to run a program, so these are in the engine, not left to cards.
 - **Cards come from `/usr/share/umfa/cards` only.** Nothing from the home folder
   or a download, in version 1.
 - **Never as administrator. Nothing from the network** (`ffmpeg` is held to
-  files; `gs` keeps its `-dSAFER`).
+  files; `gs` keeps its `-dSAFER`). The engine adds these words itself, and
+  refuses a card that writes them or anything that undoes them.
 - **The program never gets the real output name.** It writes into a new, empty
   folder beside it. When it has finished and the result is there and not empty,
   Umfa moves it into place, never over a file. On Cancel or failure the folder
@@ -91,6 +97,7 @@ made-up files. The image has newer versions, so try them again there.
 | Ghostscript made a small text PDF **bigger** (2.4 kB to 3.3 kB) | If not smaller, say so and keep nothing |
 | Cutting video without re-encoding gave 2.08 s for 2 s | Say "close to these times"; offer an exact, slower cut |
 | A file name holding `$(…)` ran nothing | |
+| `ffmpeg` reads a picture named `photo %03d.jpg` as a row of numbered pictures | The engine says `-pattern_type none` for such names |
 | `ffmpeg -progress` reports the time done | With the length from `ffprobe`, a real percentage |
 
 ## The first ten cards
@@ -117,7 +124,7 @@ For video, the Store still offers HandBrake for more than these cards do.
 
 A plain sentence for the usual cases (no space, no permission, a damaged or
 locked file), then **Details** with the program's last lines. Free space is
-checked before starting.
+checked before starting (not in the engine yet).
 
 ## Any tool (Advanced): after version 1
 

@@ -1,0 +1,17 @@
+{
+  "id": "video-convert",
+  "name": "Convert a video",
+  "says": "Makes a copy that plays on more devices",
+  "program": "ffmpeg",
+  "opens": ["video/*"],
+  "fields": [
+    { "id": "input", "kind": "file", "label": "Video" },
+    { "id": "quality", "kind": "slider", "label": "Quality",
+      "ends": ["Smaller file", "Better picture"], "from": 28, "to": 18, "value": 23 },
+    { "id": "silent", "kind": "tick", "label": "Leave out the sound", "words": ["-an"] },
+    { "id": "output", "kind": "save", "label": "Save as", "name": "{input.name} converted.mp4" }
+  ],
+  "command": ["-i", "{input}", "-c:v", "libx264", "-crf", "{quality}", "-c:a", "aac",
+              "{silent}", "{output}"],
+  "progress": "ffmpeg"
+}
