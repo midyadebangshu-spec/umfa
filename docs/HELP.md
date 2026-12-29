@@ -177,8 +177,8 @@ what is busy (`umfa-monitor`), the daily notice (`umfa-backup`).
 | [czkawka_core](https://docs.rs/czkawka_core) | MIT, Rust | Possible for "biggest files", if our own few lines are not enough |
 
 No project found does the whole job well enough to build on. That was a short
-search, not a survey. Umfa's own code is closed (`LICENSE`), so copy no GPL code
-into it.
+search, not a survey. Umfa is GPL 3 or later (`LICENSE`), so code may be copied
+in only if its licence allows that.
 
 ## How it is built
 

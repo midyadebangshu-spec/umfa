@@ -94,15 +94,15 @@ host sees the IP address, and GitHub logs it, for a time we cannot set.
 
 ## Licences
 
-Decided 27 December 2026: Umfa's own code is closed and free of charge
-(`LICENSE`). Welcome, Documents and Videos are GPL: Documents uses Poppler,
-Videos uses libmpv, and Welcome started from Lubuntu's and Kubuntu's code.
+Decided 29 December 2026: Umfa is under the GPL, version 3 or later
+(`LICENSE`, `COPYRIGHT`), and the development repository stays private. Welcome
+is version 3 only, as it started from Lubuntu's and Kubuntu's code.
 
-**Written, not yet run in CI:** `scripts/source-archive.sh` archives those three
-apps' source, with the parts of Umfa they build in and the Rust libraries. The
-build attaches it to the release, and publishing puts it in the public
-repository's `source/` folder, refusing a desktop package without it. Offer it
-beside the ISO wherever that is downloaded. It covers Umfa's programs only: the
+**Written, not yet run in CI:** `scripts/source-archive.sh` archives what builds
+Umfa, with the Rust libraries. The build attaches it to the release, and
+publishing puts it in the public repository's `source/` folder, refusing a
+desktop package without it. So each published version's source is public. Offer
+it beside the ISO wherever that is downloaded. It covers Umfa only: the
 download page must also say where the source of Debian's programs in the ISO is
 (the release notes name snapshot.debian.org).
 

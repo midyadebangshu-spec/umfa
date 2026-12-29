@@ -1,6 +1,7 @@
 [package]
 name = "umfa-weather"
 version = "0.1.0"
+license = "GPL-3.0-or-later"
 edition = "2021"
 description = "Fetches and keeps the forecast for the weather widget"
 publish = false

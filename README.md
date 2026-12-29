@@ -21,6 +21,10 @@ A ready-to-use Linux desktop for everyday people, built on Debian.
 ## Building the ISO on GitHub Actions
 Actions tab → **Build ISO** → **Run workflow** (or `gh workflow run build-iso.yml`). The result is a **draft release** with the ISO split into parts; its notes say how to join them.
 
+## Licence
+
+GPL 3 or later: see [`LICENSE`](LICENSE) and [`COPYRIGHT`](COPYRIGHT).
+
 ## Weather data: Open-Meteo's conditions
 
 The weather widget (see [docs/WEATHER.md](docs/WEATHER.md)) uses the free service of [Open-Meteo](https://open-meteo.com/). Umfa may use it only while these are met. Anyone who remixes or sells Umfa must check them too.

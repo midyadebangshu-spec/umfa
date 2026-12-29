@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The source of Umfa's programs under the GPL (Welcome, Documents and Videos,
-# LICENSE section 4), with all of Umfa and every Rust library built into them.
-# It is offered wherever the ISO and the packages are.
+# Umfa's source, with every Rust library built into its programs: what the GPL
+# asks to be offered wherever the ISO and the packages are.
 # Usage: ./scripts/source-archive.sh FOLDER
 #   UMFA_VERSION     instead of DISTRO_VERSION.<number of commits>, as the package
 #   UMFA_NO_VENDOR   leave the Rust libraries out: to try this without fetching them
@@ -23,48 +22,22 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 top="$stage/$name"
 mkdir -p "$top"
-apps=(umfa-welcome umfa-documents umfa-videos)
+# Only what git tracks: nothing built, and nothing left lying about. What builds
+# Umfa and goes into it; working notes, designs and sketches are not source
+take() { repo_git ls-files -z -- "$@" | xargs -0 -r cp --parents -P -t "$top"; }
+take apps overlay packaging packages image scripts config.sh .gitignore .github/workflows \
+  branding/os-release.in branding/png branding/logo branding/icons branding/wallpaper \
+  README.md LICENSE COPYRIGHT THIRD-PARTY-NOTICES.txt
+[[ -f "$top/LICENSE" && -f "$top/COPYRIGHT" ]] || die "LICENSE and COPYRIGHT must be tracked by git"
 
-# Only what git tracks: nothing built, and nothing left lying about
-take() { repo_git ls-files -z -- "$@" | xargs -0 -r cp --parents -t "$top"; }
+apps=()
+for manifest in apps/*/Cargo.toml; do apps+=("$(dirname "${manifest#apps/}")"); done
 
-for app in "${apps[@]}"; do take "apps/$app"; done
+cat > "$top/SOURCE.md" <<README
+# Umfa's source, version $VERSION
 
-# The parts of other Umfa programs built into them. Cargo.lock names every crate
-# that comes from this tree: the ones with no "source"
-crates="$(for app in "${apps[@]}"; do
-  awk 'function done_() { if (crate != "" && !away) print crate; crate = ""; away = 0 }
-    /^\[\[package\]\]/ { done_() }
-    /^name = / { gsub(/"/, "", $3); crate = $3 }
-    /^source = / { away = 1 }
-    END { done_() }' "apps/$app/Cargo.lock"
-done | sort -u)"
-for crate in $crates; do
-  manifest="$(grep -lx "name = \"$crate\"" apps/*/Cargo.toml apps/*/*/Cargo.toml || true)"
-  [[ -n "$manifest" && "$manifest" != *$'\n'* ]] || die "cannot tell where the crate $crate is"
-  dir="${manifest%/Cargo.toml}"
-  [[ -e "$top/$manifest" ]] || take "$manifest" "$dir/src" "$dir/build.rs"
-done
-
-# The deck's glass and water drop, which Videos packs into itself (its build.rs lists them)
-widgets=overlay/usr/share/plasma/plasmoids
-parts="$(grep -o '"org\.umfa\.[^"]*/contents/[^"]*"' apps/umfa-videos/gui/build.rs | tr -d '"')"
-[[ -n "$parts" ]] || die "Videos' build.rs names no widget files: has it changed?"
-for part in $parts; do
-  [[ -f "$widgets/$part" ]] || die "$widgets/$part is missing"
-  take "$widgets/$part"
-done
-
-cp apps/umfa-videos/LICENSE "$top/COPYING"
-cat > "$top/README.md" <<README
-# Source of Umfa's GPL programs, version $VERSION
-
-Umfa Welcome, Umfa Documents and Umfa Videos, under the GNU General Public
-License (COPYING): Welcome version 3 only, Documents and Videos version 3 or
-later. The parts of other Umfa programs in this archive are built into these
-three, and are under the same licence as part of them.
-
-The Rust libraries are in \`vendor/\`, each with its own licence.
+Umfa is under the GNU General Public License: see COPYRIGHT and LICENSE. The
+Rust libraries are in \`vendor/\`, each with its own license.
 
 ## Building, on Debian 13
 
@@ -72,10 +45,12 @@ Rust comes from Debian's backports: add trixie-backports to apt's sources first.
 Then, from this folder:
 
     sudo apt install -t trixie-backports cargo rustc
-    sudo apt install g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker libmpv-dev libpoppler-glib-dev libpango1.0-dev lld pkg-config
-    cargo build --release --offline --locked --manifest-path apps/umfa-welcome/Cargo.toml -p umfa-welcome
-    cargo build --release --offline --locked --manifest-path apps/umfa-documents/Cargo.toml -p umfa-documents
-    cargo build --release --offline --locked --manifest-path apps/umfa-videos/Cargo.toml -p umfa-videos
+    sudo apt install g++ qt6-base-dev qt6-declarative-dev qt6-shader-baker libflatpak-dev libmpv-dev libpoppler-glib-dev libpango1.0-dev libsqlite3-dev lld pkg-config dpkg-dev
+    for app in apps/*/Cargo.toml; do cargo build --release --offline --locked --workspace --manifest-path "\$app"; done
+
+The package and the image are then made as in .github/workflows/build-iso.yml,
+with scripts/build-package.sh (set UMFA_VERSION=$VERSION: this is not a git
+folder) and scripts/build-iso.sh.
 README
 
 if [[ -z "${UMFA_NO_VENDOR:-}" ]]; then

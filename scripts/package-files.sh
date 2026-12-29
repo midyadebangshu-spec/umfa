@@ -79,8 +79,7 @@ install -D -m 0644 -t "$ROOT/usr/share/kio/servicemenus" apps/umfa-quicklook/dat
 
 # The terms, and those of the libraries built into the programs
 doc="$ROOT/usr/share/doc/umfa-desktop"
-install -D -m 0644 LICENSE "$doc/copyright"
-printf '\nOn this computer the GPL is in /usr/share/common-licenses/GPL-2 and GPL-3.\n' >>"$doc/copyright"
+install -D -m 0644 COPYRIGHT "$doc/copyright"
 install -D -m 0644 THIRD-PARTY-NOTICES.txt "$doc/THIRD-PARTY-NOTICES.txt"
 
 # What the setup script works with

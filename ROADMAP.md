@@ -44,9 +44,8 @@ a Phone tile; not tried here with a real phone.
 
 ### 5.2 Umfa Phone app
 
-- First decide: a changed copy of KDE Connect's Android app must be GPL with its
-  source published; a closed app means writing our own for the same protocol,
-  which is much more work.
+- Build it from KDE Connect's Android app, changed: it is GPL, as Umfa is, so
+  its source goes with every copy. Writing our own would be much more work.
 - Pairing in about a minute: the computer shows a code, the phone scans it.
 - Files and notifications, working every time; read and reply to texts.
 - Shared clipboard (phone to computer often needs a tap, as Android limits it),

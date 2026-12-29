@@ -1,6 +1,7 @@
 [package]
 name = "umfa-apps"
 version = "0.1.0"
+license = "GPL-3.0-or-later"
 edition = "2021"
 description = "Lists the installed apps for the panel's apps menu, and opens one"
 publish = false

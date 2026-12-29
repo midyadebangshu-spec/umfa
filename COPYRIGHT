@@ -1,0 +1,44 @@
+Umfa
+
+Copyright (C) 2026 Midya
+
+Umfa is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version.
+
+Umfa is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The full license is in the file LICENSE, and on an Umfa computer in
+/usr/share/common-licenses/GPL-3.
+
+This covers Umfa's own code, pictures, designs and documents, except what is
+named below.
+
+Midya offers Umfa free of charge. Donations are welcome and never required.
+
+Name and logo
+
+As section 7(e) of the license allows, no right is given under trademark law to
+use the name Umfa or its logo, which are Midya's.
+
+Parts with their own terms
+
+  Umfa Welcome                              GPL version 3 only
+                                            (apps/umfa-welcome/LICENSE)
+  Dolphin's toolbar layout (dolphinui.rc)   GPL version 2 or later
+  Rust libraries built into the programs    THIRD-PARTY-NOTICES.txt
+  City list                                 GeoNames, CC BY 4.0,
+                                            https://www.geonames.org
+  Weather                                   data by Open-Meteo.com, CC BY 4.0
+  Search engine drawings                    Simple Icons, CC0. The logos remain
+                                            their owners'.
+  Wallpaper                                 a free-licensed picture that is not
+                                            Midya's, and not under the GPL
+
+Debian, KDE Plasma, Qt and the other programs and libraries Umfa is built on
+each keep their own licenses.
+
+Anything else that names another license, or comes from another project, keeps
+that license.
