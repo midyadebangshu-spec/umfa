@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The live boot menu's picture, in place of Debian's. live-build makes it
+     800x600 for the UEFI menu and 640x480 for the BIOS one (scripts/build-iso.sh).
+     The menu itself is drawn over the lower half. The logo is
+     branding/logo/umfa-lockup-stacked-dark.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+  <rect width="640" height="480" fill="#000000"/>
+  <g transform="translate(242 40) scale(0.52)"><g transform="translate(54 10) scale(0.3) translate(-320 -288)"><path fill="#FFCC00" d="M320 379C437 379 532 474 532 591V689C532 821 639 928 771 928C794 928 817 924 838 917C783 964 712 992 636 992C461 992 320 851 320 681Z"/><path fill="#FFFFFF" d="M960 288V676C960 783 876 870 772 870C717 870 668 845 634 806C697 805 748 753 748 689V498C748 382 843 288 960 288Z"/></g><g transform="translate(12 220)"><g fill="none" stroke="#FFFFFF" stroke-width="12"><path d="M6 40V76A22 22 0 0 0 50 76M50 40V100"/><path d="M74 100V40M74 60A18 18 0 0 1 110 60V100M110 60A18 18 0 0 1 146 60V100"/><path d="M178 100V32A18 18 0 0 1 196 14H203M164 46H201"/><circle cx="242" cy="70" r="24"/><path d="M266 40V100"/></g></g></g>
+</svg>

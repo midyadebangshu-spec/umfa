@@ -34,6 +34,39 @@ jobs:
       - name: Archive the GPL source
         run: ./scripts/source-archive.sh build/source
 
+      # An image with the update address cannot be built, or updated, while the site
+      # has no signed lists. Empty ones are published once: none of Umfa's files
+      - name: Get the public repository
+        if: ${{ inputs.iso }}
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.UMFA_PACKAGES_REPO }}
+          ssh-key: ${{ secrets.UMFA_PACKAGES_KEY }}
+          path: published
+
+      - name: Give the update site its lists
+        if: ${{ inputs.iso }}
+        env:
+          KEY: ${{ secrets.UMFA_SIGNING_KEY }}
+        run: |
+          if [[ ! -e published/dists/stable/Release ]]; then
+            export GNUPGHOME="$(mktemp -d)"
+            printf '%s\n' "$KEY" | gpg --batch --quiet --import
+            ./scripts/publish-repo.sh published init
+            gpgconf --kill all; rm -rf "$GNUPGHOME"; unset GNUPGHOME
+            (
+              cd published
+              branch="$(git rev-parse --abbrev-ref HEAD)"
+              git checkout -q --orphan new
+              git add -A
+              git -c user.name="Umfa publishing" -c user.email=publishing@umfa.invalid commit -qm "Empty lists"
+              git push -qf origin "new:$branch"
+            )
+          fi
+          # Installed computers trust only the keys in this repository: were the
+          # site signed with another, they would take no update, ever
+          gpgv --keyring "$PWD/packaging/keys/umfa-archive-keyring.gpg" published/dists/stable/InRelease
+
       # Compiled inside the same Debian release as the image, so the Qt libraries match.
       # Debian's own Rust is too old for the libraries the apps use: backports has a newer one
       - name: Build the welcome screens

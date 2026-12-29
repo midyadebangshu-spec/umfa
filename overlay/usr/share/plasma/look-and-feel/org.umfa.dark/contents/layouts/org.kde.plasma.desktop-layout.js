@@ -23,8 +23,13 @@ gap.writeConfig("length", 8);
 // its arrow, except the notification icon: Plasma shows that one on the deck only while
 // there is something to read (or a job running, or Do Not Disturb on).
 var tray = panel.addWidget("org.kde.plasma.systemtray");
-tray.currentConfigGroup = ["General"];
-tray.writeConfig("hiddenItems", ["org.kde.plasma.battery", "org.kde.plasma.bluetooth", "org.kde.plasma.networkmanagement",
+// Plasma 6.3 (Debian's) keeps the tray's settings in an inner containment, whose
+// number the widget holds, and ignores them on the widget. Newer Plasma has no
+// inner one and keeps them on the widget itself
+var inner = tray.readConfig("SystrayContainmentId", 0);
+var traySettings = inner > 0 ? desktopById(inner) : tray;
+traySettings.currentConfigGroup = ["General"];
+traySettings.writeConfig("hiddenItems", ["org.kde.plasma.battery", "org.kde.plasma.bluetooth", "org.kde.plasma.networkmanagement",
     "org.kde.plasma.volume", "org.kde.plasma.brightness", "org.kde.plasma.clipboard",
     "org.kde.plasma.devicenotifier", "org.kde.plasma.cameraindicator", "org.kde.plasma.keyboardindicator",
     "org.kde.plasma.keyboardlayout", "org.kde.plasma.manage-inputmethod", "org.kde.plasma.printmanager",

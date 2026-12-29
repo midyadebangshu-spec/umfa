@@ -18,12 +18,14 @@ done
 flatpak info --system org.onlyoffice.desktopeditors >/dev/null || fail "ONLYOFFICE is not installed"
 flatpak info --system org.mozilla.thunderbird >/dev/null || fail "Thunderbird is not installed"
 grep -qx 'ID=umfa' /usr/lib/os-release || fail "The system does not call itself Umfa"
-# With keys and an address, the computer knows where its updates come from
-if compgen -G '/root/umfa/pkg/umfa-keyring_*.deb' >/dev/null; then
+# The computer knows where its updates come from. Only an image made without an
+# address (config.sh) may go without
+if [[ -n "$(source /root/umfa/config.sh && echo "$UMFA_REPO_URL")" ]]; then
   installed umfa-keyring && [[ -s /etc/apt/sources.list.d/umfa.sources ]] || fail "The update source is missing"
 else
-  echo "No keys or address: this image gets no updates for Umfa's own apps"
+  echo "No address: this image gets no updates for Umfa's own apps"
 fi
+apt-config dump | grep -q 'Origins-Pattern.*"site=packages.mozilla.org"' || fail "Firefox would not update by itself"
 # Debian's and Plasma's updates go beside these, not over them
 for f in /usr/lib/os-release /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreen.qml; do
   [[ "$(dpkg-divert --listpackage "$f")" == umfa-desktop ]] || fail "An update would replace Umfa's $f"

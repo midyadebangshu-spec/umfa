@@ -12,4 +12,14 @@ Exec=/usr/libexec/umfa-live-session
 DesktopNames=KDE
 SESSION
 sed -i 's/^Session=.*/Session=umfa-live.desktop/' /etc/sddm.conf
+# The live system never locks, sleeps or turns the screen off by itself: the
+# person trying it has set no password
+kwriteconfig6 --file /etc/xdg/kscreenlockerrc --group Daemon --key Autolock false
+kwriteconfig6 --file /etc/xdg/kscreenlockerrc --group Daemon --key LockOnResume false
+for profile in AC Battery LowBattery; do
+  power() { kwriteconfig6 --file /etc/xdg/powerdevilrc --group "$profile" --group "$1" --key "$2" "$3"; }
+  power Display DimDisplayWhenIdle false
+  power Display TurnOffDisplayWhenIdle false
+  power SuspendAndShutdown AutoSuspendAction 0
+done
 touch /var/lib/live/config/umfa

@@ -30,6 +30,9 @@ Package: firefox firefox-l10n-*
 Pin: origin packages.mozilla.org
 Pin-Priority: 1000
 PIN
+# With automatic updates on, Firefox's fixes install by themselves too: the
+# updater takes only Debian's security fixes unless told of others
+printf 'Unattended-Upgrade::Origins-Pattern { "site=packages.mozilla.org"; };\n' > /etc/apt/apt.conf.d/53umfa-firefox
 apt-get update
 apt-get install -y firefox
 # The desktop's packages bring Debian's long-support Firefox along: one is enough

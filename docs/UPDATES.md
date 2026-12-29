@@ -68,6 +68,15 @@ a month, and does not charge for downloads
 The address is written into every installed computer. With our own domain the
 host can change later without the computers noticing.
 
+Chosen on 29 December 2026: GitHub's address for now, a domain later. GitHub
+redirects the old address to the domain while the public repository and the
+account stay, and an update then carries the new address. Not tried. The build
+publishes signed, empty lists once, so that there is something to read.
+
+With automatic updates on, three things install by themselves: Debian's security
+fixes, Umfa's own packages, and Firefox from Mozilla. None is tried on an
+installed computer yet.
+
 ## Signing
 
 - The developer makes the key. The private half is a secret of the private

@@ -64,6 +64,10 @@ mkdir -p config/bootloaders
 cp -a /usr/share/live/build/bootloaders/{grub-pc,isolinux,syslinux_common} config/bootloaders/
 echo "set timeout=5" >> config/bootloaders/grub-pc/config.cfg
 sed -i 's/^timeout 0$/timeout 50/' config/bootloaders/isolinux/isolinux.cfg
+# Umfa's picture behind the menu, not Debian's, and no "Live Boot Menu with GRUB"
+# over it: live-build takes the title away only for its own picture
+install -m 0644 "$REPO/image/bootloaders/splash.svg" config/bootloaders/splash.svg
+sed -i 's|^title-text:.*|title-text: ""|' config/bootloaders/grub-pc/live-theme/theme.txt
 
 step "Build"
 lb build

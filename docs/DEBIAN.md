@@ -78,6 +78,13 @@ system, encrypted or not.
 All six stages are written, apart from what only a running image can show
 (stage 3, and the install test of stage 5).
 
+First boot test, build 32 (29 December 2026): it starts, reaches the welcome
+screen and then a desktop with the deck. The live desktop locked itself after a
+few idle minutes, so the deck over windows, the app menu and our apps' screens
+were not seen. The boot menu carried Debian's name and logo. The tray showed
+its icons on the deck: Plasma 6.3 keeps the setting that hides them in an inner
+containment. All three are changed since, and not yet tried in an image.
+
 Different from the Ubuntu version:
 
 - Title bar plugin `org.kde.kwin.aurorae` (Plasma 6.3 has no `.v2`).

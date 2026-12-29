@@ -3,11 +3,13 @@
 #   publish-repo.sh REPO add PACKAGE.deb... [umfa-gpl-source_VERSION.tar.xz]
 #                                             into "testing"
 #   publish-repo.sh REPO promote              what is in "testing" goes to "stable"
+#   publish-repo.sh REPO init                 signed, empty lists and no packages: what
+#                                             an image needs before anything is published
 # Signs with the secret key that gpg holds (GNUPGHOME). UMFA_SIGNING_PASSWORD:
 # that key's password, if it has one, as the spare key does.
 set -euo pipefail
 repo="${1:?the repository folder}"
-what="${2:?add or promote}"
+what="${2:?init, add or promote}"
 shift 2
 KEEP=2 # versions of each package: GitHub Pages holds 1 GB
 
@@ -122,14 +124,21 @@ case "$what" in
     ((moved)) || die "stable has all that testing has"
     changed=stable
     ;;
-  *) die "add or promote" ;;
+  init)
+    [[ ! -e "$repo/dists/stable/Release" && ! -e "$repo/dists/testing/Release" ]] || die "the lists are there already"
+    changed=""
+    ;;
+  *) die "init, add or promote" ;;
 esac
 
 : > "$repo/.umfa-packages"
 : > "$repo/.nojekyll" # GitHub Pages: serve the files as they are
-prune "$changed"
-prune_sources
-index "$changed"
+if [[ -n "$changed" ]]; then
+  prune "$changed"
+  prune_sources
+  index "$changed"
+fi
 # Both lists must exist, or apt would report an error for the empty one
 for suite in testing stable; do [[ -e "$repo/dists/$suite/Release" ]] || index "$suite"; done
+if [[ -z "$changed" ]]; then echo "Empty lists, signed"; exit 0; fi
 echo "$changed:"; grep -E '^(Package|Version):' "$repo/dists/$changed/main/binary-amd64/Packages" | paste - - | awk '{print "  " $2 " " $4}'
