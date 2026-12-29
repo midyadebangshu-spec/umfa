@@ -24,7 +24,7 @@ help, a few hours a week. The product is called Umfa; use no other name.
 - **Code:** screens in QML, backends in Rust (cxx-qt). No Python in a backend;
   Python is fine for build and test scripts that already use it.
 - **Privacy:** zero telemetry. Nothing is sent anywhere while the user types.
-- **Apps:** Flatpak and Flathub; stock Firefox (left as it is), Thunderbird,
+- **Apps:** Flatpak and Flathub; stock Firefox (its Title Bar switched on, so it has Umfa's), Thunderbird,
   ONLYOFFICE, Umfa Videos, Umfa Photos (Gwenview kept until Photos is seen to
   work), Umfa Documents (Okular only for forms),
   Dolphin. Wine is preinstalled.
@@ -82,6 +82,10 @@ help, a few hours a week. The product is called Umfa; use no other name.
   only if that workflow builds it and `scripts/package-files.sh` names it, with
   its menu entry. Changes to another package's files go in
   `packaging/setup/apply.sh`; `scripts/rebrand.sh` is for the installer only.
+- An update does not touch accounts that already exist: a file added to
+  `overlay/etc/skel` needs a step in `overlay/usr/lib/umfa/account-update` too
+  (tried by `scripts/test-account-update.sh`), and a system setting made in
+  `scripts/image-hook.sh` needs one in `packaging/setup/apply.sh`.
 - `.github/workflows/boot-test.yml` boots a release in a VM. Its `diagnose`
   input runs `scripts/boot-diagnose.sh` inside, to debug the live desktop.
 - A preview here does not prove anything works in Plasma. Only a boot test does.

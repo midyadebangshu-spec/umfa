@@ -218,23 +218,13 @@ pub fn open_discover() -> Action {
 }
 
 /// Umfa starts dark, so only a scheme that says it is light counts as light
-pub fn dark(kdeglobals: &str) -> bool {
-    let mut group = "";
-    for line in kdeglobals.lines().map(str::trim) {
-        if line.starts_with('[') {
-            group = line;
-        } else if group == "[General]" {
-            if let Some(scheme) = line.strip_prefix("ColorScheme=") {
-                return !scheme.contains("Light");
-            }
-        }
-    }
-    true
+pub fn dark(scheme: &str) -> bool {
+    !scheme.contains("Light")
 }
 
+/// Asks Plasma's own reader: a theme's choice is kept apart from the person's
+/// kdeglobals, which alone would say nothing and leave the screen dark
 pub fn prefers_dark() -> bool {
-    let config = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"));
-    dark(&std::fs::read_to_string(config.join("kdeglobals")).unwrap_or_default())
+    let said = Command::new("kreadconfig6").args(["--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"]).output();
+    dark(&said.map(|out| String::from_utf8_lossy(&out.stdout).into_owned()).unwrap_or_default())
 }

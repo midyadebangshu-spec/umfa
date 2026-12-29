@@ -71,11 +71,9 @@ fn prefers_dark() -> bool {
         Ok("dark") => return true,
         _ => {}
     }
-    let config = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"));
-    let text = std::fs::read_to_string(config.join("kdeglobals")).unwrap_or_default();
-    !text.lines().any(|l| l.starts_with("ColorScheme=") && l.contains("Light"))
+    // Plasma's own reader: a theme's choice is kept apart from the person's file
+    let said = std::process::Command::new("kreadconfig6").args(["--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"]).output();
+    !said.is_ok_and(|out| String::from_utf8_lossy(&out.stdout).contains("Light"))
 }
 
 fn name(path: &std::path::Path) -> String {

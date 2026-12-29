@@ -2,7 +2,7 @@
 Name=Umfa
 Comment=Umfa icons over Breeze Dark
 Inherits=breeze-dark,hicolor
-Directories=scalable/apps,scalable/places
+Directories=places/16,places/22,scalable/apps,scalable/places,scalable/mimetypes
 
 [scalable/apps]
 Size=64
@@ -13,8 +13,24 @@ Context=Applications
 
 [scalable/places]
 Size=64
-MinSize=8
+MinSize=24
 MaxSize=512
 Type=Scalable
 Context=Places
 
+[places/16]
+Size=16
+Type=Fixed
+Context=Places
+
+[places/22]
+Size=22
+Type=Fixed
+Context=Places
+
+[scalable/mimetypes]
+Size=64
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=MimeTypes

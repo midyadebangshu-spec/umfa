@@ -93,6 +93,11 @@ codename = f"codename={uu.get_distro_codename()}-security,"
 sys.exit(0 if any(codename in a and "label=Debian-Security," in a for a in allowed) else 1)
 PY
 
+# What the update added to skel reaches an account that was made before it
+step "An existing account is brought up to date at login"
+UMFA_UPDATE=/usr/lib/umfa/account-update UMFA_SKEL=/etc/skel bash "$(dirname "$0")/test-account-update.sh"
+[[ -f /etc/xdg/plasma-workspace/env/umfa-account.sh ]] || die "nothing brings accounts up to date at login"
+
 step "Every program finds its libraries"
 for p in $(dpkg -L umfa-desktop | grep '^/usr/bin/umfa-'); do
   ! ldd "$p" | grep -q 'not found' || die "$p lacks $(ldd "$p" | grep 'not found' | tr -d '\t' | tr '\n' ' ')"

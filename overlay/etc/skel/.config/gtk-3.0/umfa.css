@@ -1,0 +1,15 @@
+/* Umfa's three buttons on apps that draw their own title bar with GTK.
+   Written by scripts/build-titlebar.py. This file is Umfa's: it is written
+   again at every login, so changes of your own go in gtk.css. */
+.titlebar button.titlebutton.close, .titlebar button.titlebutton.maximize, .titlebar button.titlebutton.minimize {
+  min-width: 20px; min-height: 20px; padding: 0; margin: 0 1px; border: none; box-shadow: none; text-shadow: none; background-color: transparent; background-size: 14px 14px; background-position: center; background-repeat: no-repeat;
+  border-image: none; -gtk-icon-shadow: none; color: rgba(0, 0, 0, 0.65);
+}
+.titlebar button.titlebutton image { opacity: 0; -gtk-icon-transform: scale(0.55); }
+.titlebar button.titlebutton:hover image { opacity: 1; }
+.titlebar button.titlebutton.close { background-image: radial-gradient(circle closest-side, #FF5F57 74%, #E0443C 82%, #E0443C 90%, transparent 100%); }
+.titlebar button.titlebutton.close:backdrop { background-image: radial-gradient(circle closest-side, alpha(#FF5F57, 0.42) 74%, alpha(#E0443C, 0.42) 82%, alpha(#E0443C, 0.42) 90%, transparent 100%); }
+.titlebar button.titlebutton.maximize { background-image: radial-gradient(circle closest-side, #28C840 74%, #1BA831 82%, #1BA831 90%, transparent 100%); }
+.titlebar button.titlebutton.maximize:backdrop { background-image: radial-gradient(circle closest-side, alpha(#28C840, 0.42) 74%, alpha(#1BA831, 0.42) 82%, alpha(#1BA831, 0.42) 90%, transparent 100%); }
+.titlebar button.titlebutton.minimize { background-image: radial-gradient(circle closest-side, #FEBC2E 74%, #DC9E16 82%, #DC9E16 90%, transparent 100%); }
+.titlebar button.titlebutton.minimize:backdrop { background-image: radial-gradient(circle closest-side, alpha(#FEBC2E, 0.42) 74%, alpha(#DC9E16, 0.42) 82%, alpha(#DC9E16, 0.42) 90%, transparent 100%); }

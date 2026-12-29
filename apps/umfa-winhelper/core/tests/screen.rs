@@ -203,9 +203,8 @@ fn a_relative_name_cannot_pose_as_an_option() {
 #[test]
 fn colours_start_dark() {
     assert!(dark(""));
-    assert!(dark("[General]\nColorScheme=UmfaDark\n"));
-    assert!(!dark("[General]\nColorScheme=UmfaLight\n"));
-    assert!(dark("[Other]\nColorScheme=UmfaLight\n"));
+    assert!(dark("UmfaDark\n"));
+    assert!(!dark("UmfaLight\n"));
 }
 
 #[test]

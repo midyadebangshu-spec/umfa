@@ -1,5 +1,5 @@
 [Dolphin]
 Timestamp=2026,12,21,0,0,0
 Version=4
-ViewMode=2
-VisibleRoles=Details_text,Details_modificationtime,Details_type,Details_size
+ViewMode=1
+VisibleRoles=Details_text,Details_modificationtime,Details_size

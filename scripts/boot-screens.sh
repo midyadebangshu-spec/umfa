@@ -61,6 +61,25 @@ as_user() {
 }
 home="$(getent passwd "$user" | cut -d: -f6)"
 
+# Apps that draw their own title bar: a GTK window made for the test, then ONLYOFFICE
+echo "== Buttons in GTK apps"
+grep -H . "$home"/.config/gtk-[34].0/settings.ini
+ls "$home/.config/gtk-3.0" "$home/.config/gtk-3.0/assets"
+flatpak override --system --show
+show gtk /usr/bin/python3 -I -c 'import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+window, bar = Gtk.Window(), Gtk.HeaderBar(show_close_button=True, title="A GTK app")
+window.set_default_size(560, 300)
+window.set_titlebar(bar)
+window.show_all()
+Gtk.main()'
+limit=120
+show office /usr/bin/flatpak run org.onlyoffice.desktopeditors
+unset limit
+grep -H . "$home/.var/app/org.onlyoffice.desktopeditors/config/onlyoffice/DesktopEditors.conf"
+as_user flatpak kill org.onlyoffice.desktopeditors
+
 # The title bar is in the pictures; this says which theme the desktop read
 echo "== Title bar"
 for key in library theme ButtonsOnRight BorderSize; do

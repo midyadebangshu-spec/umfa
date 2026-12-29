@@ -37,7 +37,7 @@ fn mounts(part: &Value) -> impl Iterator<Item = &str> {
 
 /// USB drives in `lsblk`'s answer, one part of each. The drive the system runs
 /// from is left out. Also whether any USB disk is listed at all
-pub fn parse(lsblk: &str) -> (Vec<Drive>, bool) {
+pub fn parse(lsblk: &str, live: bool) -> (Vec<Drive>, bool) {
     let Ok(answer) = serde_json::from_str::<Value>(lsblk) else { return (Vec::new(), false) };
     let disks: Vec<&Value> = answer["blockdevices"].as_array().into_iter().flatten().filter(|d| text(d, "tran") == "usb" && text(d, "type") == "disk").collect();
     let any = !disks.is_empty();
@@ -52,9 +52,11 @@ pub fn parse(lsblk: &str) -> (Vec<Drive>, bool) {
                 at += 1;
             }
             let system = parts.iter().flat_map(|p| mounts(p)).any(|m| m == "/" || m.starts_with("/run/live") || m.starts_with("/boot"));
+            // The stick Umfa is being tried from does not always show where it is open
+            let started_from = live && parts.iter().any(|p| text(p, "fstype") == "iso9660");
             let size = disk["size"].as_u64().unwrap_or(0);
             // An empty card reader is a disk of no size
-            if system || size == 0 {
+            if system || started_from || size == 0 {
                 return None;
             }
             let readable = |p: &&Value| !["", "swap", "LVM2_member", "linux_raid_member"].contains(&text(p, "fstype"));
@@ -91,7 +93,7 @@ fn storage_plugged() -> bool {
 
 pub fn read() -> Drives {
     let listed = ask("lsblk", &["-J", "-b", "-o", "PATH,TYPE,TRAN,FSTYPE,LABEL,SIZE,MOUNTPOINTS"]).unwrap_or_default();
-    let (mut drives, any) = parse(&listed);
+    let (mut drives, any) = parse(&listed, crate::space::live());
     let held = std::fs::read_to_string("/proc/self/mounts").unwrap_or_default();
     drives.iter_mut().for_each(|d| d.read_only = d.mounted.is_some() && reads_only(&held, &d.device));
     Drives { drives, unseen: !any && storage_plugged() }
@@ -253,10 +255,19 @@ mod tests {
             {"path":"/dev/sdb","type":"disk","tran":"usb","size":64000000000,"fstype":null,"mountpoints":[null],"children":[
                 {"path":"/dev/sdb1","type":"part","size":200000000,"fstype":"vfat","mountpoints":[null]},{"path":"/dev/sdb2","type":"part","size":63000000000,"fstype":"ntfs","label":"Work","mountpoints":[null]}]},
             {"path":"/dev/sdc","type":"disk","tran":"usb","size":0,"fstype":null,"mountpoints":[null]}]}"#;
-        let (drives, any) = parse(lsblk);
+        let (drives, any) = parse(lsblk, false);
         assert!(any);
         assert_eq!(drives, [Drive { device: "/dev/sdb2".into(), label: "Work".into(), size: 64_000_000_000, filesystem: "ntfs".into(), mounted: None, read_only: false }]);
         assert!(reads_only("/dev/sdb2 /media/x fuseblk ro,nosuid 0 0\n", "/dev/sdb2") && !reads_only("/dev/sdb2 /media/x vfat rw,errors=remount-ro 0 0\n", "/dev/sdb2"));
+    }
+
+    #[test]
+    fn leaves_out_the_stick_umfa_is_tried_from() {
+        let lsblk = r#"{"blockdevices":[
+            {"path":"/dev/sda","type":"disk","tran":"usb","size":31000000000,"fstype":"iso9660","label":"Umfa 0.1","mountpoints":[null],"children":[
+                {"path":"/dev/sda1","type":"part","size":4500000000,"fstype":"iso9660","mountpoints":[null]},{"path":"/dev/sda2","type":"part","size":3400000,"fstype":"vfat","mountpoints":[null]}]}]}"#;
+        assert!(parse(lsblk, true).0.is_empty());
+        assert_eq!(parse(lsblk, false).0.len(), 1);
     }
 
     #[test]

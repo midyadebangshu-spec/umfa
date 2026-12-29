@@ -13,7 +13,7 @@ for p in plasma-desktop plasma-workspace kwin-wayland sddm calamares firefox fla
   installed "$p" || fail "Missing package: $p"
 done
 for p in snapd popularity-contest libreoffice-core wine-binfmt firefox-esr \
-         konqueror keditbookmarks kwrite kfind kmenuedit khelpcenter kwalletmanager kcalc; do
+         konqueror keditbookmarks kwrite kfind kmenuedit khelpcenter kwalletmanager kcalc plasma-systemmonitor; do
   ! installed "$p" || fail "$p is installed"
 done
 flatpak info --system org.onlyoffice.desktopeditors >/dev/null || fail "ONLYOFFICE is not installed"

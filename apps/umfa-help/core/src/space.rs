@@ -36,12 +36,21 @@ pub struct Space {
     pub items: Vec<Item>,
     /// The installer files that were listed, so only those are ever removed
     pub installers: Vec<PathBuf>,
+    /// Trying Umfa from a stick: the "disk" is a few GB held in memory
+    pub live: bool,
+}
+
+/// Whether Umfa is being tried from a stick, nothing installed
+pub fn live() -> bool {
+    Path::new("/run/live/medium").exists()
 }
 
 impl Space {
-    /// Under 5 GB, or under a tenth of a disk that is not huge
+    /// Under 5 GB, or under a tenth of a disk that is not huge. On a stick only a
+    /// real shortage counts, or there would always be one
     pub fn full(&self) -> bool {
-        self.total > 0 && self.free < (self.total / 10).clamp(5 * GB, 30 * GB)
+        let low = if self.live { self.total / 10 } else { (self.total / 10).clamp(5 * GB, 30 * GB) };
+        self.total > 0 && self.free < low
     }
 }
 
@@ -245,7 +254,7 @@ pub fn read() -> Space {
     items.insert(2, Item { key: "packages", name: "Downloaded update files", about: "Already installed. Asks for your password".into(), bytes: downloaded, ticked: true });
     items.insert(3, Item { key: "flatpak", name: "Unused app parts", about: "Left behind by apps you updated or removed".into(), bytes: flatpak_unused(), ticked: true });
     items.retain(|item| item.bytes >= WORTH);
-    Space { total, free, items, installers }
+    Space { total, free, items, installers, live: live() }
 }
 
 /// Removes what was ticked. Returns how many things could not be removed
@@ -288,8 +297,8 @@ pub fn sample(which: &str) -> Option<Space> {
         item("installers", "Installers in Downloads", "Your own files: setup.exe, printer.deb", 1_400_000_000, false),
     ];
     match which {
-        "full" => Some(Space { total: 118 * GB, free: 9 * GB, items, installers: Vec::new() }),
-        "roomy" => Some(Space { total: 500 * GB, free: 320 * GB, items: items[..2].to_vec(), installers: Vec::new() }),
+        "full" => Some(Space { total: 118 * GB, free: 9 * GB, items, installers: Vec::new(), live: false }),
+        "roomy" => Some(Space { total: 500 * GB, free: 320 * GB, items: items[..2].to_vec(), installers: Vec::new(), live: false }),
         _ => None,
     }
 }
@@ -457,6 +466,9 @@ mod tests {
         let disk = |total: u64, free: u64| Space { total: total * GB, free: free * GB, ..Space::default() }.full();
         assert!(disk(118, 9) && disk(32, 4) && disk(2000, 20));
         assert!(!disk(118, 40) && !disk(2000, 100));
+        // On a stick, 1.2 GB free of 2 is not a full disk; almost nothing left is
+        let stick = |free: u64| Space { total: 2 * GB, free, live: true, ..Space::default() }.full();
+        assert!(!stick(12 * GB / 10) && stick(GB / 10));
     }
 
     #[test]

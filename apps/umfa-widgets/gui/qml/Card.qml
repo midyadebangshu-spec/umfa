@@ -53,6 +53,26 @@ Rectangle {
             }
         }
         Txt { anchors.centerIn: parent; visible: drawn.status === Loader.Error; text: "No preview"; color: window.muted }
+
+        // Dragged to the home screen, the way Plasma's own list does it: the
+        // desktop reads the widget's name from this type. It arrives in its usual size
+        Item {
+            id: carried
+            Drag.dragType: Drag.Automatic
+            Drag.supportedActions: Qt.MoveAction | Qt.LinkAction
+            Drag.mimeData: ({ "text/x-plasmoidservicename": card.widget.id })
+        }
+        Item { id: nothing }   // what a drag moves here: the card stays put
+        MouseArea {
+            id: hold
+            anchors.fill: parent
+            cursorShape: Qt.OpenHandCursor
+            drag.target: nothing
+            // Set, not bound: starting a drag from a binding loops back into it
+            drag.onActiveChanged: carried.Drag.active = drag.active
+            preventStealing: true   // or the list takes the drag to scroll
+            onPressed: stage.grabToImage(picture => carried.Drag.imageSource = picture.url)
+        }
     }
 
     Txt { x: 14; y: 172; width: parent.width - 28; text: card.widget.title; font.pixelSize: 15; font.weight: Font.DemiBold }

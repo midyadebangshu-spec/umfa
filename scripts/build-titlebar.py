@@ -2,10 +2,14 @@
 """Writes Umfa's window title bar, dark and light, as KWin (Aurorae) themes:
 a glass bar with the name in the middle and three round buttons on the right,
 green, yellow and red. Run after changing a size or a colour, and commit what it
-writes under overlay/usr/share/aurorae/themes/."""
+writes under overlay/usr/share/aurorae/themes/ and overlay/etc/skel/.config/.
+
+Apps that draw their own title bar with GTK get the same three buttons from the
+GTK files written here, for each new user."""
 import os
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "overlay/usr/share/aurorae/themes")
+SKEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "overlay/etc/skel/.config")
 
 HEIGHT = 28     # of the title bar
 RADIUS = 10     # of its two top corners
@@ -14,16 +18,18 @@ BUTTON = 20     # a button's square; the circle in it is 13 wide
 GAP = 2         # between those squares
 EDGE = 8        # from the window's side to the first square
 
+# Each fill is also the toolbar's colour ([Colors:Header] and [WM] in the colour
+# schemes), so title bar and toolbar read as one piece. Keep the two the same.
 LOOKS = {
     "UmfaDark": dict(
         name="Umfa Dark", ink=(241, 243, 246), ink_inactive=(155, 163, 175),
         # glass, its opacity, the shine at the top, the top rim, the bottom line, the shadow
-        active=dict(fill="#1A1D25", opacity=0.90, shine=0.09, rim=0.20, line=("#000000", 0.45), shadow=0.36),
-        inactive=dict(fill="#14161C", opacity=0.95, shine=0.0, rim=0.09, line=("#000000", 0.35), shadow=0.20)),
+        active=dict(fill="#1A1D25", opacity=0.98, shine=0.06, rim=0.16, line=("#000000", 0.0), shadow=0.36),
+        inactive=dict(fill="#14161C", opacity=0.98, shine=0.0, rim=0.09, line=("#000000", 0.0), shadow=0.20)),
     "UmfaLight": dict(
         name="Umfa Light", ink=(20, 21, 26), ink_inactive=(95, 102, 115),
-        active=dict(fill="#F7F8FA", opacity=0.90, shine=0.55, rim=0.95, line=("#000000", 0.11), shadow=0.22),
-        inactive=dict(fill="#F1F2F4", opacity=0.95, shine=0.0, rim=0.60, line=("#000000", 0.08), shadow=0.12)),
+        active=dict(fill="#F7F8FA", opacity=0.98, shine=0.45, rim=0.95, line=("#000000", 0.0), shadow=0.22),
+        inactive=dict(fill="#F1F2F4", opacity=0.98, shine=0.0, rim=0.60, line=("#000000", 0.0), shadow=0.12)),
 }
 
 # Green, yellow, red from left to right: maximise, minimise, close
@@ -250,6 +256,65 @@ def settings(path, look):
         out.write("\n".join(lines) + "\n")
 
 
+def dot(kind, dim=False):
+    """The circle of a button as a background: GTK draws it, so no picture files"""
+    fill, edge = CIRCLES[kind]
+    if dim:
+        fill, edge = f"alpha({fill}, 0.42)", f"alpha({edge}, 0.42)"
+    return f"radial-gradient(circle closest-side, {fill} 74%, {edge} 82%, {edge} 90%, transparent 100%)"
+
+
+def gtk_css(version):
+    size = f"min-width: {BUTTON}px; min-height: {BUTTON}px; padding: 0;"
+    # The circle is sized by itself: a theme may make the button larger than asked
+    bare = ("border: none; box-shadow: none; text-shadow: none; background-color: transparent; "
+            "background-size: 14px 14px; background-position: center; background-repeat: no-repeat;")
+    if version == 3:
+        all_, one, face = ".titlebar button.titlebutton", ".titlebar button.titlebutton.{}", ""
+        rules = [f"{all_}.close, {all_}.maximize, {all_}.minimize {{\n  {size} margin: 0 {GAP // 2}px; {bare}\n"
+                 f"  border-image: none; -gtk-icon-shadow: none; color: rgba(0, 0, 0, 0.65);\n}}",
+                 # The sign in the circle shows under the pointer only
+                 f"{all_} image {{ opacity: 0; -gtk-icon-transform: scale(0.55); }}",
+                 f"{all_}:hover image {{ opacity: 1; }}"]
+    else:
+        one, face = "windowcontrols > button.{}", " > image"
+        every = ", ".join(one.format(k) for k in ("close", "maximize", "minimize"))
+        inner = ", ".join(one.format(k) + face for k in ("close", "maximize", "minimize"))
+        rules = [f"{every} {{\n  {size} margin: 0 {GAP // 2}px; {bare}\n  background-image: none;\n}}",
+                 f"{inner} {{\n  {size} {bare}\n  -gtk-icon-size: 8px; color: transparent;\n}}",
+                 ", ".join(one.format(k) + ":hover" + face for k in ("close", "maximize", "minimize")) +
+                 " { color: rgba(0, 0, 0, 0.65); }"]
+    for kind in ("close", "maximize", "minimize"):
+        rules.append(f"{one.format(kind)}{face} {{ background-image: {dot(kind)}; }}")
+        rules.append(f"{one.format(kind)}:backdrop{face} {{ background-image: {dot(kind, dim=True)}; }}")
+    return ("/* Umfa's three buttons on apps that draw their own title bar with GTK.\n"
+            "   Written by scripts/build-titlebar.py. This file is Umfa's: it is written\n"
+            "   again at every login, so changes of your own go in gtk.css. */\n"
+            + "\n".join(rules) + "\n")
+
+
+def gtk():
+    for version in (3, 4):
+        folder = os.path.join(SKEL, f"gtk-{version}.0")
+        os.makedirs(folder, exist_ok=True)
+        files = {
+            # The buttons are apart from gtk.css, so that an update can change them
+            # without touching what a person adds there (overlay/usr/lib/umfa/account-update)
+            "umfa.css": gtk_css(version),
+            "gtk.css": "@import 'colors.css';\n@import 'umfa.css';\n",
+            # KDE writes its colours here as the desktop starts
+            "colors.css": "",
+            # KDE copies the title bar's buttons into GTK apps only under this theme.
+            # The buttons stand in the order of the title bar's
+            "settings.ini": "[Settings]\ngtk-theme-name=Breeze\ngtk-decoration-layout=:maximize,minimize,close\n",
+        }
+        for name, content in files.items():
+            with open(os.path.join(folder, name), "w") as out:
+                out.write(content)
+        print("wrote", os.path.relpath(folder))
+
+
+gtk()
 for theme, look in LOOKS.items():
     folder = os.path.join(OUT, theme)
     os.makedirs(folder, exist_ok=True)

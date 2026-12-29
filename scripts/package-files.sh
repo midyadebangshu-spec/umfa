@@ -59,6 +59,8 @@ menu_entry() { # program name comment icon categories
 menu_entry umfa-store "Store" "Get and remove apps" plasmadiscover "System;PackageManager;"
 menu_entry umfa-settings "Settings" "Change how the computer looks and works" systemsettings "Settings;"
 menu_entry umfa-monitor "Monitor" "See what the computer is doing" utilities-system-monitor "System;Monitor;"
+# Ctrl+Esc, which opened KDE's monitor, opens ours
+echo 'X-KDE-Shortcuts=Ctrl+Esc' >> "$ROOT/usr/share/applications/org.umfa.monitor.desktop"
 menu_entry umfa-calculator "Calculator" "Sums and unit changes" accessories-calculator "Utility;Calculator;"
 echo 'X-KDE-Shortcuts=Calculator' >> "$ROOT/usr/share/applications/org.umfa.calculator.desktop"
 menu_entry umfa-widgets "Widgets" "Put widgets on your home screen" preferences-desktop-plasma "Utility;"

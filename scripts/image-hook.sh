@@ -52,6 +52,9 @@ flatpak install --system --noninteractive -y flathub org.onlyoffice.desktopedito
 echo "==> Thunderbird (Flatpak, as ONLYOFFICE)"
 flatpak install --system --noninteractive -y flathub org.mozilla.thunderbird
 
+# Store apps run shut in: they may read the GTK style, for Umfa's three buttons
+flatpak override --system --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro
+
 # The Store reads this list and does not fetch it itself
 flatpak update --system --noninteractive --appstream flathub
 
@@ -72,7 +75,7 @@ rm -f /etc/.resolv.conf.systemd-resolved.bak
 echo "==> Extras the desktop brings along"
 # Second browsers, editors and tools a person here does not need. Debian only
 # recommends them, so nothing else goes with them (scripts/image-check.sh)
-apt-get purge -y konqueror keditbookmarks kwrite kfind kmenuedit khelpcenter kwalletmanager kcalc
+apt-get purge -y konqueror keditbookmarks kwrite kfind kmenuedit khelpcenter kwalletmanager kcalc plasma-systemmonitor
 
 echo "==> Installer and live session"
 ./scripts/rebrand.sh

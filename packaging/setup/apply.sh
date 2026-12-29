@@ -121,6 +121,17 @@ for app in videos documents photos winhelper; do
   default_apps "$SETUP/mimeapps/$app.list" "$ROOT/etc/xdg/mimeapps.list"
 done
 
+# ---- Apps from the Store read the account's GTK files, for Umfa's buttons ----
+# Once, like the firewall: a person who takes it back keeps it that way
+gtk_done="/var/lib/umfa/flatpak-gtk"
+if [[ -z "$ROOT" && ! -e "$gtk_done" ]] && command -v flatpak >/dev/null; then
+  if flatpak override --system --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro; then
+    mkdir -p "${gtk_done%/*}" && touch "$gtk_done"
+  else
+    warn "apps from the Store were not given Umfa's buttons"
+  fi
+fi
+
 # ---- The firewall lets a paired phone in (KDE Connect's ports) ----
 # Added once: a person who closes them again keeps them closed through updates. Not under
 # DPKG_ROOT: ufw would change this computer's firewall instead

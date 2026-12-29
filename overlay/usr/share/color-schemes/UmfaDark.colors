@@ -55,9 +55,23 @@ DecorationFocus=155,163,175
 DecorationHover=155,163,175
 
 [Colors:Header]
-BackgroundNormal=14,16,20
+BackgroundNormal=26,29,37
 BackgroundAlternate=21,24,30
 ForegroundNormal=241,243,246
+ForegroundInactive=155,163,175
+ForegroundActive=255,204,0
+ForegroundLink=255,204,0
+ForegroundVisited=201,162,39
+ForegroundNegative=255,107,107
+ForegroundNeutral=255,169,77
+ForegroundPositive=76,208,139
+DecorationFocus=155,163,175
+DecorationHover=155,163,175
+
+[Colors:Header][Inactive]
+BackgroundNormal=20,22,28
+BackgroundAlternate=21,24,30
+ForegroundNormal=155,163,175
 ForegroundInactive=155,163,175
 ForegroundActive=255,204,0
 ForegroundLink=255,204,0
@@ -101,7 +115,7 @@ ColorScheme=UmfaDark
 Name=Umfa Dark
 
 [WM]
-activeBackground=14,16,20
+activeBackground=26,29,37
 activeForeground=241,243,246
-inactiveBackground=14,16,20
+inactiveBackground=20,22,28
 inactiveForeground=155,163,175

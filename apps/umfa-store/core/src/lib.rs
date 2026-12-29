@@ -501,24 +501,15 @@ pub fn valid_id(id: &str) -> bool {
 }
 
 /// "UmfaLight" is the only light look; anything else counts as dark
-pub fn is_dark(kdeglobals: &str) -> bool {
-    let mut inside = false;
-    for line in kdeglobals.lines() {
-        if line.starts_with('[') {
-            inside = line == "[General]";
-        } else if inside {
-            if let Some(scheme) = line.strip_prefix("ColorScheme=") {
-                return !scheme.contains("Light");
-            }
-        }
-    }
-    true
+pub fn is_dark(scheme: &str) -> bool {
+    !scheme.contains("Light")
 }
 
+/// Asks Plasma's own reader: a theme's choice is kept apart from the person's
+/// kdeglobals, which alone would say nothing and leave the screen dark
 pub fn prefers_dark() -> bool {
-    let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(&std::env::var_os("HOME").unwrap_or_default()).join(".config"));
-    is_dark(&fs::read_to_string(config.join("kdeglobals")).unwrap_or_default())
+    let said = std::process::Command::new("kreadconfig6").args(["--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"]).output();
+    is_dark(&said.map(|out| String::from_utf8_lossy(&out.stdout).into_owned()).unwrap_or_default())
 }
 
 /// Plasma's animation speed set to none
@@ -898,8 +889,8 @@ mod tests {
     #[test]
     fn knows_the_look_and_refuses_odd_ids() {
         assert!(is_dark(""));
-        assert!(is_dark("[General]\nColorScheme=UmfaDark\n"));
-        assert!(!is_dark("[General]\nColorScheme=UmfaLight\n"));
+        assert!(is_dark("UmfaDark\n"));
+        assert!(!is_dark("UmfaLight\n"));
         assert!(valid_id("org.gimp.GIMP"));
         assert!(!valid_id("--help"));
         assert!(!valid_id("org.example.a b"));

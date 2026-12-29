@@ -96,7 +96,7 @@ for folder in ("widgets", "translucent/widgets"):
 
 # Popups (Quick Settings, the tray's, the calendar): the same glass, a touch more
 # solid for reading, with a soft shadow.
-def popup_svg(r=20, mid=16, fill=0.66, sheen=0.05, reach=20, dark=0.30):
+def popup_svg(r=14, mid=16, fill=0.66, sheen=0.05, reach=20, dark=0.30):
     size = 2 * r + mid
     far = r + mid
     body = lambda d: (f'<path class="ColorScheme-Background" fill="currentColor" fill-opacity="{fill}" d="{d}"/>'

@@ -3,7 +3,7 @@
 //! when opened. Its settings can be reset, keeping a copy (Store apps only).
 
 use crate::slow::entry;
-use crate::space::{drive, Space, HELPER};
+use crate::space::{drive, live, Space, HELPER};
 use crate::{finish, line, run_all, Check};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -163,7 +163,7 @@ fn missing(app: &App) -> bool {
 
 fn look_at(mut now: Apps) -> Apps {
     let (total, free) = drive(&home().to_string_lossy());
-    now.disk_full = free < 1_000_000_000 && Space { total, free, ..Space::default() }.full();
+    now.disk_full = free < 1_000_000_000 && Space { total, free, live: live(), ..Space::default() }.full();
     let Some(app) = now.app().cloned() else {
         (now.running, now.missing) = (false, false);
         return now;

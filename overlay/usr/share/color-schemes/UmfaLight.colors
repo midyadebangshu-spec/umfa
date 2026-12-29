@@ -55,9 +55,23 @@ DecorationFocus=134,141,153
 DecorationHover=134,141,153
 
 [Colors:Header]
-BackgroundNormal=244,245,247
+BackgroundNormal=247,248,250
 BackgroundAlternate=236,238,242
 ForegroundNormal=20,21,26
+ForegroundInactive=95,102,115
+ForegroundActive=122,86,0
+ForegroundLink=122,86,0
+ForegroundVisited=122,86,0
+ForegroundNegative=179,38,30
+ForegroundNeutral=154,82,0
+ForegroundPositive=23,122,69
+DecorationFocus=134,141,153
+DecorationHover=134,141,153
+
+[Colors:Header][Inactive]
+BackgroundNormal=241,242,244
+BackgroundAlternate=236,238,242
+ForegroundNormal=95,102,115
 ForegroundInactive=95,102,115
 ForegroundActive=122,86,0
 ForegroundLink=122,86,0
@@ -101,7 +115,7 @@ ColorScheme=UmfaLight
 Name=Umfa Light
 
 [WM]
-activeBackground=244,245,247
+activeBackground=247,248,250
 activeForeground=20,21,26
-inactiveBackground=244,245,247
+inactiveBackground=241,242,244
 inactiveForeground=95,102,115

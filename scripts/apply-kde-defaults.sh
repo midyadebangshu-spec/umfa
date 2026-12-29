@@ -27,6 +27,9 @@ shortcut_ org.umfa.search.desktop $'Alt+Space\tSearch'
 # The keyboard's Calculator key
 shortcut_ org.umfa.calculator.desktop Calculator
 shortcut_ org.kde.krunner.desktop "Alt+F2"
+shortcut_ org.umfa.monitor.desktop "Ctrl+Esc"
+# KRunner opens in the middle of the screen, not stuck to the top
+set_ krunnerrc General FreeFloating bool true
 
 # ---- Dolphin (file manager) -------------------------------------------------
 # Key names are from Dolphin 25.12.3's own .kcfg files. Its toolbar is in
@@ -34,7 +37,7 @@ shortcut_ org.kde.krunner.desktop "Alt+F2"
 set_ dolphinrc General BrowseThroughArchives bool true   # open zip/tar like folders
 set_ dolphinrc General RememberOpenedTabs bool false     # always start clean
 set_ dolphinrc General ShowStatusBar string FullWidth    # a bar with the room left
-set_ dolphinrc General ShowZoomSlider bool true          # easy icon-size control
+set_ dolphinrc General ShowZoomSlider bool false         # Ctrl and the wheel still resize
 set_ dolphinrc General ShowToolTips bool true            # file info on hover
 set_ dolphinrc General GlobalViewProps bool true         # one view style everywhere
 # Rows are the icon and 4 px: 36 px

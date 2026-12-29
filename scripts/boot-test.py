@@ -205,6 +205,14 @@ def picture_screens(report):
         press("meta_l", "pgup")
         time.sleep(5)
         shot("files")
+    if reported(report, "UMFA-SHOW gtk", 24):
+        time.sleep(12)
+        shot("gtk-buttons")
+    if reported(report, "UMFA-SHOW office", 24):
+        time.sleep(45)
+        press("meta_l", "pgup")
+        time.sleep(8)
+        shot("office")
     # Firefox is opened once first, to make its profile
     if reported(report, "UMFA-SHOW bring", 36):
         time.sleep(15)

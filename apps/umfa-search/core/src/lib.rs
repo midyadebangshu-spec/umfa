@@ -367,16 +367,23 @@ pub struct Preferences {
     pub remember: bool,
 }
 
+/// Asks Plasma's own reader: a theme's choice is kept apart from the person's
+/// kdeglobals, which alone would say nothing and leave the screen dark
+fn prefers_dark() -> bool {
+    let said = Command::new("kreadconfig6").args(["--file", "kdeglobals", "--group", "General", "--key", "ColorScheme"]).output();
+    !said.is_ok_and(|out| String::from_utf8_lossy(&out.stdout).contains("Light"))
+}
+
 pub fn preferences() -> Preferences {
     let read = |file: &str| fs::read_to_string(config_home().join(file)).unwrap_or_default();
-    let (umfa, kde) = (read("umfarc"), read("kdeglobals"));
+    let umfa = read("umfarc");
     let url = read_key(&umfa, "Search", "Url").filter(|u| u.starts_with("https://"));
     let engine = match (read_key(&umfa, "Search", "Engine"), url) {
         (Some(name), Some(url)) => (name.into(), url.into()),
         _ => (DEFAULT_ENGINE.0.into(), DEFAULT_ENGINE.1.into()),
     };
     Preferences {
-        dark: !read_key(&kde, "General", "ColorScheme").is_some_and(|s| s.contains("Light")),
+        dark: prefers_dark(),
         level: read_key(&umfa, "General", "VisualLevel").unwrap_or("Balanced").into(),
         engine,
         remember: read_key(&read("kactivitymanagerd-pluginsrc"), "Plugin-org.kde.ActivityManager.Resources.Scoring", "what-to-remember") != Some("2"),

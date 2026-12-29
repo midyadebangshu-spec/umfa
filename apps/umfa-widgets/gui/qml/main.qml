@@ -45,7 +45,7 @@ Window {
     property string current: ""
 
     Txt { x: 24; y: 18; text: "Widgets"; font.pixelSize: 22; font.weight: Font.DemiBold }
-    Txt { x: 24; y: 52; text: "Press Add to put one on your home screen."; color: window.muted }
+    Txt { x: 24; y: 52; text: "Press Add, or drag one to your home screen."; color: window.muted }
 
     Rectangle {
         anchors { right: parent.right; rightMargin: 24 }

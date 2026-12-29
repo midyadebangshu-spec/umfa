@@ -1,0 +1,76 @@
+#!/bin/sh
+# Brings an account that already exists up to what a new one gets from /etc/skel,
+# which an update alone cannot do. Run at every login, before Plasma starts
+# (/etc/xdg/plasma-workspace/env/umfa-account.sh). Each thing reaches an account
+# once, what the person has set is left alone, and nothing here may stop a login.
+#
+# A file added to /etc/skel needs a step here as well.
+# Tried by scripts/test-account-update.sh, with UMFA_SKEL and HOME elsewhere.
+skel="${UMFA_SKEL:-/etc/skel}"
+done_list="$HOME/.local/state/umfa/account-done"
+mkdir -p "${done_list%/*}" && touch "$done_list" || exit 0
+
+once() { # step: run it, unless it has already worked in this account
+  grep -qxF "$1" "$done_list" || { "$1" && echo "$1" >> "$done_list"; }
+}
+
+give() { # file under the home folder: what a new account has, where there is none
+  if [ -e "$HOME/$1" ] || [ ! -f "$skel/$1" ]; then return 0; fi
+  mkdir -p "$(dirname "$HOME/$1")" && cp "$skel/$1" "$HOME/$1"
+}
+
+add_key() { # file group key value: only where the key is not set at all
+  if grep -q "^$3=" "$1"; then return 0; fi
+  if grep -qxF "[$2]" "$1"; then
+    sed -i "s/^\[$2\]\$/&\n$3=$4/" "$1"
+  else
+    printf '\n[%s]\n%s=%s\n' "$2" "$3" "$4" >> "$1"
+  fi
+}
+
+# Umfa's three buttons on GTK apps. The person's gtk.css reads ours first, so
+# anything of their own still wins
+gtk_buttons() {
+  for gtk in .config/gtk-3.0 .config/gtk-4.0; do
+    give "$gtk/colors.css" && give "$gtk/settings.ini" && give "$gtk/gtk.css" || return 1
+    css="$HOME/$gtk/gtk.css"
+    if [ -f "$css" ] && ! grep -qF "'umfa.css'" "$css"; then
+      { echo "@import 'umfa.css';"; cat "$css"; } > "$css.umfa" && cat "$css.umfa" > "$css" || return 1
+      rm -f "$css.umfa"
+    fi
+  done
+}
+
+# Files' window title says Files, not Dolphin
+files_name() {
+  give .config/klanguageoverridesrc && add_key "$HOME/.config/klanguageoverridesrc" Language dolphin x-umfa
+}
+
+# ONLYOFFICE under Umfa's title bar
+office_title_bar() {
+  conf=.var/app/org.onlyoffice.desktopeditors/config/onlyoffice/DesktopEditors.conf
+  give "$conf" && add_key "$HOME/$conf" General titlebar system
+}
+
+# Files with columns, for an account still on the list Umfa gave before
+files_columns() {
+  view=.local/share/dolphin/view_properties/global/.directory
+  give "$view" || return 1
+  if grep -qx 'ViewMode=2' "$HOME/$view" &&
+    grep -qx 'VisibleRoles=Details_text,Details_modificationtime,Details_type,Details_size' "$HOME/$view"; then
+    sed -i -e 's/^ViewMode=2$/ViewMode=1/' -e 's/^\(VisibleRoles=.*\),Details_type,/\1,/' "$HOME/$view"
+  fi
+}
+
+once gtk_buttons
+once files_name
+once office_title_bar
+once files_columns
+
+# Umfa's own file, so a changed button reaches everyone: written at each login
+for gtk in .config/gtk-3.0 .config/gtk-4.0; do
+  if [ -f "$skel/$gtk/umfa.css" ]; then
+    mkdir -p "$HOME/$gtk" && cp "$skel/$gtk/umfa.css" "$HOME/$gtk/umfa.css"
+  fi
+done
+exit 0

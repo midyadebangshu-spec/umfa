@@ -1,0 +1,11 @@
+# Dolphin calls itself Files. It takes its name in the window title from a
+# word in its own code, so Umfa gives it a "language", x-umfa, that holds that
+# one word. overlay/etc/skel/.config/klanguageoverridesrc has Files read it
+# first; every other word comes from the person's own language as before.
+# After a change: msgfmt -o overlay/usr/share/locale/x-umfa/LC_MESSAGES/dolphin.mo packaging/files-name.po
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Dolphin"
+msgstr "Files"

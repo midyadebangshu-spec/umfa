@@ -5,6 +5,9 @@
     "DisablePocket": true,
     "DisableFeedbackCommands": true,
     "DontCheckDefaultBrowser": true,
+    "Preferences": {
+      "browser.tabs.inTitlebar": { "Value": 0, "Status": "default" }
+    },
     "OverrideFirstRunPage": "",
     "OverridePostUpdatePage": "",
     "FirefoxSuggest": {

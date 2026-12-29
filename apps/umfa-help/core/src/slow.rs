@@ -1,7 +1,7 @@
 //! A slow computer: what is busy now, from Monitor's readings, and what starts
 //! by itself. Looking needs no password, and nothing here needs one.
 
-use crate::space::{drive, folder, Space};
+use crate::space::{drive, folder, live, Space};
 use crate::{line, open, run_all, Check};
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -123,7 +123,7 @@ pub fn read() -> Slow {
     let (total, free) = drive(&folder("DOCUMENTS", "Documents").parent().map_or_else(|| "/".into(), |p| p.to_string_lossy().into_owned()));
     let up = std::fs::read_to_string("/proc/uptime").unwrap_or_default().split_whitespace().next().and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
     let power = ask("powerprofilesctl", &["get"]).map(|p| p.trim().to_string()).unwrap_or_default();
-    Slow { power, processor, memory, disk_full: Space { total, free, ..Space::default() }.full(), days_up: up as u64 / 86_400, apps, startup: startup() }
+    Slow { power, processor, memory, disk_full: Space { total, free, live: live(), ..Space::default() }.full(), days_up: up as u64 / 86_400, apps, startup: startup() }
 }
 
 #[derive(Clone, Debug, PartialEq)]

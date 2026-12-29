@@ -2,7 +2,7 @@
 Name=Umfa Light
 Comment=Umfa icons for the light look, over Breeze
 Inherits=breeze,hicolor
-Directories=scalable/apps,scalable/places
+Directories=places/16,places/22,scalable/apps,places/scalable,scalable/mimetypes
 
 [scalable/apps]
 Size=64
@@ -11,9 +11,26 @@ MaxSize=512
 Type=Scalable
 Context=Applications
 
-[scalable/places]
+[places/scalable]
 Size=64
-MinSize=8
+MinSize=24
 MaxSize=512
 Type=Scalable
 Context=Places
+
+[places/16]
+Size=16
+Type=Fixed
+Context=Places
+
+[places/22]
+Size=22
+Type=Fixed
+Context=Places
+
+[scalable/mimetypes]
+Size=64
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=MimeTypes
