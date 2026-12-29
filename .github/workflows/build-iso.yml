@@ -8,6 +8,11 @@ on:
         description: Make the ISO too (untick to only build and try the package)
         type: boolean
         default: true
+      send:
+        description: Send the package to installed computers as an update
+        type: choice
+        options: ["no", testing, everyone]
+        default: "no"
 
 permissions:
   contents: write # to create the draft release that holds the ISO
@@ -37,7 +42,7 @@ jobs:
       # An image with the update address cannot be built, or updated, while the site
       # has no signed lists. Empty ones are published once: none of Umfa's files
       - name: Get the public repository
-        if: ${{ inputs.iso }}
+        if: ${{ inputs.iso || inputs.send != 'no' }}
         uses: actions/checkout@v7
         with:
           repository: ${{ vars.UMFA_PACKAGES_REPO }}
@@ -137,6 +142,27 @@ jobs:
       # the ISO, so a fault does not cost the time of making one
       - name: Try the package
         run: docker run --rm -v "$PWD:/umfa:ro" debian:trixie bash /umfa/scripts/test-package.sh /umfa/build/tried /umfa/build/prev
+
+      # An update without an ISO, once the package has passed. It signs and lays out
+      # as "Publish update" does, which GitHub offers only once its file is on main
+      - name: Send the update
+        if: ${{ inputs.send != 'no' }}
+        env:
+          KEY: ${{ secrets.UMFA_SIGNING_KEY }}
+          SEND: ${{ inputs.send }}
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s\n' "$KEY" | gpg --batch --quiet --import
+          ./scripts/publish-repo.sh published add build/tried/*.deb build/source/umfa-gpl-source_*.tar.xz
+          if [[ "$SEND" == everyone ]]; then ./scripts/publish-repo.sh published promote; fi
+          gpgv --keyring "$PWD/packaging/keys/umfa-archive-keyring.gpg" published/dists/stable/InRelease
+          cd published
+          branch="$(git rev-parse --abbrev-ref HEAD)"
+          git checkout -q --orphan new
+          git add -A
+          git -c user.name="Umfa publishing" -c user.email=publishing@umfa.invalid commit -qm "Packages: $SEND"
+          git push -qf origin "new:$branch"
 
       # live-build, Debian's own tool, makes the image from Debian's packages
       - name: Build

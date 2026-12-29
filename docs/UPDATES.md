@@ -177,6 +177,15 @@ The keys, the repository and the secrets are yours to make.
 
 GitHub offers a workflow's "Run" button only once its file is on `main`.
 
+To send an update without an ISO, from any branch:
+
+```bash
+gh workflow run build-iso.yml --ref BRANCH -f iso=false -f send=testing
+```
+
+`send=everyone` puts it in `testing` and `stable` at once, which installed
+computers read: use it only while no one else has Umfa.
+
 To release: build the ISO (`build-N`), run "Publish update" with `testing` and
 that name, try it on a computer set to `testing`, then run it with `promote`.
 
