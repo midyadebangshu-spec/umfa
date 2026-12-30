@@ -18,8 +18,8 @@ help, a few hours a week. The product is called Umfa; use no other name.
 
 ## Decisions
 
-- **Licence:** GPL 3 or later (`LICENSE`, `COPYRIGHT`); the repository stays
-  private. Each release carries its source (`scripts/source-archive.sh`). New
+- **Licence:** GPL 3 or later (`LICENSE`, `COPYRIGHT`); the repository has been
+  public since 30 December 2026. Each release carries its source (`scripts/source-archive.sh`). New
   crates get `license = "GPL-3.0-or-later"`.
 - **Code:** screens in QML, backends in Rust (cxx-qt). No Python in a backend;
   Python is fine for build and test scripts that already use it.

@@ -52,7 +52,7 @@ A package may not carry another package's file, so a setup script
 ## Where it is hosted
 
 GitHub Pages, from a new public repository that holds only built packages. The
-source repository stays private.
+source repository was private until 30 December 2026, and is public now.
 
 GitHub's limits, read 27 December 2026
 ([limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)):
@@ -104,7 +104,8 @@ host sees the IP address, and GitHub logs it, for a time we cannot set.
 ## Licences
 
 Decided 29 December 2026: Umfa is under the GPL, version 3 or later
-(`LICENSE`, `COPYRIGHT`), and the development repository stays private. Welcome
+(`LICENSE`, `COPYRIGHT`), and the development repository, private
+until 30 December 2026, is public. Welcome
 is version 3 only, as it started from Lubuntu's and Kubuntu's code.
 
 **Written, not yet run in CI:** `scripts/source-archive.sh` archives what builds
@@ -198,4 +199,3 @@ password in `UMFA_SIGNING_PASSWORD`. Installed computers already trust it.
 |---|---|
 | Install Umfa's updates by themselves when automatic updates are on? | Yes |
 | Buy a domain before the first release? | Yes |
-| Make the source public, or only that of the two GPL-linked apps? | Decide before release |
