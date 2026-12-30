@@ -1,6 +1,6 @@
 # The Umfa phone app: design (29 December 2026)
 
-Step 1 is written and not yet built (`apps/umfa-phone/`). Pictures of the design:
+Step 1 is written; no build has finished (`apps/umfa-phone/`). Pictures of the design:
 `design/phone/dark.png` and `light.png`, drawn by `design/phone/render.sh`.
 
 Built from KDE Connect's Android app, changed (ROADMAP 5.2), with its screens
@@ -85,8 +85,8 @@ bundled; nothing is fetched at run time.
 
 ### Building
 
-No Android tools on the development PC: GitHub builds the APK (`phone-app.yml`)
-when the branch `feature/phone-app` is pushed. Test builds are signed with KDE's
+No Android tools on the development PC: GitHub builds the APK (`phone-app.yml`,
+started by hand, never by a push: the free minutes are limited). Test builds are signed with KDE's
 public debug key, so a new one installs over the old one; Umfa needs its own key
 before the app is given to anyone. Pictures of each screen, taken on an Android
 emulator there, come with step 2. Each release carries its source.

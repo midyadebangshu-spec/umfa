@@ -84,6 +84,16 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // The app given to people is signed with Umfa's own key, which is never in
+        // the repository (../make-key.sh). Without it, a release build is unsigned
+        System.getenv("UMFA_PHONE_KEYSTORE")?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = System.getenv("UMFA_PHONE_KEY_PASSWORD")
+                keyAlias = "umfa"
+                keyPassword = storePassword
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -94,6 +104,7 @@ android {
             versionNameSuffix = "-debug"
         }
         getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
         }

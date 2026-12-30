@@ -30,10 +30,18 @@ and `KDE Connect` in the logs.
 
 ## Building
 
-GitHub does it (`.github/workflows/phone-app.yml`), when the branch
-`feature/phone-app` is pushed. The APK is the run's `umfa-phone` download.
-It is signed with `engine/debug.keystore`, which is public: fine for testing,
-not for giving to people.
+`.github/workflows/phone-app.yml` does it on GitHub, started by hand only; the
+APK is the run's `umfa-phone` download. No build has finished yet.
+
+Two keys, for two apps:
+
+- **Test builds** (`umfa-phone`) are signed with `engine/debug.keystore`, the key
+  KDE Connect publishes with its own code. Anyone has it, so a test build is for
+  your own phone only. It is a separate app (`.debug`) from the real one.
+- **The app for people** (`umfa-phone-signed`, the workflow's `signed` box) is
+  signed with Umfa's own key, which is not in the repository. Make it once with
+  `./apps/umfa-phone/make-key.sh`, and keep a copy off this computer: without it
+  the app on people's phones can never be updated.
 
 ## Trying a build
 
