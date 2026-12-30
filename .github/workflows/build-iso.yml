@@ -1,6 +1,6 @@
 name: Build ISO
 
-# Started by hand only: a private repository has a limited number of free minutes.
+# Started by hand only: a run takes a long time.
 on:
   workflow_dispatch:
     inputs:
@@ -72,6 +72,29 @@ jobs:
           # site signed with another, they would take no update, ever
           gpgv --keyring "$PWD/packaging/keys/umfa-archive-keyring.gpg" published/dists/stable/InRelease
 
+      # Nearly all of the compiling is of libraries that stay the same from run to
+      # run, so they are kept. Their name holds the compiler's and Qt's versions: a
+      # new one from Debian starts clean
+      - name: Which compiler and Qt
+        id: tools
+        run: |
+          versions="$(docker run --rm -e DEBIAN_FRONTEND=noninteractive debian:trixie bash -ec '
+            echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
+            apt-get update -qq
+            apt-cache policy g++ qt6-base-dev qt6-declarative-dev | grep Candidate
+            apt-cache policy -t trixie-backports rustc | grep Candidate')"
+          echo "$versions"
+          [[ "$(grep -c 'Candidate: [0-9]' <<<"$versions")" == 4 ]]
+          echo "id=$(sha256sum <<<"$versions" | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+      - name: Get what was compiled before
+        id: compiled
+        uses: actions/cache/restore@v6
+        with:
+          path: apps/target
+          key: compiled-${{ steps.tools.outputs.id }}-${{ hashFiles('apps/*/Cargo.lock') }}
+          restore-keys: compiled-${{ steps.tools.outputs.id }}-
+
       # Compiled inside the same Debian release as the image, so the Qt libraries match.
       # Debian's own Rust is too old for the libraries the apps use: backports has a newer one
       - name: Build the welcome screens
@@ -123,6 +146,21 @@ jobs:
             done
             dpkg-shlibdeps -O "${programs[@]}" | sed "s/^shlibs:Depends=//" > /src/target/shlibs.depends
             cat /src/target/shlibs.depends'
+
+      # Kept as soon as it is compiled, so a later fault does not lose it. Without
+      # Umfa's own programs, which are compiled again from each checkout anyway
+      - name: Leave out Umfa's own
+        if: ${{ steps.compiled.outputs.cache-hit != 'true' }}
+        run: |
+          sudo rm -rf apps/target/release/umfa-* apps/target/release/{deps,build,.fingerprint}/*umfa*
+          du -sh apps/target
+
+      - name: Keep what was compiled
+        if: ${{ steps.compiled.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: apps/target
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
 
       - name: Build the package
         run: UMFA_SHLIBS="$PWD/apps/target/shlibs.depends" ./scripts/build-package.sh build/tried
