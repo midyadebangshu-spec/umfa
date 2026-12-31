@@ -54,7 +54,7 @@ Window {
         else if (key === "volume" && next.volume) { next.volume.percent = Number(value); next.volume.muted = false }
         else if (key === "power" && next.power) next.power.now = value
         else if (key === "night" || key === "animations" || key === "recent") next[key] = value === "on"
-        else if (key === "brightness" || key === "lock") next[key] = Number(value)
+        else if (key === "brightness" || key === "lock" || key === "scale" || key === "pointer") next[key] = Number(value)
         else if (key === "theme" || key === "accent" || key === "wallpaper" || key === "dns") next[key] = value
         else if (key.startsWith("addresses:") && next.addresses) next.addresses.forEach(n => { if ("addresses:" + n.id === key) n.on = value === "on" })
         system = next
@@ -86,6 +86,7 @@ Window {
         ["Theme: light, dark or automatic", "appearance"], ["Wallpaper and background picture", "appearance"],
         ["Accent colour", "appearance"], ["Animations", "appearance"], ["Hide the deck", "appearance"],
         ["Brightness", "display"], ["Night light", "display"], ["Resolution, scaling and screens", "display"],
+        ["Bigger text, icons and buttons", "display"], ["Pointer size", "display"], ["Magnifier and zoom", "display"],
         ["Wi-Fi network", "network"], ["Bluetooth devices", "network"],
         ["Pair a phone", "phone"], ["Ring your phone", "phone"], ["Send files to your phone", "phone"],
         ["Volume and mute", "sound"], ["Speakers, headphones and microphone", "sound"],

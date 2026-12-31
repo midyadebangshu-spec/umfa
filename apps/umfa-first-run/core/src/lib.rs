@@ -104,6 +104,10 @@ pub fn apply_level(choice: &str) -> io::Result<Level> {
 
 pub fn set_theme(dark: bool) -> io::Result<Child> {
     let theme = if dark { "org.umfa.dark" } else { "org.umfa.light" };
+    // Cross-fade into the new colours; without a window manager to do it, they just change
+    let _ = Command::new("busctl")
+        .args(["--user", "--timeout=2", "call", "org.kde.KWin", "/org/kde/KWin/BlendChanges", "org.kde.KWin.BlendChanges", "start", "i", "300"])
+        .status();
     Command::new("plasma-apply-lookandfeel").args(["--apply", theme]).spawn()
 }
 
@@ -154,6 +158,108 @@ pub fn open(what: &str) -> io::Result<Child> {
         _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown place")),
     };
     Command::new(command).spawn()
+}
+
+/// Second keyboard languages: (name, XKB layout, XKB variant). The layouts are
+/// XKB's own for India, so nothing has to be installed.
+pub const KEYBOARDS: &[(&str, &str, &str)] = &[
+    ("Hindi", "in", ""),
+    ("Bengali", "in", "ben"),
+    ("Tamil", "in", "tam"),
+    ("Telugu", "in", "tel"),
+    ("Marathi", "in", "marathi"),
+    ("Gujarati", "in", "guj"),
+    ("Kannada", "in", "kan"),
+    ("Malayalam", "in", "mal"),
+    ("Punjabi", "in", "guru"),
+    ("Odia", "in", "ori"),
+    ("Urdu", "in", "urd-phonetic"),
+];
+
+/// The first layout of /etc/default/keyboard, chosen when Umfa was installed
+pub fn system_layout(file: &str) -> (String, String) {
+    let value = |key: &str| {
+        file.lines()
+            .find_map(|l| l.trim().strip_prefix(key)?.strip_prefix('='))
+            .map(|v| v.trim_matches('"').split(',').next().unwrap_or("").to_string())
+            .unwrap_or_default()
+    };
+    let layout = value("XKBLAYOUT");
+    if layout.is_empty() {
+        ("us".into(), String::new())
+    } else {
+        (layout, value("XKBVARIANT"))
+    }
+}
+
+/// kxkbrc's LayoutList and VariantList: the system's layout first, then the choice
+pub fn layout_lists(system: &(String, String), name: &str) -> Option<(String, String)> {
+    let (_, layout, variant) = KEYBOARDS.iter().find(|k| k.0 == name)?;
+    Some((format!("{},{layout}", system.0), format!("{},{variant}", system.1)))
+}
+
+/// `name` is one of KEYBOARDS, or "None" to go back to the system's layout alone
+pub fn set_keyboard(name: &str) -> io::Result<()> {
+    let notify = |key: &str, value: &str| {
+        Command::new("kwriteconfig6")
+            .args(["--notify", "--file", "kxkbrc", "--group", "Layout", "--key", key, value])
+            .status()
+            .map(|_| ())
+    };
+    let system = system_layout(&std::fs::read_to_string("/etc/default/keyboard").unwrap_or_default());
+    match layout_lists(&system, name) {
+        Some((layouts, variants)) => {
+            notify("LayoutList", &layouts)?;
+            notify("VariantList", &variants)?;
+            notify("Use", "true")?;
+        }
+        None => notify("Use", "false")?,
+    }
+    // Tells the running desktop to read it again
+    let _ = Command::new("busctl").args(["--user", "emit", "/Layouts", "org.kde.keyboard", "reloadConfig"]).status();
+    Ok(())
+}
+
+const INPUT: &str = "/org/kde/KWin/InputDevice";
+
+/// busctl's answer for a list of words: `as 2 "event3" "event4"`
+pub fn words(answer: &str) -> Vec<String> {
+    answer.split('"').skip(1).step_by(2).map(str::to_string).collect()
+}
+
+fn property(path: &str, interface: &str, name: &str) -> String {
+    Command::new("busctl")
+        .args(["--user", "--timeout=2", "get-property", "org.kde.KWin", path, interface, name])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+/// The touchpads KWin has, as the paths it offers them at
+pub fn touchpads() -> Vec<String> {
+    words(&property(INPUT, "org.kde.KWin.InputDeviceManager", "devicesSysNames"))
+        .into_iter()
+        .map(|name| format!("{INPUT}/{name}"))
+        .filter(|path| property(path, "org.kde.KWin.InputDevice", "touchpad") == "b true")
+        .collect()
+}
+
+pub fn natural_scroll(touchpads: &[String]) -> bool {
+    touchpads.first().is_some_and(|path| property(path, "org.kde.KWin.InputDevice", "naturalScroll") == "b true")
+}
+
+/// KWin keeps what it is told here, for this account
+pub fn set_natural_scroll(touchpads: &[String], on: bool) -> io::Result<()> {
+    for path in touchpads {
+        let status = Command::new("busctl")
+            .args(["--user", "--timeout=2", "set-property", "org.kde.KWin", path, "org.kde.KWin.InputDevice", "naturalScroll", "b"])
+            .arg(if on { "true" } else { "false" })
+            .status()?;
+        if !status.success() {
+            return Err(io::Error::other("the touchpad did not take the change"));
+        }
+    }
+    Ok(())
 }
 
 /// Whether there is a drive to bring files over from
@@ -216,6 +322,21 @@ mod tests {
         assert_eq!(ENGINES[0].0, "DuckDuckGo");
         assert!(ENGINES.iter().all(|e| e.1.starts_with("https://") && e.1.ends_with('=')));
         assert!(set_engine("nope").is_err());
+    }
+
+    #[test]
+    fn a_second_keyboard_goes_after_the_systems_own() {
+        let system = system_layout("XKBMODEL=\"pc105\"\nXKBLAYOUT=\"de,us\"\nXKBVARIANT=\"nodeadkeys,\"\n");
+        assert_eq!(system, ("de".to_string(), "nodeadkeys".to_string()));
+        assert_eq!(layout_lists(&system, "Bengali"), Some(("de,in".to_string(), "nodeadkeys,ben".to_string())));
+        assert_eq!(layout_lists(&system_layout(""), "Hindi"), Some(("us,in".to_string(), ",".to_string())));
+        assert_eq!(layout_lists(&system, "None"), None);
+    }
+
+    #[test]
+    fn reads_the_list_of_input_devices() {
+        assert_eq!(words("as 2 \"event3\" \"event4\""), ["event3", "event4"]);
+        assert!(words("as 0").is_empty() && words("").is_empty());
     }
 
     #[test]

@@ -36,6 +36,8 @@ Window {
     property bool details: false
     property bool slideshow: false
     property bool editing: false
+    // Waiting for a drag over the words to be copied
+    property bool picking: false
     // An edit is being written
     property bool saving: false
     readonly property bool looking: viewing && !editing
@@ -73,11 +75,18 @@ Window {
         function onPhones(list) { app.phones = JSON.parse(list) }
         function onPrinters(list) { print_.prepare(JSON.parse(list)) }
         function onSaved(done) { app.saving = false }
+        function onWords(found) {
+            if (!found) return
+            clip.text = found
+            clip.selectAll()
+            clip.copy()
+            clip.text = ""
+        }
         function onToldChanged() { toast.show(JSON.parse(backend.told).said) }
     }
-    onCurrentChanged: { facts = null; phones = []; ask() }
+    onCurrentChanged: { facts = null; phones = []; picking = false; ask() }
     onDetailsChanged: ask()
-    onViewingChanged: { phones = []; ask() }
+    onViewingChanged: { phones = []; picking = false; ask() }
     // What the side panel says is asked for only while it is open
     function ask() { if (viewing && details && photo) backend.details(current) }
 
@@ -107,6 +116,14 @@ Window {
     function print_photo() { if (photo) { print_.visible = true; print_.forceActiveFocus(); backend.askPrinters() } }
     function printPhoto(printer, copies) { backend.printPhoto(current, printer, copies) }
     function showBin() { backend.showBin() }
+    // `part` is [left, top, width, height] of the photo as it is shown, each from 0 to 1
+    function readWords(part, turn) {
+        picking = false
+        toast.show("Reading the words…")
+        backend.readWords(current, JSON.stringify({ turn: turn, crop: part }))
+    }
+    // The only way to the clipboard from here
+    TextEdit { id: clip; visible: false }
     function chooseFolder() { dialog.active = false; dialog.active = true }
     function startEdit() {
         if (!looking || !photo || !photo.editable) return
@@ -174,7 +191,8 @@ Window {
         sequence: "Escape"
         enabled: !app.busy
         onActivated: {
-            if (app.editing) editor.item.leave()
+            if (app.picking) app.picking = false
+            else if (app.editing) editor.item.leave()
             else if (app.slideshow) app.slideshow = false
             else if (app.details && app.viewing) app.details = false
             else if (app.viewing) app.showFolder()

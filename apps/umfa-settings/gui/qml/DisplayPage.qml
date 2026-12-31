@@ -55,4 +55,40 @@ Page {
             Pill { text: "Open"; onClicked: window.openPage("display") }
         }
     }
+
+    Label { text: "Easier to see"; topPadding: 4 }
+    Card {
+        Setting {
+            icon: "appearance"
+            title: "Size of everything"
+            detail: "Text, icons and buttons"
+            visible: typeof window.system.scale === "number"
+            Segmented {
+                width: 210
+                options: [[100, "100%"], [125, "125%"], [150, "150%"]]
+                current: window.system.scale
+                onChosen: value => window.change("scale", value)
+            }
+        }
+        Setting {
+            icon: "tune"
+            title: "Pointer size"
+            detail: "The arrow you move"
+            visible: typeof window.system.pointer === "number"
+            Segmented {
+                width: 240
+                options: [[24, "Normal"], [32, "Large"], [48, "Largest"]]
+                current: window.system.pointer
+                onChosen: value => window.change("pointer", value)
+            }
+        }
+        Setting {
+            icon: "search"
+            title: "Magnifier"
+            detail: "Or hold Win and press + or −"
+            visible: typeof window.system.pointer === "number"
+            Pill { text: "Zoom in"; onClicked: window.change("zoom", "in") }
+            Pill { text: "Back to normal"; onClicked: window.change("zoom", "reset") }
+        }
+    }
 }

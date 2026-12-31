@@ -1,0 +1,3 @@
+# Umfa warns earlier, with a button that frees space (/usr/bin/umfa-room)
+[General]
+enableNotification=false

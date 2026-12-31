@@ -57,10 +57,11 @@ Window {
         NumberAnimation { target: window.contentItem; property: "scale"; from: window.rich ? 0.96 : 1; to: 1; duration: window.fade * 1.5; easing.type: Easing.OutCubic }
         NumberAnimation { target: window; property: "intro"; from: window.rich ? 0 : 1000; to: 1000; duration: window.rich ? 1000 : 0 }
     }
-    readonly property var titles: ["Welcome to Umfa", "Choose your look", "Pick your search engine", "Your data stays yours", "You’re all set"]
+    readonly property var titles: ["Welcome to Umfa", "Choose your look", "How you type and scroll", "Pick your search engine", "Your data stays yours", "You’re all set"]
     readonly property var intros: [
         "A calm, private Linux desktop for everyday work. Let’s set up a few things.",
         "You can change both later.",
+        "Your keyboard stays. Add your own language beside it if you like.",
         "For the search bar on your home screen. Firefox keeps its own setting.",
         "Umfa doesn’t collect usage data, so there is nothing to switch off.",
         "Umfa is ready. Here are a few good places to start."
@@ -525,6 +526,68 @@ Window {
                 visible: window.step === 2
                 width: parent.width
                 spacing: 8
+                Body { text: "Second keyboard language"; font.weight: Font.DemiBold; opacity: window.arrive(2); transform: Arrive { order: 2 } }
+                Flow {
+                    width: parent.width
+                    spacing: 8
+                    opacity: window.arrive(3)
+                    transform: Arrive { order: 3 }
+                    Repeater {
+                        model: ["None", "Hindi", "Bengali", "Tamil", "Telugu", "Marathi", "Gujarati", "Kannada", "Malayalam", "Punjabi", "Odia", "Urdu"]
+                        AbstractButton {
+                            id: tongue
+                            required property string modelData
+                            readonly property bool selected: backend.keyboard === modelData
+                            width: (parent.width - 3 * 8) / 4
+                            height: 32
+                            Accessible.name: modelData
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.checked: selected
+                            onClicked: backend.chooseKeyboard(modelData)
+                            Keys.onReturnPressed: clicked()
+                            background: Rectangle {
+                                radius: height / 2
+                                color: window.surface
+                                border.width: tongue.selected ? 2 : 1
+                                border.color: tongue.selected ? window.accentText : window.edge
+                                FocusRing { visible: tongue.visualFocus; radius: height / 2 }
+                            }
+                            contentItem: Body {
+                                text: tongue.modelData
+                                font.pixelSize: 14
+                                font.weight: tongue.selected ? Font.DemiBold : Font.Normal
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                        }
+                    }
+                }
+                Caption {
+                    width: parent.width
+                    text: backend.keyboard === "None" ? "Only the keyboard chosen at installation." : "Switch between the two with Win+Alt+K."
+                }
+                Item { width: 1; height: 8; visible: backend.touchpad }
+                Body { visible: backend.touchpad; text: "Touchpad scrolling"; font.weight: Font.DemiBold; opacity: window.arrive(4) }
+                Segments {
+                    visible: backend.touchpad
+                    width: parent.width
+                    options: ["Like a mouse wheel", "Like a phone"]
+                    current: backend.naturalScroll ? options[1] : options[0]
+                    opacity: window.arrive(5)
+                    onPicked: name => backend.chooseNaturalScroll(name === options[1])
+                }
+                Caption {
+                    visible: backend.touchpad
+                    width: parent.width
+                    text: backend.naturalScroll ? "Two fingers up moves the page up." : "Two fingers up takes you up the page."
+                }
+            }
+
+            // Step 4
+            Column {
+                visible: window.step === 3
+                width: parent.width
+                spacing: 8
                 Repeater {
                     model: ["DuckDuckGo", "Google", "Bing", "Brave Search", "Startpage"]
                     AbstractButton {
@@ -613,9 +676,9 @@ Window {
                 }
             }
 
-            // Step 4
+            // Step 5
             Column {
-                visible: window.step === 3
+                visible: window.step === 4
                 width: parent.width
                 spacing: 16
                 Line {
@@ -640,9 +703,9 @@ Window {
                 }
             }
 
-            // Step 5
+            // Step 6
             Column {
-                visible: window.step === 4
+                visible: window.step === 5
                 width: parent.width
                 spacing: 8
                 Repeater {

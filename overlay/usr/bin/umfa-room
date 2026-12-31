@@ -1,0 +1,30 @@
+#!/bin/sh
+# Warns while there is still room to act, below 5 GB, with a button that frees
+# space. Plasma's own warning comes at 200 MB and is switched off in
+# /etc/xdg/freespacenotifierrc. Run for the whole session.
+[ -d /run/live/medium ] && [ -z "$UMFA_ROOM_ONCE" ] && exit 0   # trying Umfa from a USB stick
+low=5242880   # KB
+warned=0      # what was free when last warned
+
+while :; do
+  free=$(df -Pk "$HOME" | awk 'NR == 2 { print $4 }')
+  if [ "${free:-$low}" -ge "$low" ]; then
+    warned=0
+  # once, and again only when what is left has halved
+  elif [ "$warned" -eq 0 ] || [ "$free" -lt $((warned / 2)) ]; then
+    warned=$free
+    left=$(awk -v kb="$free" 'BEGIN { printf "%.1f", kb / 1048576 }')
+    set -- -a Umfa -i drive-harddisk -u critical -A files="Show my files"
+    words="Remove files you no longer need."
+    if [ -n "$(ls -A "${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files" 2>/dev/null)" ]; then
+      set -- "$@" -A empty="Empty Trash"
+      words="Empty the Trash, or remove files you no longer need."
+    fi
+    case "$(notify-send "$@" "The disk is nearly full: $left GB left" "$words")" in
+      empty) gio trash --empty ;;
+      files) dolphin "$HOME" >/dev/null 2>&1 & ;;
+    esac
+  fi
+  [ -n "$UMFA_ROOM_ONCE" ] && exit 0
+  sleep 600
+done

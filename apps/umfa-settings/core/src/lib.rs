@@ -17,6 +17,11 @@ use umfa_quick::{ask, kde_setting};
 pub const ACCENTS: [&str; 6] = ["#ffcc00", "#7c4dd4", "#2f6bd8", "#13808a", "#1f7a4d", "#b36f14"];
 /// Minutes before the screen locks itself; 0 for never
 pub const LOCK_MINUTES: [u32; 6] = [0, 1, 5, 10, 15, 30];
+/// Sizes of everything on the screen, in percent
+pub const SCALES: [u32; 3] = [100, 125, 150];
+/// Pointer sizes Bibata has: normal, large, largest
+pub const POINTERS: [u32; 3] = [24, 32, 48];
+const ZOOMS: [&str; 2] = ["in", "reset"];
 const MODES: [&str; 3] = ["power-saver", "balanced", "performance"];
 const SCORING: &str = "Plugin-org.kde.ActivityManager.Resources.Scoring";
 
@@ -207,6 +212,29 @@ fn user() -> Value {
     json!({ "name": full.unwrap_or(login) })
 }
 
+/// The screens that are on, and the size the first is drawn at, from `kscreen-doctor -j`
+pub fn screens(said: &str) -> (Vec<String>, Option<u32>) {
+    let all: Value = serde_json::from_str(said).unwrap_or_default();
+    let on: Vec<&Value> = all["outputs"].as_array().into_iter().flatten().filter(|o| o["enabled"] == true).collect();
+    let names = on.iter().filter_map(|o| o["name"].as_str().map(str::to_string)).collect();
+    let size = on.first().and_then(|o| o["scale"].as_f64()).map(|s| (s * 100.0).round() as u32);
+    (names, size)
+}
+
+/// The nearest of the sizes offered, so the switch never shows a wrong one
+fn scale() -> Value {
+    let size = ask("kscreen-doctor", &["-j"]).and_then(|said| screens(&said).1);
+    json!(size.and_then(|size| SCALES.into_iter().min_by_key(|s| s.abs_diff(size))))
+}
+
+fn pointer() -> Value {
+    if ask("kreadconfig6", &["--version"]).is_none() {
+        return Value::Null;
+    }
+    let size = kde_setting("kcminputrc", "Mouse", "cursorSize").and_then(|s| s.parse::<u32>().ok()).unwrap_or(POINTERS[0]);
+    json!(POINTERS.into_iter().min_by_key(|p| p.abs_diff(size)))
+}
+
 /// Everything the screens show
 pub fn state() -> Value {
     let (mut state, rest) = std::thread::scope(|scope| {
@@ -218,6 +246,8 @@ pub fn state() -> Value {
             ("wallpapers", || json!(wallpapers_in(&wallpaper_folder()))),
             ("animations", animations),
             ("hidedeck", hide_deck),
+            ("scale", scale),
+            ("pointer", pointer),
             ("recent", recent),
             ("encryption", encryption::state),
             ("firewall", firewall),
@@ -258,6 +288,11 @@ pub enum Change {
     Animations(bool),
     /// The deck slides away until the pointer asks for it
     HideDeck(bool),
+    /// Text, icons and buttons on every screen, in percent
+    Scale(u32),
+    PointerSize(u32),
+    /// The magnifier: "in" or "reset"
+    Zoom(&'static str),
     RecentFiles(bool),
     LockAfter(u32),
     Power(&'static str),
@@ -281,6 +316,9 @@ impl Change {
             "accent" => Change::Accent(one_of(&ACCENTS)?),
             "animations" => Change::Animations(switch()?),
             "hidedeck" => Change::HideDeck(switch()?),
+            "scale" => Change::Scale(value.parse().ok().filter(|s| SCALES.contains(s))?),
+            "pointer" => Change::PointerSize(value.parse().ok().filter(|s| POINTERS.contains(s))?),
+            "zoom" => Change::Zoom(one_of(&ZOOMS)?),
             "recent" => Change::RecentFiles(switch()?),
             "lock" => Change::LockAfter(value.parse().ok().filter(|m| LOCK_MINUTES.contains(m))?),
             "power" => Change::Power(one_of(&MODES)?),
@@ -305,6 +343,9 @@ impl Change {
             Change::Accent(_) => "accent",
             Change::Animations(_) => "animations",
             Change::HideDeck(_) => "hidedeck",
+            Change::Scale(_) => "scale",
+            Change::PointerSize(_) => "pointer",
+            Change::Zoom(_) => "pointer",
             Change::RecentFiles(_) => "recent",
             Change::LockAfter(_) => "lock",
             Change::Power(_) => "power",
@@ -338,11 +379,23 @@ pub fn calls(change: &Change) -> Vec<Call> {
         ],
         Change::Theme(which) => vec![
             write("kdeglobals", "KDE", "AutomaticLookAndFeel", "false"),
+            umfa_quick::fade(),
             call("plasma-apply-lookandfeel", &["--apply", &format!("org.umfa.{which}")]),
         ],
         Change::Accent(colour) => vec![call("plasma-apply-colorscheme", &["--accent-color", colour])],
         Change::HideDeck(on) => vec![plasma_script(if *on { DECK_HIDE } else { DECK_SHOW })],
         Change::Animations(on) => vec![write("kdeglobals", "KDE", "AnimationDurationFactor", if *on { "1" } else { "0" }), reload_windows],
+        // The screens' names are asked for first (see `apply`)
+        Change::Scale(_) => Vec::new(),
+        Change::PointerSize(size) => vec![
+            call("kwriteconfig6", &["--notify", "--file", "kcminputrc", "--group", "Mouse", "--key", "cursorSize", &size.to_string()]),
+            // KWin reads the pointer again when told it changed (5 is that news)
+            call("busctl", &["--user", "emit", "/KGlobalSettings", "org.kde.KGlobalSettings", "notifyChange", "ii", "5", "0"]),
+        ],
+        Change::Zoom(way) => {
+            let action = if *way == "in" { "view_zoom_in" } else { "view_actual_size" };
+            vec![call("busctl", &["--user", "--timeout=2", "call", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component", "invokeShortcut", "s", action])]
+        }
         Change::RecentFiles(on) => vec![write("kactivitymanagerd-pluginsrc", SCORING, "what-to-remember", if *on { "0" } else { "2" })],
         Change::LockAfter(minutes) => {
             let mut steps = vec![write("kscreenlockerrc", "Daemon", "Autolock", truth(*minutes > 0))];
@@ -359,14 +412,26 @@ pub fn calls(change: &Change) -> Vec<Call> {
     }
 }
 
-/// The last of these is only a nudge to a running program: its failing changes nothing saved
+/// What `kscreen-doctor` is told for one size on every screen
+pub fn scale_words(screens: &[String], percent: u32) -> Vec<String> {
+    screens.iter().map(|name| format!("output.{name}.scale.{}", f64::from(percent) / 100.0)).collect()
+}
+
+/// These are only nudges to a running program: their failing changes nothing saved
 fn is_nudge(program: &str, arguments: &[String]) -> bool {
-    program == "busctl" && arguments.iter().any(|a| a == "reconfigure" || a == "configure")
+    program == "busctl" && arguments.iter().any(|a| a == "reconfigure" || a == "configure" || a == "org.kde.KWin.BlendChanges")
 }
 
 pub fn apply(change: &Change) -> Result<(), String> {
     if let Change::Quick(change) = change {
         return umfa_quick::apply(*change);
+    }
+    if let Change::Scale(percent) = change {
+        let failed = || "That could not be changed here.".to_string();
+        let names = screens(&ask("kscreen-doctor", &["-j"]).ok_or_else(failed)?).0;
+        let words = scale_words(&names, *percent);
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        return ask("kscreen-doctor", &words).filter(|_| !names.is_empty()).map(|_| ()).ok_or_else(failed);
     }
     // Waits for a password, so not under the time limit the rest have
     if let Change::PrivateDns(choice) = change {
@@ -436,6 +501,8 @@ pub fn sample() -> Value {
         ("wallpaper", Value::Null),
         ("animations", json!(true)),
         ("hidedeck", json!(true)),
+        ("scale", json!(100)),
+        ("pointer", json!(POINTERS[0])),
         ("recent", json!(true)),
         ("lock", json!(5)),
         ("power", json!({ "now": "balanced", "modes": MODES })),
@@ -463,6 +530,9 @@ fn pretend(state: &mut Value, change: &Change) {
         Change::Accent(colour) => state["accent"] = json!(colour),
         Change::Animations(on) => state["animations"] = json!(on),
         Change::HideDeck(on) => state["hidedeck"] = json!(on),
+        Change::Scale(percent) => state["scale"] = json!(percent),
+        Change::PointerSize(size) => state["pointer"] = json!(size),
+        Change::Zoom(_) => {}
         Change::RecentFiles(on) => state["recent"] = json!(on),
         Change::LockAfter(minutes) => state["lock"] = json!(minutes),
         Change::Power(mode) => state["power"]["now"] = json!(mode),
@@ -622,6 +692,20 @@ mod tests {
         assert_eq!(field("MemTotal:  4000 kB", "MemTotal"), Some("4000 kB"));
         assert!(firewall_in("# ufw.conf\nENABLED=yes\nLOGLEVEL=low\n"));
         assert!(!firewall_in("ENABLED=no\n") && !firewall_in(""));
+    }
+
+    #[test]
+    fn sizes_the_screens_and_the_pointer() {
+        let said = r#"{"outputs":[{"name":"HDMI-1","enabled":false,"scale":2},{"name":"eDP-1","enabled":true,"scale":1.25}]}"#;
+        assert_eq!(screens(said), (vec!["eDP-1".to_string()], Some(125)));
+        assert_eq!(screens("nonsense"), (Vec::new(), None));
+        assert_eq!(scale_words(&["eDP-1".to_string()], 150), ["output.eDP-1.scale.1.5"]);
+        assert_eq!(Change::parse("scale", "125"), Some(Change::Scale(125)));
+        assert_eq!(Change::parse("pointer", "48"), Some(Change::PointerSize(48)));
+        for (key, value) in [("scale", "400"), ("pointer", "36"), ("zoom", "out of here")] {
+            assert_eq!(Change::parse(key, value), None, "{key} {value}");
+        }
+        assert!(calls(&Change::Zoom("in"))[0].1.ends_with(&["view_zoom_in".to_string()]));
     }
 
     #[test]

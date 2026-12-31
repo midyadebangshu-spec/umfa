@@ -16,6 +16,9 @@ sed -i 's/^Session=.*/Session=umfa-live.desktop/' /etc/sddm.conf
 # person trying it has set no password
 kwriteconfig6 --file /etc/xdg/kscreenlockerrc --group Daemon --key Autolock false
 kwriteconfig6 --file /etc/xdg/kscreenlockerrc --group Daemon --key LockOnResume false
+# No password wallet: nobody logged in with a password, so the first Wi-Fi
+# password would bring up a window asking to set one up
+kwriteconfig6 --file /etc/xdg/kwalletrc --group Wallet --key Enabled false
 for profile in AC Battery LowBattery; do
   power() { kwriteconfig6 --file /etc/xdg/powerdevilrc --group "$profile" --group "$1" --key "$2" "$3"; }
   power Display DimDisplayWhenIdle false

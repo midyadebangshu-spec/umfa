@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "KPlugin": {
+        "Id": "org.umfa.send",
+        "Name": "Send to phone",
+        "Description": "Drop files here to send them to your phone",
+        "Icon": "kdeconnect",
+        "Category": "Utilities"
+    }
+}

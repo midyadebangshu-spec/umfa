@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Take a screenshot
+Comment=Saves the whole screen to Pictures/Screenshots
+Exec=/usr/bin/umfa-shot
+Icon=spectacle
+NoDisplay=true
+OnlyShowIn=KDE;
+Actions=region;
+
+[Desktop Action region]
+Name=Take a screenshot of part of the screen
+Exec=/usr/bin/umfa-shot region

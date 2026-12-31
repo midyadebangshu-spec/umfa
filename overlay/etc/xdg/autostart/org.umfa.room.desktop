@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Room on the disk
+Comment=Warns before the disk is full
+Exec=/usr/bin/umfa-room
+NoDisplay=true
+OnlyShowIn=KDE;

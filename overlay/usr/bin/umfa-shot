@@ -1,0 +1,27 @@
+#!/bin/sh
+# Print Screen: the whole screen, saved to Pictures/Screenshots with no window. The
+# deck's widget sees the new file and shows the flash and the preview.
+# "umfa-shot region" (Win+Shift+S) has the person drag a part of the screen.
+what=-f
+[ "$1" = region ] && what=-r
+dir="$(xdg-user-dir PICTURES 2>/dev/null)"
+[ -n "$dir" ] || dir="$HOME/Pictures"
+dir="$dir/Screenshots"
+mkdir -p "$dir" || exit 1
+name="Screenshot_$(date +%Y%m%d_%H%M%S)"
+[ -e "$dir/$name.png" ] && name="${name}_$$"
+part="$dir/.$name.png"   # hidden until it is whole
+
+# -i: this call ends only when the picture is taken, however long the dragging takes
+spectacle -i -b "$what" -n -o "$part"
+# Then wait for the file to stop growing; none comes if the dragging was given up
+size=0
+tries=0
+while [ "$tries" -lt 50 ]; do
+  now=$(stat -c %s "$part" 2>/dev/null || echo 0)
+  [ "$now" -gt 0 ] && [ "$now" = "$size" ] && exec mv "$part" "$dir/$name.png"
+  size=$now
+  tries=$((tries + 1))
+  sleep 0.1
+done
+exit 1

@@ -46,7 +46,7 @@ fn glass() -> PathBuf {
 fn main() {
     println!("cargo::rerun-if-env-changed=UMFA_WIDGETS");
     let screens = ["main", "Txt", "Glass", "Tool", "Button", "Thumb", "Viewer", "Editor", "Slide", "Folder", "PrintPanel", "FolderPick"].map(|name| format!("qml/{name}.qml"));
-    let icons = ["grid", "left", "right", "minus", "plus", "rotate", "info", "edit", "undo", "redo", "bin", "search", "folder", "camera", "screen", "heart", "phone"]
+    let icons = ["grid", "left", "right", "minus", "plus", "rotate", "info", "edit", "undo", "redo", "bin", "search", "folder", "camera", "screen", "heart", "phone", "text"]
         .map(|name| format!("qml/icons/{name}.svg"));
     let module = screens.iter().fold(QmlModule::new("org.umfa.photos"), |module, file| module.qml_file(file));
     CxxQtBuilder::new_qml_module(module).qt_module("Network").qrc_resources(icons).qrc(glass()).files(["src/backend.rs"]).cpp_file("cpp/codec.cpp").build();

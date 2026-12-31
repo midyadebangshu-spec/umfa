@@ -6,6 +6,7 @@ pub mod exif;
 pub mod library;
 pub mod phone;
 pub mod session;
+pub mod words;
 
 // The same printing as Documents: the file is handed to CUPS
 #[path = "../../../umfa-documents/core/src/print.rs"]

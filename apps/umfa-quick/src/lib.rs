@@ -265,6 +265,12 @@ fn call(program: &'static str, arguments: &[&str]) -> Call {
     (program, arguments.iter().map(|a| a.to_string()).collect())
 }
 
+/// Asks the window manager to hold the picture and cross-fade into what comes next,
+/// for a change of light and dark. A nicety: without it the colours just jump
+pub fn fade() -> Call {
+    call("busctl", &["--user", "--timeout=2", "call", "org.kde.KWin", "/org/kde/KWin/BlendChanges", "org.kde.KWin.BlendChanges", "start", "i", "300"])
+}
+
 /// The programs to run for a change, in order. `screen` is the backlight's name
 /// and full value, `adapter` Bluetooth's name.
 pub fn calls(change: Change, screen: Option<(&str, u64)>, adapter: Option<&str>) -> Vec<Call> {
@@ -286,7 +292,7 @@ pub fn calls(change: Change, screen: Option<(&str, u64)>, adapter: Option<&str>)
             // Asked of logind, which lets the person at the screen do this without a password
             vec![call("busctl", &["--system", "--timeout=2", "call", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session", "SetBrightness", "ssu", "backlight", name, &value])]
         }),
-        Change::Dark(on) => vec![call("plasma-apply-lookandfeel", &["--apply", if on { "org.umfa.dark" } else { "org.umfa.light" }])],
+        Change::Dark(on) => vec![fade(), call("plasma-apply-lookandfeel", &["--apply", if on { "org.umfa.dark" } else { "org.umfa.light" }])],
         Change::Night(on) => {
             let mut steps = vec![call("kwriteconfig6", &["--file", "kwinrc", "--group", "NightColor", "--key", "Active", "--type", "bool", truth(on)])];
             if on {
@@ -307,7 +313,11 @@ pub fn apply(change: Change) -> Result<(), String> {
     }
     for (program, arguments) in steps {
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
-        ask(program, &arguments).ok_or_else(|| format!("{program} did not work."))?;
+        // The cross-fade is only for the eyes: the change goes on without it
+        let fading = arguments.contains(&"org.kde.KWin.BlendChanges");
+        if ask(program, &arguments).is_none() && !fading {
+            return Err(format!("{program} did not work."));
+        }
     }
     Ok(())
 }
@@ -421,6 +431,9 @@ mod tests {
         assert_eq!(line(Change::Volume(40))[0], "wpctl set-volume @DEFAULT_AUDIO_SINK@ 40%");
         assert!(line(Change::Brightness(50))[0].ends_with("SetBrightness ssu backlight panel 100"));
         assert_eq!(line(Change::Night(false)).len(), 2);
+        // The cross-fade is asked for before the colours change
+        let dark = line(Change::Dark(true));
+        assert!(dark[0].contains("BlendChanges start") && dark[1] == "plasma-apply-lookandfeel --apply org.umfa.dark");
         assert!(calls(Change::Brightness(50), None, None).is_empty());
     }
 }

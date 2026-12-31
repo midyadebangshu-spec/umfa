@@ -30,6 +30,8 @@ pub mod qobject {
         /// An edit was written, or could not be
         #[qsignal]
         fn saved(self: Pin<&mut Backend>, done: bool);
+        #[qsignal]
+        fn words(self: Pin<&mut Backend>, found: &QString);
 
         #[qinvokable]
         fn start(self: Pin<&mut Self>);
@@ -55,6 +57,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "saveCopy"]
         fn save_copy(self: Pin<&mut Self>, index: i32, edit: &QString);
+        /// Copies the words in the part of the photo dragged over
+        #[qinvokable]
+        #[cxx_name = "readWords"]
+        fn read_words(self: Pin<&mut Self>, index: i32, edit: &QString);
         /// The Bin itself is looked into in Files
         #[qinvokable]
         #[cxx_name = "showBin"]
@@ -81,7 +87,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use crate::codec;
 use umfa_photos_core::edit::Edit;
 use umfa_photos_core::session::{Session, FAVOURITES};
-use umfa_photos_core::{from_argument, library, phone, print};
+use umfa_photos_core::{from_argument, library, phone, print, words};
 
 pub enum Ask {
     Open(String),
@@ -92,6 +98,7 @@ pub enum Ask {
     Wallpaper(i32),
     Phone(i32, String),
     Save(i32, String),
+    Read(i32, String),
     Printers,
     Print(i32, String, u32),
 }
@@ -104,6 +111,7 @@ pub enum Reply {
     Phones(String),
     Printers(String),
     Saved(bool),
+    Words(String),
 }
 
 pub struct BackendRust {
@@ -207,6 +215,14 @@ fn work(asks: Receiver<Ask>, replies: Sender<Reply>) {
                 });
                 shown.and_then(|()| replies.send(Reply::Saved(made.is_some())))
             }
+            Ask::Read(index, edit) => {
+                let edit = Edit::from_json(&serde_json::from_str(&edit).unwrap_or_default());
+                // The person's own, and emptied when they log out
+                let scratch = folder("XDG_RUNTIME_DIR", ".cache");
+                let keyboards = std::fs::read_to_string(folder("XDG_CONFIG_HOME", ".config").join("kxkbrc")).unwrap_or_default();
+                let found = session.read_words(index, &edit, &scratch, codec::load, codec::save, |cut| words::read(cut, &keyboards));
+                replies.send(Reply::Words(found.unwrap_or_default()))
+            }
             Ask::Printers => {
                 let (all, usual) = print::printers();
                 replies.send(Reply::Printers(json!({ "all": all, "usual": usual }).to_string()))
@@ -269,6 +285,10 @@ impl qobject::Backend {
         self.ask(Ask::Save(index, edit.to_string()));
     }
 
+    pub fn read_words(self: Pin<&mut Self>, index: i32, edit: &QString) {
+        self.ask(Ask::Read(index, edit.to_string()));
+    }
+
     pub fn show_bin(self: Pin<&mut Self>) {
         std::thread::spawn(|| std::process::Command::new("xdg-open").arg("trash:/").status());
     }
@@ -292,6 +312,7 @@ impl qobject::Backend {
                 Reply::Phones(list) => self.as_mut().phones(&QString::from(&list)),
                 Reply::Printers(list) => self.as_mut().printers(&QString::from(&list)),
                 Reply::Saved(done) => self.as_mut().saved(done),
+                Reply::Words(found) => self.as_mut().words(&QString::from(found.as_str())),
             }
         }
     }

@@ -62,10 +62,41 @@ files_columns() {
   fi
 }
 
+# Print Screen is umfa-shot's now. An account that has Spectacle's old key written
+# down would keep it over the new default; any other key the person chose stays
+print_key() {
+  keys="$HOME/.config/kglobalshortcutsrc"
+  [ -f "$keys" ] || return 0
+  sed -i '/^\[services\]\[org\.kde\.spectacle\.desktop\]$/,/^\[/{/^_launch=Print$/d}' "$keys"
+}
+
+# The pointer is Bibata's now. Applying a theme had written Breeze's into the
+# account; a pointer the person chose in Settings is in another file and stays
+cursor() {
+  theme="$HOME/.config/kdedefaults/kcminputrc"
+  [ -f "$theme" ] || return 0
+  sed -i 's/^cursorTheme=breeze_cursors$/cursorTheme=Bibata-Modern-Classic/' "$theme"
+}
+
+# Thunderbird under Umfa's title bar. Its profile appears only after its first
+# start, so this looks at every login and does each profile once
+thunderbird_title_bar() {
+  for profile in "$HOME"/.var/app/org.mozilla.[Tt]hunderbird/.thunderbird/*/; do
+    prefs="${profile}prefs.js"
+    if [ ! -f "$prefs" ] || [ -e "${profile}umfa-titlebar" ]; then continue; fi
+    grep -qF '"mail.tabs.drawInTitlebar"' "$prefs" ||
+      echo 'user_pref("mail.tabs.drawInTitlebar", false);' >> "$prefs" || continue
+    : > "${profile}umfa-titlebar"
+  done
+}
+
 once gtk_buttons
 once files_name
 once office_title_bar
 once files_columns
+once print_key
+once cursor
+thunderbird_title_bar
 
 # Umfa's own file, so a changed button reaches everyone: written at each login
 for gtk in .config/gtk-3.0 .config/gtk-4.0; do

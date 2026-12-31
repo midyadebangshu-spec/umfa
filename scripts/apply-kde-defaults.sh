@@ -19,6 +19,8 @@ set_() { "$KW" --file "$XDG/$1" --group "$2" --key "$3" --type "$4" "$5"; }
 # ---- Global KDE behaviour: familiar to Windows users -----------------------
 # Double-click to open (Plasma's default is single-click).
 set_ kdeglobals KDE SingleClick bool false
+# The pointer (bibata-cursor-theme); overlay/etc/sddm.conf.d gives the login screen the same
+set_ kcminputrc Mouse cursorTheme string Bibata-Modern-Classic
 
 # ---- Search: Alt+Space opens Umfa's box; KRunner keeps Alt+F2 ---------------
 # VERIFY on the real image that both shortcuts took.
@@ -27,7 +29,13 @@ shortcut_ org.umfa.search.desktop $'Alt+Space\tSearch'
 # The keyboard's Calculator key
 shortcut_ org.umfa.calculator.desktop Calculator
 shortcut_ org.kde.krunner.desktop "Alt+F2"
-shortcut_ org.umfa.monitor.desktop "Ctrl+Esc"
+shortcut_ org.umfa.monitor.desktop $'Ctrl+Esc\tCtrl+Shift+Esc'   # the second as in Windows
+# Print Screen saves the picture and shows it flying to the corner (umfa-shot),
+# in place of opening Spectacle's window
+shortcut_ org.umfa.shot.desktop Print
+shortcut_ org.kde.spectacle.desktop none
+# Win+Shift+S, as in Windows: drag a part of the screen
+"$KW" --file "$XDG/kglobalshortcutsrc" --group services --group org.umfa.shot.desktop --key region "Meta+Shift+S"
 # KRunner opens in the middle of the screen, not stuck to the top
 set_ krunnerrc General FreeFloating bool true
 

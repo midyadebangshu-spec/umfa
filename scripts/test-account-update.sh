@@ -99,4 +99,37 @@ run "$bare"
 has "$bare/$office" 'file=a.docx'
 echo "ok    a missing group is added"
 
+# Spectacle's old Print Screen key, written down in the account
+shot="$work/shot"
+mkdir -p "$shot/.config"
+printf '[services][org.kde.spectacle.desktop]\n_launch=Print\nRectangularRegionScreenShot=Meta+Shift+Print\n\n[services][other.desktop]\n_launch=Print\n' >"$shot/.config/kglobalshortcutsrc"
+run "$shot"
+times "$shot/.config/kglobalshortcutsrc" '_launch=Print' 1
+has "$shot/.config/kglobalshortcutsrc" 'RectangularRegionScreenShot=Meta+Shift+Print'
+echo "ok    Print Screen is freed from Spectacle's window, other keys stay"
+
+# The pointer an earlier theme wrote down, and one the person chose
+point="$work/point"
+mkdir -p "$point/.config/kdedefaults"
+printf '[Mouse]\ncursorTheme=breeze_cursors\n' >"$point/.config/kdedefaults/kcminputrc"
+printf '[Mouse]\ncursorTheme=Mine\n' >"$point/.config/kcminputrc"
+run "$point"
+has "$point/.config/kdedefaults/kcminputrc" 'cursorTheme=Bibata-Modern-Classic'
+has "$point/.config/kcminputrc" 'cursorTheme=Mine'
+echo "ok    the theme's pointer changes, a chosen one stays"
+
+# Thunderbird's profiles: each one once, and a choice already made stays
+mail="$work/mail"
+box="$mail/.var/app/org.mozilla.thunderbird/.thunderbird"
+mkdir -p "$box/new.default" "$box/chosen.default"
+echo 'user_pref("a", 1);' >"$box/new.default/prefs.js"
+echo 'user_pref("mail.tabs.drawInTitlebar", true);' >"$box/chosen.default/prefs.js"
+run "$mail"
+has "$box/new.default/prefs.js" 'user_pref("mail.tabs.drawInTitlebar", false);'
+[ "$(grep -c drawInTitlebar "$box/chosen.default/prefs.js")" = 1 ]
+: >"$box/new.default/prefs.js"
+run "$mail"
+[ ! -s "$box/new.default/prefs.js" ]
+echo "ok    Thunderbird gets the title bar once, a choice already made stays"
+
 echo "PASS: existing accounts are brought up to date"

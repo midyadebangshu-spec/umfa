@@ -4,6 +4,9 @@ ColorScheme=UmfaDark
 [kdeglobals][Icons]
 Theme=Umfa
 
+[kcminputrc][Mouse]
+cursorTheme=Bibata-Modern-Classic
+
 [kdeglobals][KDE]
 widgetStyle=Breeze
 

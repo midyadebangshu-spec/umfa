@@ -23,6 +23,7 @@ Rectangle {
     property url umfaIconsLight
     readonly property bool liquid: glazing.item !== null && glazing.item.active
     property bool dark: true
+    property bool trashFull: false
     property bool notified: false   // there is something to read: the tray's bell
     readonly property real bellLeft: row.x + bellIcon.x
     readonly property bool darkInk: !dark
@@ -138,6 +139,8 @@ Rectangle {
             source: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="' + panel.ink + '">'
                 + [12, 20, 28].map(y => [12, 20, 28].map(x => '<circle cx="' + x + '" cy="' + y + '" r="2.6"/>').join("")).join("") + '</svg>')
         }
+        // The two icon themes keep their places apart
+        Icon { source: panel.icons + (panel.dark ? "../places/" : "../../places/scalable/") + (panel.trashFull ? "user-trash-full.svg" : "user-trash.svg") }
         Item { width: 8; height: 1 }
         // Plasma's notification icon, on the deck only while there is something to read
         Item {

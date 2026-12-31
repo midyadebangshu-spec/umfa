@@ -98,6 +98,9 @@ step "An existing account is brought up to date at login"
 UMFA_UPDATE=/usr/lib/umfa/account-update UMFA_SKEL=/etc/skel bash "$(dirname "$0")/test-account-update.sh"
 [[ -f /etc/xdg/plasma-workspace/env/umfa-account.sh ]] || die "nothing brings accounts up to date at login"
 
+step "The pointer Umfa asks for is there"
+[[ -f /usr/share/icons/Bibata-Modern-Classic/index.theme ]] || die "bibata-cursor-theme lacks Bibata-Modern-Classic"
+
 step "Every program finds its libraries"
 for p in $(dpkg -L umfa-desktop | grep '^/usr/bin/umfa-'); do
   ! ldd "$p" | grep -q 'not found' || die "$p lacks $(ldd "$p" | grep 'not found' | tr -d '\t' | tr '\n' ' ')"

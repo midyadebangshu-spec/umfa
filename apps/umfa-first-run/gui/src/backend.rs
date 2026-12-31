@@ -18,6 +18,9 @@ pub mod qobject {
         #[qproperty(QString, message)]
         #[qproperty(bool, busy)]
         #[qproperty(bool, windows_drive, cxx_name = "windowsDrive")]
+        #[qproperty(QString, keyboard)]
+        #[qproperty(bool, touchpad)]
+        #[qproperty(bool, natural_scroll, cxx_name = "naturalScroll")]
         type Backend = super::BackendRust;
 
         #[qinvokable]
@@ -34,6 +37,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "chooseAutoUpdates"]
         fn choose_auto_updates(self: Pin<&mut Self>, on: bool);
+        #[qinvokable]
+        #[cxx_name = "chooseKeyboard"]
+        fn choose_keyboard(self: Pin<&mut Self>, name: &QString);
+        #[qinvokable]
+        #[cxx_name = "chooseNaturalScroll"]
+        fn choose_natural_scroll(self: Pin<&mut Self>, on: bool);
         #[qinvokable]
         #[cxx_name = "openPlace"]
         fn open_place(self: Pin<&mut Self>, what: &QString);
@@ -62,6 +71,10 @@ pub struct BackendRust {
     message: QString,
     busy: bool,
     windows_drive: bool,
+    keyboard: QString,
+    touchpad: bool,
+    natural_scroll: bool,
+    touchpads: Vec<String>,
     task: Option<(Task, Child)>,
 }
 
@@ -77,6 +90,11 @@ impl qobject::Backend {
         self.as_mut().set_engine(QString::from(system::ENGINES[0].0));
         self.as_mut().set_auto_updates(system::auto_updates());
         self.as_mut().set_windows_drive(system::windows_drive());
+        self.as_mut().set_keyboard(QString::from("None"));
+        let pads = system::touchpads();
+        self.as_mut().set_touchpad(!pads.is_empty());
+        self.as_mut().set_natural_scroll(system::natural_scroll(&pads));
+        self.as_mut().rust_mut().touchpads = pads;
         self.choose_level(&QString::from("Automatic"));
     }
 
@@ -113,6 +131,20 @@ impl qobject::Backend {
         match system::set_engine(&name.to_string()) {
             Ok(()) => self.as_mut().set_engine(name.clone()),
             Err(error) => self.fail(&format!("Could not save the search engine: {error}")),
+        }
+    }
+
+    pub fn choose_keyboard(mut self: Pin<&mut Self>, name: &QString) {
+        match system::set_keyboard(&name.to_string()) {
+            Ok(()) => self.as_mut().set_keyboard(name.clone()),
+            Err(error) => self.fail(&format!("Could not change the keyboard: {error}")),
+        }
+    }
+
+    pub fn choose_natural_scroll(mut self: Pin<&mut Self>, on: bool) {
+        match system::set_natural_scroll(&self.rust().touchpads, on) {
+            Ok(()) => self.as_mut().set_natural_scroll(on),
+            Err(error) => self.fail(&format!("Could not change the scrolling: {error}")),
         }
     }
 

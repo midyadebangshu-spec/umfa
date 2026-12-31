@@ -109,6 +109,50 @@ FocusScope {
         }
     }
 
+    // Dragging over words: the drag is measured against the photo as it is shown
+    MouseArea {
+        id: pick
+        x: pan.x
+        width: pan.width
+        height: parent.height
+        visible: app.picking && !app.slideshow
+        cursorShape: Qt.CrossCursor
+        preventStealing: true
+        property point from
+        property point to
+        // Where a point of the screen is on the photo, as parts of it from 0 to 1
+        function spot(p) {
+            const at = mapToItem(shown, p.x, p.y)
+            return Qt.point(Math.max(0, Math.min(1, at.x / shown.width)), Math.max(0, Math.min(1, at.y / shown.height)))
+        }
+        onPressed: mouse => { from = Qt.point(mouse.x, mouse.y); to = from }
+        onPositionChanged: mouse => to = Qt.point(mouse.x, mouse.y)
+        onReleased: {
+            const a = spot(from), b = spot(to)
+            const part = [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(a.x - b.x), Math.abs(a.y - b.y)]
+            from = to
+            // A click, or a drag beside the photo, reads nothing
+            if (part[2] > 0.01 && part[3] > 0.01) app.readWords(part, viewer.turn)
+        }
+        Rectangle {
+            visible: pick.pressed
+            x: Math.min(pick.from.x, pick.to.x); y: Math.min(pick.from.y, pick.to.y)
+            width: Math.abs(pick.from.x - pick.to.x); height: Math.abs(pick.from.y - pick.to.y)
+            color: "#26FFCC00"
+            border.width: 1
+            border.color: app.accent
+            radius: 4
+        }
+        Rectangle {
+            visible: !pick.pressed
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 66
+            width: hint.implicitWidth + 28; height: 32; radius: 16
+            color: app.dark ? "#3A4150" : "#14151A"
+            Txt { id: hint; anchors.centerIn: parent; text: "Drag over the words to copy them"; color: "#FFFFFF" }
+        }
+    }
+
     // Back to the folder
     Glass {
         behind: stage
@@ -152,6 +196,14 @@ FocusScope {
             enabled: app.photo !== null && app.photo.editable && film.item !== null && film.item.status === Image.Ready
             anchors.verticalCenter: parent.verticalCenter
             onClicked: app.startEdit()
+        }
+        Tool {
+            icon: "text"
+            name: "Copy text"
+            lit: app.picking
+            enabled: app.photo !== null && !viewer.moving && film.item !== null && film.item.status === Image.Ready
+            anchors.verticalCenter: parent.verticalCenter
+            onClicked: app.picking = !app.picking
         }
         Tool {
             icon: "heart"

@@ -181,6 +181,29 @@ impl Session {
         }
     }
 
+    /// The words in the part of the photo `edit` cuts out, or None with a word
+    /// about why. The cut is written to `scratch` and removed again
+    pub fn read_words(
+        &mut self,
+        index: i32,
+        edit: &Edit,
+        scratch: &Path,
+        load: impl FnOnce(&Path) -> Option<Picture>,
+        write: impl FnOnce(&Picture, &Path, &str) -> bool,
+        read: impl FnOnce(&Path) -> Option<String>,
+    ) -> Option<String> {
+        let picture = self.path(index).and_then(|path| load(&path)).map(|whole| edit::apply(&whole, edit));
+        let cut = scratch.join(format!("umfa-words-{}.png", std::process::id()));
+        let words = picture.filter(|p| write(p, &cut, "png")).and_then(|_| read(&cut));
+        let _ = fs::remove_file(&cut);
+        match words.as_deref() {
+            None => self.say("The words could not be read."),
+            Some("") => self.say("No words were found there."),
+            Some(_) => self.say("Copied. Paste it wherever you like."),
+        }
+        words.filter(|words| !words.is_empty())
+    }
+
     /// Everything the side panel says of one photo
     pub fn details(&self, index: i32) -> Value {
         let Some(photo) = self.at(index) else { return Value::Null };

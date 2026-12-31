@@ -90,8 +90,13 @@ PlasmoidItem {
         // down. The deck is designed with 40 px icons 46 px apart (as preview-home.sh
         // shows it), and no setting gets there, so both are set on each app here.
         function fit(item) {
+            // The Trash widget's icon
+            if (item.roundToIconSize !== undefined && String(item.source).startsWith("user-trash")) {
+                if (trashBump.target !== item) dressTrash(item)
+                return
+            }
             if (item.adjustMargin !== undefined) {   // only a task's icon box has it
-                markOpen(item.parent)
+                markOpen(item.parent, item)
                 if (item.parent.Layout.maximumWidth !== 46) item.parent.Layout.maximumWidth = 46
                 for (let i = 0; i < item.children.length; i++) {
                     const icon = item.children[i]
@@ -110,15 +115,178 @@ PlasmoidItem {
         // badge on a group of windows. Both come from "widgets/tasks" and both are
         // hidden, every time, as the badge comes and goes. Dots under the icon say
         // instead how many windows are open
-        function markOpen(task) {
+        function markOpen(task, box) {
             let mark = null, framed = false
             for (let i = 0; i < task.children.length; i++) {
                 const child = task.children[i]
                 if (child.objectName === "umfaOpen") mark = child
                 else if (String(child.imagePath) === "widgets/tasks") { child.opacity = 0; framed = true }
             }
-            if (!mark && framed) openMark.createObject(task, { task: task })
+            if (!mark && framed) {
+                openMark.createObject(task, { task: task })
+                taskMotion.createObject(task, { task: task, box: box })
+            }
         }
+        // ---- the Trash. Plasma's widget does the work; here its icon is drawn at the size
+        // of the others, in colour, and hops when something lands in it
+        property int trashCount: -1     // not known: Plasma's own picture stays
+        function dressTrash(icon) {
+            icon.roundToIconSize = false
+            icon.anchors.margins = Qt.binding(() => icon.parent ? (Math.min(icon.parent.width, icon.parent.height) - 40) / 2 : 0)
+            icon.source = Qt.binding(() => slot.trashCount > 0 ? "user-trash-full" : "user-trash")
+            trashBump.target = icon
+        }
+        Bump { id: trashBump; still: slot.still }
+        Loader {
+            id: trashWatch
+            onLoaded: slot.trashCount = Qt.binding(() => item.count)
+        }
+        onTrashCountChanged: trashBump.now(trashCount)
+        P5Support.DataSource {
+            engine: "executable"
+            // Where the Trash is, made if nothing has ever been thrown away
+            connectedSources: ["umask 077; d=\"${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files\"; mkdir -p \"$d\" && printf %s \"$d\""]
+            onNewData: (source, data) => {
+                disconnectSource(source)
+                const path = data.stdout.trim()
+                if (path.startsWith("/"))
+                    trashWatch.setSource("TrashWatch.qml", { folder: slot.fileUrl(path) })
+            }
+        }
+        function fileUrl(path) { return "file://" + path.split("/").map(encodeURIComponent).join("/") }
+
+        // ---- a screenshot. Print Screen saves it (umfa-shot); here the screen flashes and
+        // the picture flies to the corner, where a click opens it
+        property string shotPath: ""
+        function shot(path) {
+            shotPath = path
+            shotCard.close()
+            flyWindow.visible = true
+            shotFly.start(fileUrl(path))
+        }
+        Loader { id: shotWatch }
+        Connections {
+            target: shotWatch.item
+            function onTaken(path) { slot.shot(path) }
+        }
+        P5Support.DataSource {
+            engine: "executable"
+            connectedSources: ["d=\"$(xdg-user-dir PICTURES 2>/dev/null)\"; [ -n \"$d\" ] || d=\"$HOME/Pictures\"; d=\"$d/Screenshots\"; mkdir -p \"$d\" && printf %s \"$d\""]
+            onNewData: (source, data) => {
+                disconnectSource(source)
+                const path = data.stdout.trim()
+                if (path.startsWith("/")) shotWatch.setSource("ShotWatch.qml", { folder: slot.fileUrl(path) })
+            }
+        }
+        P5Support.DataSource {
+            id: opener
+            engine: "executable"
+            onNewData: source => disconnectSource(source)
+        }
+        // The flight, over the whole screen; clicks go through it
+        PlasmaCore.Dialog {
+            id: flyWindow
+            title: "umfa-shot"
+            visible: false
+            type: PlasmaCore.Dialog.Tooltip
+            location: PlasmaCore.Types.Floating
+            backgroundHints: PlasmaCore.Dialog.NoBackground
+            hideOnWindowDeactivate: false
+            flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
+            readonly property var screenArea: Plasmoid.containment.screenGeometry
+            x: screenArea.x
+            y: screenArea.y
+            mainItem: ShotFly {
+                id: shotFly
+                width: flyWindow.screenArea.width
+                height: flyWindow.screenArea.height
+                still: slot.still
+                onLanded: {
+                    shotCard.show(picture)
+                    flown.restart()
+                }
+            }
+        }
+        // Gone only once the card is up, so that nothing blinks
+        Timer { id: flown; interval: 80; onTriggered: flyWindow.visible = false }
+        PlasmaCore.Dialog {
+            id: cardWindow
+            title: "umfa-shot"
+            visible: shotCard.shown || shotCard.away < 1
+            type: PlasmaCore.Dialog.Tooltip
+            location: PlasmaCore.Types.Floating
+            backgroundHints: PlasmaCore.Dialog.NoBackground
+            hideOnWindowDeactivate: false
+            flags: Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+            readonly property var screenArea: Plasmoid.containment.screenGeometry
+            x: screenArea.x + screenArea.width - width
+            y: screenArea.y + screenArea.height - height
+            mainItem: ShotCard {
+                id: shotCard
+                width: implicitWidth
+                height: implicitHeight
+                pictureWidth: shotFly.cardWidth
+                pictureHeight: shotFly.cardHeight
+                still: slot.still
+                // setsid: the window stays open after this returns
+                onEdit: opener.connectSource("setsid -f spectacle -E '" + slot.shotPath.replace(/'/g, "'\\''") + "'")
+            }
+        }
+
+        // ---- what moves on the deck. All of it rests when animations are switched off
+        readonly property bool still: Kirigami.Units.longDuration <= 1
+        Component {
+            id: taskMotion
+            TaskMotion { still: slot.still }
+        }
+        // New icons rise into place. The deck grows as one is added, so it is looked at
+        // then, a few times over; otherwise once a second, to know when one has left
+        Arrivals { id: arrivals; still: slot.still }
+        function lookForNew() {
+            if (!slot.shown) return
+            const found = []
+            slot.collect(slot.shown.parent, found)
+            arrivals.look(found)
+        }
+        Connections {
+            target: slot.Window.window
+            function onWidthChanged() { burst.left = 12; burst.restart() }
+        }
+        Timer {
+            id: burst
+            property int left: 0
+            interval: 30
+            repeat: true
+            onTriggered: {
+                slot.lookForNew()
+                left -= 1
+                if (left <= 0) stop()
+            }
+        }
+        Timer { interval: 1000; repeat: true; running: slot.shown !== null; triggeredOnStart: true; onTriggered: slot.lookForNew() }
+        // The charger, on a computer with a battery
+        ChargeLine {
+            id: charge
+            parent: slot.shown
+            anchors.fill: parent
+            z: 2
+            still: slot.still
+        }
+        P5Support.DataSource {
+            id: battery
+            engine: "executable"
+            property bool none: false
+            onNewData: (source, data) => {
+                disconnectSource(source)
+                const said = data.stdout.trim()
+                if (said === "") none = true
+                else charge.read(said)
+            }
+        }
+        readonly property string readBattery: "for d in /sys/class/power_supply/*; do "
+            + "[ \"$(cat $d/type 2>/dev/null)\" = Battery ] && [ \"$(cat $d/scope 2>/dev/null)\" != Device ] "
+            + "&& { echo \"$(cat $d/status) $(cat $d/capacity)\"; break; }; done; true"
+        Timer { interval: 3000; repeat: true; running: !battery.none; triggeredOnStart: true; onTriggered: battery.connectSource(slot.readBattery) }
         Component {
             id: openMark
             AppDots {

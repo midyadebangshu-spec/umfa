@@ -12,6 +12,8 @@ tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", ["applications:org.kde.dolphin.desktop", "applications:firefox.desktop", "applications:org.onlyoffice.desktopeditors.desktop", "applications:org.umfa.store.desktop", "applications:org.umfa.settings.desktop"]);
 tasks.writeConfig("iconSpacing", 0);  // smallest gap between icons
 panel.addWidget("org.umfa.apps");   // every installed app, behind nine dots
+panel.addWidget("org.umfa.send");   // a phone, while one is in reach: drop files on it
+panel.addWidget("org.kde.plasma.trash");   // org.umfa.deckglass gives it the deck's icon and size
 // A little air between the apps and the tray
 var gap = panel.addWidget("org.kde.plasma.panelspacer");
 gap.currentConfigGroup = ["General"];

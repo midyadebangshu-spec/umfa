@@ -5,6 +5,24 @@ plasma-workspace
 systemsettings
 dolphin
 kde-spectacle
+bibata-cursor-theme
+# The low-disk warning (umfa-room): notify-send and gio
+libnotify-bin
+libglib2.0-bin
+# Reading words off a photo (Umfa Photos), in English and India's languages
+tesseract-ocr
+tesseract-ocr-eng
+tesseract-ocr-hin
+tesseract-ocr-ben
+tesseract-ocr-tam
+tesseract-ocr-tel
+tesseract-ocr-mar
+tesseract-ocr-guj
+tesseract-ocr-kan
+tesseract-ocr-mal
+tesseract-ocr-pan
+tesseract-ocr-ori
+tesseract-ocr-urd
 # Draws the window title bar from Umfa's theme
 kwin-common
 libkf6config-bin
@@ -20,6 +38,7 @@ qml6-module-qtquick-layouts
 qml6-module-qtquick-templates
 qml6-module-qtquick-window
 qml6-module-qtmultimedia
+qml6-module-qt-labs-folderlistmodel
 qml6-module-org-kde-bluezqt
 qt6-image-formats-plugins
 kimageformat6-plugins
