@@ -117,19 +117,31 @@ pub fn inspect(path: &Path) -> Result<Offer, String> {
 // files, which is asked for only once the person has said to install it.
 
 const PICTURE_LIMIT: u64 = 4_000_000;
+/// Linux's number for "text file busy"
+const BUSY: i32 = 26;
 
 /// Unpacks what matches `pattern` into `work`/squashfs-root
 fn unpack(program: &Path, work: &Path, pattern: &str) {
-    let running = Command::new(program)
+    let mut unpacking = Command::new(program);
+    unpacking
         .arg("--appimage-extract")
         .arg(pattern)
         .current_dir(work)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
-    let Ok(mut running) = running else { return };
+        .stderr(Stdio::null());
     let started = Instant::now();
+    // A program only just copied cannot be started while another one that is
+    // starting still holds it open: "text file busy", gone in a moment
+    let mut running = loop {
+        match unpacking.spawn() {
+            Ok(running) => break running,
+            Err(e) if e.raw_os_error() == Some(BUSY) && started.elapsed() < Duration::from_secs(2) => {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(_) => return,
+        }
+    };
     while matches!(running.try_wait(), Ok(None)) {
         if started.elapsed() > Duration::from_secs(20) {
             let _ = running.kill();
@@ -376,6 +388,27 @@ mod tests {
         assert_eq!(name_and_version("Thing-x86_64.AppImage"), ("Thing".into(), String::new()));
         assert_eq!(slug("../My App! (beta)"), "my-app-beta");
         assert_eq!(slug("!!!"), "app");
+    }
+
+    #[test]
+    fn waits_for_a_program_that_is_still_held_open() {
+        use std::os::unix::fs::PermissionsExt;
+        let work = std::env::temp_dir().join(format!("umfa-busy-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&work);
+        fs::create_dir_all(&work).unwrap();
+        let program = work.join("Toy.AppImage");
+        fs::write(&program, "#!/bin/sh\n: > ran\n").unwrap();
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        // Open for writing, as it is for a moment while another program starts
+        let held = fs::OpenOptions::new().append(true).open(&program).unwrap();
+        let letting_go = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            drop(held);
+        });
+        unpack(&program, &work, ".DirIcon");
+        letting_go.join().unwrap();
+        assert!(work.join("ran").is_file());
+        fs::remove_dir_all(&work).unwrap();
     }
 
     #[test]
